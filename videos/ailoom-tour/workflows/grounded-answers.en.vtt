@@ -1,0 +1,94 @@
+WEBVTT
+
+00:00:00.050 --> 00:00:01.440
+bring your support content into a
+
+00:00:01.440 --> 00:00:04.280
+knowledge workspace your team can inspect,
+
+00:00:04.280 --> 00:00:07.250
+add a text answer, upload a document, or
+
+00:00:07.250 --> 00:00:09.920
+crawl a URL or sitemap.
+
+00:00:09.970 --> 00:00:12.300
+Each source moves through indexing before
+
+00:00:12.360 --> 00:00:14.380
+it becomes available to a bot.
+
+00:00:14.450 --> 00:00:17.360
+For changing sites, schedule a recrawl and
+
+00:00:17.360 --> 00:00:19.980
+review freshness reports for unreachable
+
+00:00:19.980 --> 00:00:21.440
+or outdated pages.
+
+00:00:21.530 --> 00:00:23.840
+Before launch, open the retrieval tester
+
+00:00:23.890 --> 00:00:26.790
+and ask the same questions customers ask.
+
+00:00:26.870 --> 00:00:29.160
+Review the matching passages and scores to
+
+00:00:29.160 --> 00:00:30.880
+see what the bot can use.
+
+00:00:31.010 --> 00:00:33.940
+If a passage is missing or stale, update
+
+00:00:33.980 --> 00:00:36.720
+the source, create a new indexed version,
+
+00:00:36.720 --> 00:00:37.940
+and test again.
+
+00:00:38.010 --> 00:00:40.830
+In a conversation, AiLoom combines the
+
+00:00:40.830 --> 00:00:43.360
+visitor's message and recent context with
+
+00:00:43.360 --> 00:00:45.210
+retrieved knowledge and the bot's
+
+00:00:45.280 --> 00:00:46.240
+instructions.
+
+00:00:46.290 --> 00:00:48.450
+When the evidence supports the answer, the
+
+00:00:48.450 --> 00:00:51.260
+response can show its source citations.
+
+00:00:51.310 --> 00:00:53.760
+Optional answer verification can hold a
+
+00:00:53.780 --> 00:00:56.340
+draft and check factual claims against the
+
+00:00:56.340 --> 00:00:59.000
+retrieved passages before showing it.
+
+00:00:59.050 --> 00:01:01.410
+If the evidence is weak or the check is
+
+00:01:01.410 --> 00:01:03.590
+unavailable, the bot follows its
+
+00:01:03.610 --> 00:01:05.950
+configured no-answer behavior.
+
+00:01:06.030 --> 00:01:08.040
+Your team can trace the path from source
+
+00:01:08.040 --> 00:01:10.430
+to answer and improve the content with
+
+00:01:10.430 --> 00:01:12.200
+evidence, not guesswork.

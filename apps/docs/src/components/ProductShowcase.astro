@@ -3,32 +3,46 @@ const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/assets/`;
 
 const tours = [
   {
-    title: 'Configure the widget',
-    description: 'Set up cards, quick replies, and a support form. Then see what a visitor sees.',
-    clip: 'widget-interactions',
-    still: 'widget-interactions',
-    alt: 'Storefront with the help widget open, showing suggested questions and a support form.',
+    slug: 'setup-integrations',
+    title: 'Set up and integrate',
+    description: 'Deploy AiLoom, create a bot, add the widget, and connect optional integrations.',
+    poster: 'setup-integrations',
+    alt: 'AiLoom setup walkthrough showing deployment, widget installation, and integrations.',
   },
   {
-    title: 'Test knowledge retrieval',
-    description: 'Check which parts of a help article match a customer’s question.',
-    clip: 'knowledge',
-    still: 'retrieval',
-    alt: 'A return-policy search with matching knowledge passages and their relevance scores.',
+    slug: 'widget-experience',
+    title: 'Configure the customer experience',
+    description: 'Build welcome cards, quick replies, and validated support forms for the widget.',
+    poster: 'widget-experience',
+    alt: 'Widget walkthrough showing welcome content, quick replies, and a support form.',
   },
   {
-    title: 'Hand off to an agent',
-    description: 'See the request for human help and the agent’s reply in the same chat.',
-    clip: 'handoff',
-    still: 'handoff',
-    alt: 'A support agent’s reply appears in the existing storefront conversation.',
+    slug: 'grounded-answers',
+    title: 'Ground answers in your knowledge',
+    description: 'Add sources, test retrieval, inspect citations, and verify answers against evidence.',
+    poster: 'grounded-answers',
+    alt: 'Knowledge walkthrough showing source management, retrieval tests, and answer evidence.',
   },
   {
-    title: 'Inspect an answer',
-    description: 'Review retrieved sources, model usage, cost, and latency in a seeded trace.',
-    clip: 'answer-trace',
-    still: 'answer-trace',
-    alt: 'Answer details show retrieved sources alongside the conversation.',
+    slug: 'human-handoff',
+    title: 'Bring a person into the conversation',
+    description: 'Carry customer context into a routed shared inbox and agent reply.',
+    poster: 'human-handoff',
+    alt: 'Handoff walkthrough showing a customer request, shared inbox, and agent reply.',
+  },
+  {
+    slug: 'safe-tools-privacy',
+    title: 'Keep tools inside admin limits',
+    description: 'Bound API and MCP lookups with input schemas, output allowlists, and privacy controls.',
+    poster: 'safe-tools-privacy',
+    alt: 'Tool and privacy walkthrough showing admin-defined limits and data controls.',
+  },
+  {
+    slug: 'answer-quality',
+    title: 'Measure and improve answer quality',
+    description: 'Use traces, evaluations, prompt releases, and knowledge gaps to improve support.',
+    poster: 'answer-quality',
+    alt: 'Answer quality walkthrough showing traces, evaluations, and knowledge-gap reporting.',
   },
 ];
 
@@ -55,13 +69,20 @@ const screenshot = (name: string) => `${base}screenshot-showcase-${name}.png`;
 </p>
 
 <ul class="docs-tours">
-  {tours.map(({ title, description, clip, still, alt }) => (
+  {tours.map(({ slug, title, description, poster, alt }) => (
     <li>
-      <img src={screenshot(still)} alt={alt} loading="lazy" decoding="async" width="1440" height="900" />
+      <figure>
+        <video controls playsinline preload="none" poster={`${base}workflow-${poster}-poster.jpg`} aria-label={alt}>
+          <source src={`${base}workflow-${slug}.mp4`} type="video/mp4" />
+          <track kind="captions" src={`${base}workflow-${slug}.en.vtt`} srclang="en" label="English" default />
+          Your browser does not support embedded video. <a href={`${base}workflow-${slug}.mp4`}>Open the video.</a>
+        </video>
+        <figcaption>Narrated walkthrough · English captions</figcaption>
+      </figure>
       <div>
         <h3>{title}</h3>
         <p>{description}</p>
-        <a href={`${base}showcase-${clip}.mp4`} aria-label={`Watch recording: ${title}`}>Watch this workflow</a>
+        <a href={`${base}workflow-${slug}.mp4`}>Open video</a>
       </div>
     </li>
   ))}

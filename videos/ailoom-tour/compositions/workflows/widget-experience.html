@@ -1,0 +1,26 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #f4f5f4; }
+    .brand { position: absolute; z-index: 20; top: 72px; left: 94px; display: flex; align-items: center; gap: 13px; font-family: Inter, ui-sans-serif, sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+    .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 11px; background: #202321; color: #d6f48a; font-size: 12px; letter-spacing: -0.5px; }
+    .brand-divider { width: 1px; height: 20px; margin: 0 5px; background: #cbd1cb; }
+    .brand-caption { color: #657069; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  </style>
+  <div id="root" data-composition-id="widget-experience" data-width="1920" data-height="1080" data-duration="68.148">
+    <header id="workflow-brand" class="clip brand" data-start="0" data-duration="64.738" data-track-index="10" aria-hidden="true"><span class="brand-mark">AL</span><span>AiLoom</span><span class="brand-divider"></span><span class="brand-caption">Product walkthrough</span></header>
+    <div id="widget-experience-beat-01" data-composition-id="widget-experience-beat-01" data-composition-src="compositions/workflow-scenes/widget-experience-beat-01.html" data-start="0" data-duration="12.806" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="widget-experience-beat-02" data-composition-id="widget-experience-beat-02" data-composition-src="compositions/workflow-scenes/widget-experience-beat-02.html" data-start="12.386" data-duration="8.292" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="widget-experience-beat-03" data-composition-id="widget-experience-beat-03" data-composition-src="compositions/workflow-scenes/widget-experience-beat-03.html" data-start="20.258" data-duration="7.112" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="widget-experience-beat-04" data-composition-id="widget-experience-beat-04" data-composition-src="compositions/workflow-scenes/widget-experience-beat-04.html" data-start="26.95" data-duration="12.622" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="widget-experience-beat-05" data-composition-id="widget-experience-beat-05" data-composition-src="compositions/workflow-scenes/widget-experience-beat-05.html" data-start="39.152" data-duration="4.75" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="widget-experience-beat-06" data-composition-id="widget-experience-beat-06" data-composition-src="compositions/workflow-scenes/widget-experience-beat-06.html" data-start="43.482" data-duration="21.466" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <audio id="narration-widget-experience" class="clip" src="assets/voice/workflows/widget-experience.wav" data-start="0" data-duration="64.948" data-track-index="8" data-volume="1" data-fade-in="0.35" data-fade-out="0.65"></audio>
+    <div id="widget-experience-outro" data-composition-id="workflow-outro" data-composition-src="compositions/workflow-scenes/outro.html" data-start="64.738" data-duration="3.2" data-track-index="9" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+  </div>
+  <script>
+    const timeline = gsap.timeline({ paused: true });
+    timeline.to('#workflow-brand', { opacity: 0, duration: 0.42, ease: 'power2.in' }, 64.318);
+    window.__timelines = window.__timelines || {};
+    window.__timelines['widget-experience'] = timeline;
+  </script>
+</template>

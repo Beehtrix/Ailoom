@@ -157,6 +157,7 @@ main h1,
 }
 
 .docs-home-hero figure,
+.docs-tours figure,
 .docs-tours img,
 .docs-gallery img {
   min-width: 0;
@@ -171,6 +172,21 @@ main h1,
   height: auto;
   border: 1px solid var(--docs-rule);
   border-radius: var(--docs-radius);
+}
+
+.docs-tours video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--docs-rule);
+  border-radius: var(--docs-radius);
+  background: var(--docs-dark-ink);
+}
+
+.docs-tours figcaption {
+  margin-top: 0.45rem;
+  color: var(--docs-muted);
+  font-size: var(--sl-text-sm);
 }
 
 .docs-home-hero figcaption {

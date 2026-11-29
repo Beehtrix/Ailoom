@@ -6,6 +6,12 @@ CODE_OF_CONDUCT.md
 apps/api/models
 .superpowers/
 .astro/
+.hallmark/
 *.gen.ts
+# HyperFrames-generated HTML is render input; preserve its deterministic markup.
+videos/ailoom-tour/assets/workflows/gsap.min.js
+videos/ailoom-tour/compositions/workflow-scenes/
+videos/ailoom-tour/compositions/workflows/
+videos/ailoom-tour/index.html
 # Test inputs: kept byte-exact, the way real sites and uploads serve them.
 apps/api/test/fixtures/

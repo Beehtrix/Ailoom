@@ -1,0 +1,103 @@
+WEBVTT
+
+00:00:00.060 --> 00:00:01.920
+Give an assistant access only to the
+
+00:00:01.920 --> 00:00:04.200
+lookups your admins have reviewed.
+
+00:00:04.260 --> 00:00:07.790
+Configure an API or MCP tool with a clear
+
+00:00:08.430 --> 00:00:10.510
+purpose, an explicit input schema, a
+
+00:00:10.510 --> 00:00:13.540
+timeout, and a per-answer call limit.
+
+00:00:13.600 --> 00:00:15.850
+Choose the scalar response fields to
+
+00:00:15.870 --> 00:00:17.910
+allow, then mark which may be shown to
+
+00:00:17.910 --> 00:00:18.680
+visitors.
+
+00:00:18.740 --> 00:00:20.780
+Only those approved fields reach the
+
+00:00:20.780 --> 00:00:21.350
+model.
+
+00:00:21.420 --> 00:00:23.300
+Test the connection while the tool is
+
+00:00:23.300 --> 00:00:26.040
+disabled, inspect the data-flow preview,
+
+00:00:26.100 --> 00:00:28.010
+and enable it only after the result
+
+00:00:28.060 --> 00:00:29.630
+matches your policy.
+
+00:00:29.800 --> 00:00:32.000
+The current tool flow is read only.
+
+00:00:32.060 --> 00:00:34.790
+It cannot issue refunds or change external
+
+00:00:34.790 --> 00:00:35.590
+records.
+
+00:00:35.700 --> 00:00:38.000
+Remote descriptions and data are treated
+
+00:00:38.000 --> 00:00:39.900
+as untrusted input.
+
+00:00:39.960 --> 00:00:42.160
+AI Loom limits the number of calls and
+
+00:00:42.160 --> 00:00:44.230
+model steps and blocks unsafe
+
+00:00:44.340 --> 00:00:45.450
+destinations.
+
+00:00:45.560 --> 00:00:47.740
+If a server times out or returns an
+
+00:00:47.740 --> 00:00:50.240
+invalid result, the assistant receives an
+
+00:00:50.240 --> 00:00:52.590
+unavailable result and must not invent the
+
+00:00:52.700 --> 00:00:53.300
+lookup.
+
+00:00:53.360 --> 00:00:55.560
+Privacy controls can redact selected
+
+00:00:55.570 --> 00:00:57.990
+personal data before messages and tool
+
+00:00:57.990 --> 00:01:00.640
+arguments reach configured providers.
+
+00:01:00.700 --> 00:01:02.670
+Traces show which tool and field names
+
+00:01:02.670 --> 00:01:04.680
+were used without storing its argument
+
+00:01:04.680 --> 00:01:08.440
+values, returned data, or endpoint URL.
+
+00:01:08.500 --> 00:01:10.800
+Make the permitted boundary explicit, then
+
+00:01:10.800 --> 00:01:12.360
+let the model work within it.

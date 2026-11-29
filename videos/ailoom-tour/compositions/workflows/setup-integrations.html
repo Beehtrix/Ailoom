@@ -1,0 +1,26 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #f4f5f4; }
+    .brand { position: absolute; z-index: 20; top: 72px; left: 94px; display: flex; align-items: center; gap: 13px; font-family: Inter, ui-sans-serif, sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+    .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 11px; background: #202321; color: #d6f48a; font-size: 12px; letter-spacing: -0.5px; }
+    .brand-divider { width: 1px; height: 20px; margin: 0 5px; background: #cbd1cb; }
+    .brand-caption { color: #657069; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  </style>
+  <div id="root" data-composition-id="setup-integrations" data-width="1920" data-height="1080" data-duration="67.081">
+    <header id="workflow-brand" class="clip brand" data-start="0" data-duration="63.671" data-track-index="10" aria-hidden="true"><span class="brand-mark">AL</span><span>AiLoom</span><span class="brand-divider"></span><span class="brand-caption">Product walkthrough</span></header>
+    <div id="setup-integrations-beat-01" data-composition-id="setup-integrations-beat-01" data-composition-src="compositions/workflow-scenes/setup-integrations-beat-01.html" data-start="0" data-duration="15.983" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="setup-integrations-beat-02" data-composition-id="setup-integrations-beat-02" data-composition-src="compositions/workflow-scenes/setup-integrations-beat-02.html" data-start="15.563" data-duration="8.701" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="setup-integrations-beat-03" data-composition-id="setup-integrations-beat-03" data-composition-src="compositions/workflow-scenes/setup-integrations-beat-03.html" data-start="23.844" data-duration="7.912" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="setup-integrations-beat-04" data-composition-id="setup-integrations-beat-04" data-composition-src="compositions/workflow-scenes/setup-integrations-beat-04.html" data-start="31.336" data-duration="15.01" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="setup-integrations-beat-05" data-composition-id="setup-integrations-beat-05" data-composition-src="compositions/workflow-scenes/setup-integrations-beat-05.html" data-start="45.927" data-duration="7.124" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="setup-integrations-beat-06" data-composition-id="setup-integrations-beat-06" data-composition-src="compositions/workflow-scenes/setup-integrations-beat-06.html" data-start="52.63" data-duration="11.251" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <audio id="narration-setup-integrations" class="clip" src="assets/voice/workflows/setup-integrations.wav" data-start="0" data-duration="63.881" data-track-index="8" data-volume="1" data-fade-in="0.35" data-fade-out="0.65"></audio>
+    <div id="setup-integrations-outro" data-composition-id="workflow-outro" data-composition-src="compositions/workflow-scenes/outro.html" data-start="63.671" data-duration="3.2" data-track-index="9" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+  </div>
+  <script>
+    const timeline = gsap.timeline({ paused: true });
+    timeline.to('#workflow-brand', { opacity: 0, duration: 0.42, ease: 'power2.in' }, 63.251);
+    window.__timelines = window.__timelines || {};
+    window.__timelines['setup-integrations'] = timeline;
+  </script>
+</template>

@@ -1,0 +1,26 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #f4f5f4; }
+    .brand { position: absolute; z-index: 20; top: 72px; left: 94px; display: flex; align-items: center; gap: 13px; font-family: Inter, ui-sans-serif, sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+    .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 11px; background: #202321; color: #d6f48a; font-size: 12px; letter-spacing: -0.5px; }
+    .brand-divider { width: 1px; height: 20px; margin: 0 5px; background: #cbd1cb; }
+    .brand-caption { color: #657069; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  </style>
+  <div id="root" data-composition-id="human-handoff" data-width="1920" data-height="1080" data-duration="75.017">
+    <header id="workflow-brand" class="clip brand" data-start="0" data-duration="71.607" data-track-index="10" aria-hidden="true"><span class="brand-mark">AL</span><span>AiLoom</span><span class="brand-divider"></span><span class="brand-caption">Product walkthrough</span></header>
+    <div id="human-handoff-beat-01" data-composition-id="human-handoff-beat-01" data-composition-src="compositions/workflow-scenes/human-handoff-beat-01.html" data-start="0" data-duration="6.366" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="human-handoff-beat-02" data-composition-id="human-handoff-beat-02" data-composition-src="compositions/workflow-scenes/human-handoff-beat-02.html" data-start="5.946" data-duration="9.448" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="human-handoff-beat-03" data-composition-id="human-handoff-beat-03" data-composition-src="compositions/workflow-scenes/human-handoff-beat-03.html" data-start="14.974" data-duration="5.345" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="human-handoff-beat-04" data-composition-id="human-handoff-beat-04" data-composition-src="compositions/workflow-scenes/human-handoff-beat-04.html" data-start="19.899" data-duration="6.576" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="human-handoff-beat-05" data-composition-id="human-handoff-beat-05" data-composition-src="compositions/workflow-scenes/human-handoff-beat-05.html" data-start="26.055" data-duration="17.246" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="human-handoff-beat-06" data-composition-id="human-handoff-beat-06" data-composition-src="compositions/workflow-scenes/human-handoff-beat-06.html" data-start="42.88" data-duration="28.937" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <audio id="narration-human-handoff" class="clip" src="assets/voice/workflows/human-handoff.wav" data-start="0" data-duration="71.817" data-track-index="8" data-volume="1" data-fade-in="0.35" data-fade-out="0.65"></audio>
+    <div id="human-handoff-outro" data-composition-id="workflow-outro" data-composition-src="compositions/workflow-scenes/outro.html" data-start="71.607" data-duration="3.2" data-track-index="9" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+  </div>
+  <script>
+    const timeline = gsap.timeline({ paused: true });
+    timeline.to('#workflow-brand', { opacity: 0, duration: 0.42, ease: 'power2.in' }, 71.187);
+    window.__timelines = window.__timelines || {};
+    window.__timelines['human-handoff'] = timeline;
+  </script>
+</template>

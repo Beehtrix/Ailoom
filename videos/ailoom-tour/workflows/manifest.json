@@ -1,0 +1,373 @@
+{
+  "voice": {
+    "provider": "kokoro",
+    "id": "af_heart",
+    "speed": 0.95,
+    "language": "en-us"
+  },
+  "videos": [
+    {
+      "slug": "setup-integrations",
+      "title": "Set up and integrate",
+      "summary": "Deploy AiLoom, create a bot, add the widget, and connect optional integrations.",
+      "beats": [
+        {
+          "sentences": [1, 2, 3],
+          "eyebrow": "01 · SELF-HOST",
+          "heading": "Run the stack",
+          "copy": "Start with one Docker Compose deployment.",
+          "kind": "code",
+          "window": "Terminal · first deployment",
+          "code": [
+            "git clone https://github.com/li4nee/ailoom.git",
+            "cp .env.example .env",
+            "pnpm secrets:generate",
+            "docker compose -f deploy/docker-compose.yml --env-file .env up -d --build --wait"
+          ]
+        },
+        {
+          "sentences": [4],
+          "eyebrow": "02 · CREATE A BOT",
+          "heading": "Choose your provider",
+          "copy": "Configure a bot in your workspace.",
+          "kind": "image",
+          "asset": "screenshot-showcase-knowledge.png"
+        },
+        {
+          "sentences": [5],
+          "eyebrow": "03 · ADD KNOWLEDGE",
+          "heading": "Test before launch",
+          "copy": "Check a real question in the playground.",
+          "kind": "image",
+          "asset": "screenshot-showcase-retrieval.png"
+        },
+        {
+          "sentences": [6, 7, 8],
+          "eyebrow": "04 · INSTALL",
+          "heading": "Paste the widget",
+          "copy": "The async loader leaves the host page responsive.",
+          "kind": "code",
+          "window": "Bot · Install tab",
+          "code": [
+            "<script",
+            "  src=\"https://support.example.com/widget.js\"",
+            "  data-key=\"pk_live_...\"",
+            "  async",
+            "></script>"
+          ]
+        },
+        {
+          "sentences": [9],
+          "eyebrow": "05 · VERIFIED CONTEXT",
+          "heading": "Pass trusted identity",
+          "copy": "Send only identity your site has verified.",
+          "kind": "code",
+          "window": "Host page · after sign-in",
+          "code": [
+            "await AiloomChat.identify({",
+            "  externalId: currentUser.id,",
+            "  email: currentUser.email,",
+            "  name: currentUser.name,",
+            "});"
+          ]
+        },
+        {
+          "sentences": [10, 11],
+          "eyebrow": "06 · CONNECT WHEN NEEDED",
+          "heading": "Choose integrations",
+          "copy": "Review contact fields before enabling delivery.",
+          "kind": "diagram",
+          "asset": "crm-contact-flow.svg"
+        }
+      ]
+    },
+    {
+      "slug": "widget-experience",
+      "title": "Configure the customer experience",
+      "summary": "Welcome cards, carousels, quick replies, and validated support forms.",
+      "beats": [
+        {
+          "sentences": [1, 2],
+          "eyebrow": "01 · WELCOME",
+          "heading": "Start with useful choices",
+          "copy": "Show the routes customers need most.",
+          "kind": "image",
+          "asset": "screenshot-showcase-interactions.png"
+        },
+        {
+          "sentences": [3],
+          "eyebrow": "02 · QUICK REPLIES",
+          "heading": "Make the next step clear",
+          "copy": "Offer common questions as one-tap replies.",
+          "kind": "image",
+          "asset": "screenshot-showcase-quick-reply.png"
+        },
+        {
+          "sentences": [4],
+          "eyebrow": "03 · VISITOR PREVIEW",
+          "heading": "See it as a customer",
+          "copy": "Watch the configured welcome flow in the widget.",
+          "kind": "video",
+          "asset": "showcase-widget-interactions.mp4",
+          "fallback": "screenshot-showcase-widget-interactions.png"
+        },
+        {
+          "sentences": [5, 6],
+          "eyebrow": "04 · STRUCTURED FORM",
+          "heading": "Ask only what you need",
+          "copy": "Choose fields, labels, and allowed options.",
+          "kind": "image",
+          "asset": "screenshot-showcase-interaction-form.png"
+        },
+        {
+          "sentences": [7],
+          "eyebrow": "05 · VALIDATED MESSAGE",
+          "heading": "Keep context together",
+          "copy": "Form responses become normal conversation messages.",
+          "kind": "image",
+          "asset": "screenshot-showcase-widget-interactions.png"
+        },
+        {
+          "sentences": [8, 9, 10],
+          "eyebrow": "06 · ACCESSIBLE BY DESIGN",
+          "heading": "Control the interaction",
+          "copy": "Keyboard controls, touch scrolling, and bounded choices.",
+          "kind": "image",
+          "asset": "screenshot-showcase-interactions.png"
+        }
+      ]
+    },
+    {
+      "slug": "grounded-answers",
+      "title": "Ground answers in your knowledge",
+      "summary": "Add sources, test retrieval, inspect citations, and verify answers against evidence.",
+      "beats": [
+        {
+          "sentences": [1, 2],
+          "eyebrow": "01 · ADD SOURCES",
+          "heading": "Bring in trusted content",
+          "copy": "Use text, files, URLs, or a sitemap.",
+          "kind": "image",
+          "asset": "screenshot-showcase-knowledge.png"
+        },
+        {
+          "sentences": [3, 4],
+          "eyebrow": "02 · KEEP CONTENT CURRENT",
+          "heading": "Review source health",
+          "copy": "Index versions and track pages that need attention.",
+          "kind": "video",
+          "asset": "showcase-knowledge.mp4",
+          "fallback": "screenshot-showcase-knowledge.png"
+        },
+        {
+          "sentences": [5, 6],
+          "eyebrow": "03 · TEST RETRIEVAL",
+          "heading": "Inspect matching passages",
+          "copy": "See what the bot can use for a question.",
+          "kind": "image",
+          "asset": "screenshot-showcase-retrieval.png"
+        },
+        {
+          "sentences": [7],
+          "eyebrow": "04 · UPDATE AND RETEST",
+          "heading": "Fix the source",
+          "copy": "Save a new version and test the question again.",
+          "kind": "diagram",
+          "asset": "retrieval-flow.svg"
+        },
+        {
+          "sentences": [8, 9],
+          "eyebrow": "05 · SHOW EVIDENCE",
+          "heading": "Trace the answer",
+          "copy": "Review citations linked to the knowledge used.",
+          "kind": "image",
+          "asset": "screenshot-showcase-answer.png"
+        },
+        {
+          "sentences": [10, 11, 12],
+          "eyebrow": "06 · VERIFY SUPPORT",
+          "heading": "Use a safe fallback",
+          "copy": "Hold unsupported drafts and follow your no-answer behavior.",
+          "kind": "image",
+          "asset": "screenshot-showcase-answer-trace.png"
+        }
+      ]
+    },
+    {
+      "slug": "human-handoff",
+      "title": "Bring a person into the conversation",
+      "summary": "Carry context from the widget to a routed shared inbox and agent reply.",
+      "beats": [
+        {
+          "sentences": [1],
+          "eyebrow": "01 · ASK FOR A PERSON",
+          "heading": "Offer a clear handoff",
+          "copy": "Keep the visitor in the same chat.",
+          "kind": "image",
+          "asset": "screenshot-showcase-handoff.png"
+        },
+        {
+          "sentences": [2],
+          "eyebrow": "02 · PRESERVE CONTEXT",
+          "heading": "No need to start over",
+          "copy": "Carry the request and conversation history forward.",
+          "kind": "video",
+          "asset": "showcase-handoff.mp4",
+          "fallback": "screenshot-showcase-handoff.png"
+        },
+        {
+          "sentences": [3],
+          "eyebrow": "03 · SHARED INBOX",
+          "heading": "Give the team the details",
+          "copy": "Messages, priority, and customer context arrive together.",
+          "kind": "image",
+          "asset": "screenshot-showcase-inbox.png"
+        },
+        {
+          "sentences": [4],
+          "eyebrow": "04 · AUTOMATIC ROUTING",
+          "heading": "Balance the workload",
+          "copy": "Use round-robin or least-loaded assignment with capacity.",
+          "kind": "image",
+          "asset": "screenshot-showcase-operations.png"
+        },
+        {
+          "sentences": [5, 6],
+          "eyebrow": "05 · AGENT WORKSPACE",
+          "heading": "Let agents choose presence",
+          "copy": "Use private notes and editable saved replies.",
+          "kind": "image",
+          "asset": "screenshot-showcase-sla.png"
+        },
+        {
+          "sentences": [7, 8, 9, 10],
+          "eyebrow": "06 · RESOLVE TOGETHER",
+          "heading": "Reply in the same thread",
+          "copy": "Service targets and notifications help the team follow through.",
+          "kind": "video",
+          "asset": "showcase-agent-reply.mp4",
+          "fallback": "screenshot-showcase-agent-reply.png"
+        }
+      ]
+    },
+    {
+      "slug": "safe-tools-privacy",
+      "title": "Keep tools inside admin limits",
+      "summary": "Bound API and MCP lookups with schemas, field allowlists, privacy, and failure handling.",
+      "beats": [
+        {
+          "sentences": [1, 2],
+          "eyebrow": "01 · ADMIN-DEFINED",
+          "heading": "Choose each tool's purpose",
+          "copy": "Define the allowed lookup and its inputs.",
+          "kind": "image",
+          "asset": "screenshot-showcase-tools.png"
+        },
+        {
+          "sentences": [3],
+          "eyebrow": "02 · PROJECT ONLY WHAT'S NEEDED",
+          "heading": "Limit returned fields",
+          "copy": "Choose what the model can see and show.",
+          "kind": "diagram",
+          "asset": "tool-calling-flow.svg"
+        },
+        {
+          "sentences": [4, 5],
+          "eyebrow": "03 · TEST BEFORE ENABLE",
+          "heading": "Review the data flow",
+          "copy": "Keep tools disabled until the test result fits policy.",
+          "kind": "diagram",
+          "asset": "tool-data-flow.svg"
+        },
+        {
+          "sentences": [6, 7, 8],
+          "eyebrow": "04 · RESILIENT LOOKUPS",
+          "heading": "Handle remote failures",
+          "copy": "A failed call becomes unavailable, not an invented result.",
+          "kind": "diagram",
+          "asset": "tool-failure-fallback.svg"
+        },
+        {
+          "sentences": [9],
+          "eyebrow": "05 · PRIVACY",
+          "heading": "Redact selected data",
+          "copy": "Apply configured redaction before provider requests.",
+          "kind": "image",
+          "asset": "screenshot-showcase-privacy.png"
+        },
+        {
+          "sentences": [10, 11],
+          "eyebrow": "06 · INSPECT SAFELY",
+          "heading": "Keep traces bounded",
+          "copy": "Review field names without storing arguments or results.",
+          "kind": "image",
+          "asset": "screenshot-showcase-answer-trace.png"
+        }
+      ]
+    },
+    {
+      "slug": "answer-quality",
+      "title": "Measure and improve answer quality",
+      "summary": "Use traces, evaluation, prompt releases, and knowledge gaps to improve support answers.",
+      "beats": [
+        {
+          "sentences": [1, 2],
+          "eyebrow": "01 · INSPECT A RESPONSE",
+          "heading": "Follow every answer",
+          "copy": "See sources, prompt version, usage, cost, and latency.",
+          "kind": "video",
+          "asset": "showcase-answer-trace.mp4",
+          "fallback": "screenshot-showcase-answer-trace.png"
+        },
+        {
+          "sentences": [3],
+          "eyebrow": "02 · VERIFY SUPPORT",
+          "heading": "Check before release",
+          "copy": "See the verdict and added time when verification is enabled.",
+          "kind": "image",
+          "asset": "screenshot-showcase-answer-trace.png"
+        },
+        {
+          "sentences": [4],
+          "eyebrow": "03 · REPEATABLE EVALUATION",
+          "heading": "Compare the same cases",
+          "copy": "Check citations, grounding, handoff, latency, and cost.",
+          "kind": "image",
+          "asset": "screenshot-showcase-retrieval.png"
+        },
+        {
+          "sentences": [5],
+          "eyebrow": "04 · PROMPT RELEASES",
+          "heading": "Publish with a review path",
+          "copy": "Compare, evaluate, publish, or roll back a prompt.",
+          "kind": "code",
+          "window": "Draft release",
+          "code": [
+            "Draft prompt",
+            "      ↓",
+            "Run the safety scenarios",
+            "      ↓",
+            "Publish  ·  or  ·  Roll back"
+          ]
+        },
+        {
+          "sentences": [6],
+          "eyebrow": "05 · WORKSPACE OUTCOMES",
+          "heading": "Watch the broader pattern",
+          "copy": "Review volume, resolution, usage, and cost.",
+          "kind": "video",
+          "asset": "showcase-insights.mp4",
+          "fallback": "screenshot-showcase-usage.png"
+        },
+        {
+          "sentences": [7, 8, 9],
+          "eyebrow": "06 · CLOSE THE LOOP",
+          "heading": "Fix what customers ask",
+          "copy": "Improve knowledge, rerun the cases, and measure the change.",
+          "kind": "image",
+          "asset": "screenshot-showcase-insights.png"
+        }
+      ]
+    }
+  ]
+}

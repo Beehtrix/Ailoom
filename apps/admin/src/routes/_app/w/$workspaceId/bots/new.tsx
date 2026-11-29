@@ -11,7 +11,7 @@ export const Route = createFileRoute('/_app/w/$workspaceId/bots/new')({
     const navigate = useNavigate();
     return (
       <RoleGate min="admin">
-        <h1 className="mb-4 text-2xl font-semibold">{strings.bots.newBot}</h1>
+        <h1 className="page-heading mb-3">{strings.bots.newBot}</h1>
         <BotCreateForm
           workspaceId={workspaceId}
           onCreated={(bot) => {

@@ -70,7 +70,11 @@ describe('WelcomeInteractions', () => {
       expect(container.querySelector('[aria-label="Helpful links carousel"]')).not.toBeNull();
       expect(container.querySelector('[aria-label="Next links"]')).not.toBeNull();
       expect(container.querySelector('a')?.getAttribute('rel')).toBe('noopener noreferrer');
-      expect(container.querySelector('button')?.textContent).toBe('‹');
+      expect(
+        container
+          .querySelector('button[aria-label="Previous links"] svg')
+          ?.getAttribute('aria-hidden'),
+      ).toBe('true');
       expect(
         container.querySelector('input[type="email"]')?.getAttribute('required'),
       ).not.toBeNull();

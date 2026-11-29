@@ -3,8 +3,6 @@ title: Agent-assist release evaluation
 description: Run the deterministic safety corpus and manually review a live provider before release.
 ---
 
-# Agent-assist release evaluation
-
 The versioned `agent-assist-eval-v1` corpus contains 25 scenarios for handoffs, ambiguity,
 conflicting messages, missing knowledge, stale context, malicious instructions, sensitive data,
 multilingual requests, refusal, and internal-note exclusion. CI runs deterministic fake-provider

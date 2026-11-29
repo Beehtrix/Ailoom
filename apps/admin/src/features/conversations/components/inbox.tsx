@@ -23,11 +23,11 @@ export function Inbox({
   const conversations = useConversations(workspaceId, filters);
 
   return (
-    <div className="space-y-5">
+    <div className="inbox-workbench space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="ledger-heading text-3xl">{strings.conversations.title}</h1>
-          <p className="text-sm text-muted-foreground">{strings.conversations.intro}</p>
+          <h1 className="page-heading">{strings.conversations.title}</h1>
+          <p className="page-description">{strings.conversations.intro}</p>
         </div>
         <NotificationToggle />
       </header>

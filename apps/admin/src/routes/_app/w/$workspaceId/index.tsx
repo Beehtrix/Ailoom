@@ -29,8 +29,8 @@ function WorkspaceOverview() {
       <header className="space-y-2">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
-            <h1 className="ledger-heading text-3xl">{strings.workspaces.overview}</h1>
-            <p className="text-sm text-muted-foreground">{strings.workspaces.overviewIntro}</p>
+            <h1 className="page-heading">{strings.workspaces.overview}</h1>
+            <p className="page-description">{strings.workspaces.overviewIntro}</p>
           </div>
           {isAdmin ? (
             <Button asChild>
@@ -42,8 +42,8 @@ function WorkspaceOverview() {
         </div>
       </header>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
-        <section className="ledger-panel space-y-5 p-5 sm:p-6">
+      <div className="grid items-start gap-6">
+        <section className="ledger-panel space-y-6 p-5 sm:p-8">
           <header className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
               <h2 className="ledger-heading">{strings.workspaces.needsHumanQueue}</h2>
@@ -70,13 +70,15 @@ function WorkspaceOverview() {
                 <p className="text-sm text-muted-foreground">
                   {strings.workspaces.needsHumanQueue}
                 </p>
-                <p className="text-3xl font-semibold tabular-nums">
+                <p className="text-4xl font-semibold tabular-nums tracking-tight">
                   {String(counts.data.needsHuman)}
                 </p>
               </div>
               <div className="space-y-1 border-border sm:border-l sm:pl-5">
                 <p className="text-sm text-muted-foreground">{strings.workspaces.assignedToMe}</p>
-                <p className="text-3xl font-semibold tabular-nums">{String(counts.data.mine)}</p>
+                <p className="text-4xl font-semibold tabular-nums tracking-tight">
+                  {String(counts.data.mine)}
+                </p>
               </div>
             </div>
           )}
@@ -86,16 +88,16 @@ function WorkspaceOverview() {
           className="ledger-panel overflow-hidden"
           aria-label={strings.workspaces.workspaceTools}
         >
-          <h2 className="px-5 pb-3 pt-5 text-sm font-semibold">
+          <h2 className="overview-tools-heading border-b border-border px-5 py-4 text-sm font-semibold">
             {strings.workspaces.workspaceTools}
           </h2>
-          <ul className="divide-y divide-border">
+          <ul className="grid divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
             {QUICK_LINKS.map(({ to, label, Icon }) => (
               <li key={to}>
                 <Link
                   to={to}
                   params={{ workspaceId }}
-                  className="group flex min-h-14 items-center gap-3 px-5 text-sm hover:bg-secondary/70"
+                  className="group flex min-h-20 items-center gap-3 px-5 text-sm hover:bg-secondary/70"
                 >
                   <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
                   <span className="flex-1">{label}</span>

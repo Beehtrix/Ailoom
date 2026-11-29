@@ -3,8 +3,6 @@ title: Agent productivity
 description: Agent presence, automatic handoff routing, service targets, customer context, and reviewed AI assistance.
 ---
 
-# Agent productivity
-
 The workspace inbox lets agents find and handle conversations with explicit routing controls.
 Owners and admins can manage workspace saved replies and configure AI assistance for each bot.
 Agents can assign eligible conversations, set priority, add workspace-visible notes, and prepare

@@ -3,8 +3,6 @@ title: Security
 description: SSRF protections, key rotation, signup modes, and reporting
 ---
 
-# Security
-
 ## Provider URL policy
 
 Custom provider endpoints (Ollama, OpenAI-compatible) are checked before use:

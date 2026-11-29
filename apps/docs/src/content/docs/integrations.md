@@ -3,8 +3,6 @@ title: Integrations
 description: Workspace API keys, signed webhooks, and one-way CRM synchronization
 ---
 
-# Integrations
-
 Integrations are configured per workspace by an owner or admin. AiLoom remains the source of
 truth for its contacts and conversations. Native CRM connectors send identified contact updates
 outward; they do not import CRM records, create tickets or cases, send handoff work items, or

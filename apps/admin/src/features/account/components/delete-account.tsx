@@ -15,7 +15,7 @@ export function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
   const [password, setPassword] = useState('');
 
   return (
-    <section className="space-y-2">
+    <section className="danger-section space-y-4">
       <h2 className="text-lg font-semibold">{strings.account.deleteTitle}</h2>
       <p className="text-sm text-muted-foreground">{strings.account.deleteIntro}</p>
       <ConfirmDialog

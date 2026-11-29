@@ -25,12 +25,19 @@ export function BotGeneralForm({ workspaceId, botId }: { workspaceId: string; bo
 
   return (
     <form
-      className="max-w-lg space-y-4"
+      className="max-w-3xl space-y-6"
       onSubmit={(event) => {
         event.preventDefault();
         update.mutate({ name: value });
       }}
     >
+      <header className="space-y-2">
+        <h2 className="page-heading">Bot identity</h2>
+        <p className="page-description">
+          Set the name used to identify this bot across your workspace.
+        </p>
+      </header>
+
       <div className="space-y-2">
         <Label htmlFor="bot-name">{strings.bots.name}</Label>
         <Input
@@ -55,7 +62,7 @@ export function BotGeneralForm({ workspaceId, botId }: { workspaceId: string; bo
         <p className="text-sm text-muted-foreground">{strings.bots.agentsReadOnly}</p>
       )}
 
-      <div className="flex items-center gap-3">
+      <div className="form-actions">
         <Button type="submit" disabled={!isAdmin || update.isPending}>
           {strings.bots.save}
         </Button>

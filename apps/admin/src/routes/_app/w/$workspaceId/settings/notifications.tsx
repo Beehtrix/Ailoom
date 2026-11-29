@@ -14,9 +14,6 @@ function NotificationsSettingsPage() {
     <section className="max-w-3xl space-y-5">
       <div>
         <h2 className="text-lg font-semibold">{strings.notifications.preferences}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {strings.notifications.preferencesDescription}
-        </p>
       </div>
       <PreferencesForm workspaceId={workspaceId} />
     </section>

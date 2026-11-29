@@ -3,8 +3,6 @@ title: Widget
 description: Embed the chat widget and control it from the host page
 ---
 
-# Widget
-
 The bot's **Install** tab generates the snippet:
 
 ```html

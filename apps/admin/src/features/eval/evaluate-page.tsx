@@ -122,7 +122,7 @@ export function EvaluatePage({
   return (
     <div className="max-w-5xl space-y-6">
       <header className="space-y-1">
-        <h2 className="text-xl font-semibold">Evaluation</h2>
+        <h2 className="page-heading">Evaluation</h2>
         <p className="text-sm text-muted-foreground">
           Run repeatable checks against this bot’s answers, retrieval and prompt versions. Runs use
           the configured model providers and count toward bot spend.
@@ -130,7 +130,7 @@ export function EvaluatePage({
       </header>
       {pageError ? <FormAlert message={pageError} /> : null}
 
-      <section className="space-y-3 rounded-lg border p-4">
+      <section className="form-section space-y-5">
         <h3 className="font-medium">Datasets and cases</h3>
         <div className="flex flex-col gap-2 sm:flex-row">
           <label className="sr-only" htmlFor="eval-dataset">
@@ -314,7 +314,7 @@ export function EvaluatePage({
       </section>
 
       {selectedDataset ? (
-        <section className="space-y-3 rounded-lg border p-4">
+        <section className="form-section space-y-5">
           <h3 className="font-medium">Run evaluation</h3>
           <p className="text-sm text-muted-foreground">
             The judge grades against each case’s expected answer. Choose a credential and model that
@@ -492,18 +492,18 @@ export function EvaluatePage({
               <table className="w-full min-w-[520px] text-left text-sm">
                 <thead>
                   <tr className="border-b text-muted-foreground">
-                    <th className="p-2">Run</th>
-                    <th className="p-2">Status</th>
-                    <th className="p-2">Pass rate</th>
-                    <th className="p-2">Cost</th>
+                    <th className="px-4 py-3">Run</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Pass rate</th>
+                    <th className="px-4 py-3">Cost</th>
                   </tr>
                 </thead>
                 <tbody>
                   {runs.data.data.map((run) => (
                     <tr key={run.id} className="border-b">
-                      <td className="p-2">
+                      <td className="px-4 py-3">
                         <button
-                          className="text-primary underline"
+                          className="text-highlight underline"
                           onClick={() => {
                             setRunId(run.id);
                           }}
@@ -511,18 +511,18 @@ export function EvaluatePage({
                           {run.createdAt.slice(0, 16).replace('T', ' ')}
                         </button>
                       </td>
-                      <td className="p-2">
+                      <td className="px-4 py-3">
                         {run.status} ·{' '}
                         {run.config?.['retrievalMode'] === 'hybrid' ? 'Hybrid' : 'Semantic'}
                         {run.config?.['comparisonOnly'] === true ? ' comparison' : ''} ·{' '}
                         {run.casesDone}/{run.casesTotal}
                       </td>
-                      <td className="p-2">
+                      <td className="px-4 py-3">
                         {run.summary
                           ? `${Math.round(run.summary.passRate * 100).toFixed(0)}%`
                           : '—'}
                       </td>
-                      <td className="p-2">${run.costUsd.toFixed(4)}</td>
+                      <td className="px-4 py-3">${run.costUsd.toFixed(4)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -535,7 +535,7 @@ export function EvaluatePage({
       ) : null}
 
       {runId ? (
-        <section className="space-y-3 rounded-lg border p-4">
+        <section className="form-section space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-medium">Run results</h3>
             <div className="flex items-center gap-2 text-sm">
@@ -558,10 +558,7 @@ export function EvaluatePage({
           </div>
           {selectedRun.isError ? <FormAlert message={errorMessage(selectedRun.error)} /> : null}
           {selectedRun.data?.summary?.inconclusive ? (
-            <p
-              role="alert"
-              className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
-            >
+            <p role="alert" className="warning-panel rounded-md border p-4 text-sm">
               The published knowledge or embedding configuration changed while this evaluation was
               running. Its retrieval comparison is inconclusive; rerun it against the current
               configuration before using the result as a baseline.
@@ -569,7 +566,7 @@ export function EvaluatePage({
           ) : null}
           {runPrompt === undefined ? null : (
             <a
-              className="inline-block text-sm text-primary underline"
+              className="inline-block text-sm text-highlight underline"
               href={`/w/${workspaceId}/bots/${botId}/instructions?${new URLSearchParams({ versionId: runPrompt.id })}`}
             >
               Review prompt version {runPrompt.version}
@@ -588,7 +585,7 @@ export function EvaluatePage({
                 ? '—'
                 : `${value - base >= 0 ? '+' : ''}${(value - base).toFixed(digits)}`;
             return (
-              <div className="space-y-3 rounded-lg border bg-card p-4">
+              <div className="space-y-4 border-y py-5">
                 <p className="text-sm font-medium">
                   {baseline ? 'Compared with baseline' : 'Retrieval metrics for this run'}
                 </p>
@@ -769,7 +766,7 @@ export function EvaluatePage({
       ) : null}
 
       {selectedDataset && canEdit ? (
-        <section className="space-y-3 rounded-lg border p-4">
+        <section className="form-section space-y-5">
           <h3 className="font-medium">Prompt activation gate</h3>
           <p className="text-sm text-muted-foreground">
             Require a recent evaluation before a prompt version can be activated. Owners can

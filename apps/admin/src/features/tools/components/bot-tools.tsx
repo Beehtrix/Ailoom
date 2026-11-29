@@ -259,11 +259,11 @@ export function BotTools({ workspaceId, botId }: { workspaceId: string; botId: s
   };
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(15rem,0.7fr)_minmax(0,1.6fr)]">
-      <aside className="space-y-3">
+    <div className="grid items-start gap-8 2xl:grid-cols-[minmax(14rem,0.65fr)_minmax(0,1.65fr)]">
+      <aside className="min-w-0 space-y-4 2xl:sticky 2xl:top-36">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="font-medium">{strings.tools.title}</h2>
+            <h2 className="form-section-heading">{strings.tools.title}</h2>
             <p className="text-sm text-muted-foreground">{strings.tools.intro}</p>
           </div>
           {hasUnsavedChanges ? (
@@ -291,9 +291,7 @@ export function BotTools({ workspaceId, botId }: { workspaceId: string; botId: s
           )}
         </div>
         {tools.data.length === 0 ? (
-          <p className="rounded-md border p-4 text-sm text-muted-foreground">
-            {strings.tools.empty}
-          </p>
+          <p className="empty-state text-sm text-muted-foreground">{strings.tools.empty}</p>
         ) : (
           <ul className="space-y-2">
             {tools.data.map((tool) => (
@@ -303,10 +301,10 @@ export function BotTools({ workspaceId, botId }: { workspaceId: string; botId: s
                   onClick={() => {
                     choose(tool);
                   }}
-                  className={`w-full rounded-md border p-3 text-left active:translate-y-px ${selectedId === tool.id ? 'border-primary bg-primary/5' : 'hover:bg-muted/50'}`}
+                  className={`w-full rounded-md border p-3 text-left active:translate-y-px ${selectedId === tool.id ? 'border-ring bg-secondary' : 'hover:bg-muted/50'}`}
                 >
                   <span className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-sm">{tool.name}</span>
+                    <span className="break-all font-medium text-sm">{tool.name}</span>
                     <span className="text-xs text-muted-foreground">
                       {strings.tools.version(tool.version)} ·{' '}
                       {tool.enabled ? strings.tools.enabled : strings.tools.disabled}
@@ -323,7 +321,7 @@ export function BotTools({ workspaceId, botId }: { workspaceId: string; botId: s
       </aside>
 
       <form
-        className="space-y-6"
+        className="min-w-0 space-y-8"
         onSubmit={(event) => {
           event.preventDefault();
           setFormError(null);
@@ -341,9 +339,9 @@ export function BotTools({ workspaceId, botId }: { workspaceId: string; botId: s
           }
         }}
       >
-        <section className="space-y-4 rounded-md border p-4">
+        <section className="form-section space-y-5">
           <div>
-            <h3 className="font-medium">{strings.tools.purpose}</h3>
+            <h3 className="form-section-heading">{strings.tools.purpose}</h3>
             <p className="text-sm text-muted-foreground">{strings.tools.purposeHelp}</p>
           </div>
           <Field
@@ -393,9 +391,9 @@ export function BotTools({ workspaceId, botId }: { workspaceId: string; botId: s
           />
         </section>
 
-        <section className="space-y-4 rounded-md border p-4">
+        <section className="form-section space-y-5">
           <div>
-            <h3 className="font-medium">{strings.tools.connectionInputs}</h3>
+            <h3 className="form-section-heading">{strings.tools.connectionInputs}</h3>
             <p className="text-sm text-muted-foreground">
               {draft.transport === 'mcp'
                 ? strings.tools.mcpConnectionHelp
@@ -647,9 +645,9 @@ export function BotTools({ workspaceId, botId }: { workspaceId: string; botId: s
           ) : null}
         </section>
 
-        <section className="space-y-4 rounded-md border p-4">
+        <section className="form-section space-y-5">
           <div>
-            <h3 className="font-medium">{strings.tools.responseLimits}</h3>
+            <h3 className="form-section-heading">{strings.tools.responseLimits}</h3>
             <p className="text-sm text-muted-foreground">{strings.tools.responseHelp}</p>
           </div>
           <JsonField
@@ -721,9 +719,9 @@ export function BotTools({ workspaceId, botId }: { workspaceId: string; botId: s
         </section>
 
         {preview === null ? null : (
-          <section className="space-y-3 rounded-md border border-primary/30 bg-primary/5 p-4">
+          <section className="form-section space-y-4 bg-secondary/40">
             <div>
-              <h3 className="font-medium">{strings.tools.preview}</h3>
+              <h3 className="form-section-heading">{strings.tools.preview}</h3>
               <p className="text-sm text-muted-foreground">{strings.tools.previewHelp}</p>
             </div>
             <div className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
@@ -781,7 +779,7 @@ export function BotTools({ workspaceId, botId }: { workspaceId: string; botId: s
             {strings.tools.unsavedChanges}
           </p>
         ) : null}
-        <div className="flex flex-wrap gap-2">
+        <div className="form-actions">
           <Button type="submit" disabled={!isAdmin || save.isPending}>
             {strings.tools.save}
           </Button>
@@ -838,7 +836,7 @@ export function BotTools({ workspaceId, botId }: { workspaceId: string; botId: s
         </div>
         {testResult === null ? null : (
           <section className="space-y-2 rounded-md border bg-muted/20 p-4" aria-live="polite">
-            <h3 className="font-medium">{strings.tools.testSucceeded}</h3>
+            <h3 className="form-section-heading">{strings.tools.testSucceeded}</h3>
             <pre className="overflow-auto rounded-md border bg-background p-3 text-xs">
               {JSON.stringify(testResult, null, 2)}
             </pre>
@@ -927,7 +925,7 @@ function JsonField({
 
 function PreviewBlock({ title, value }: { title: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-md border bg-background p-3">
+    <div className="min-w-0 space-y-2 border-t pt-3">
       <h4 className="font-medium">{title}</h4>
       <pre className="mt-2 whitespace-pre-wrap break-words text-muted-foreground">{value}</pre>
     </div>

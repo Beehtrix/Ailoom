@@ -41,7 +41,7 @@ export function BotModelForm({ workspaceId, botId }: { workspaceId: string; botI
 
 function BotModelSummary({ bot }: { bot: BotDto }) {
   return (
-    <div className="max-w-lg space-y-4">
+    <div className="max-w-3xl space-y-6">
       <dl className="space-y-3 text-sm">
         <div>
           <dt className="font-medium">{strings.bots.chatModel}</dt>
@@ -114,7 +114,7 @@ function BotModelEditor({
 
   return (
     <form
-      className="max-w-lg space-y-6"
+      className="max-w-3xl space-y-8"
       onSubmit={(event) => {
         event.preventDefault();
         if (
@@ -163,25 +163,54 @@ function BotModelEditor({
         update.mutate(body);
       }}
     >
-      <div className="space-y-2">
-        <Label htmlFor="bot-chat-credential">{strings.bots.chatCredential}</Label>
-        <NativeSelect
-          id="bot-chat-credential"
-          value={chatSelection}
-          onChange={(event) => {
-            setChatCredentialId(event.target.value);
-            setChatModel(null);
-          }}
-        >
-          {(credentials.data ?? []).map((credential) => (
-            <option key={credential.id} value={credential.id}>
-              {credential.label}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
+      <header className="space-y-2">
+        <h2 className="page-heading">Models and providers</h2>
+        <p className="page-description">Choose the models behind answers and knowledge search.</p>
+      </header>
 
-      <section className="space-y-4 rounded-md border p-4">
+      <section className="form-section space-y-5">
+        <h3 className="form-section-heading">Primary answer model</h3>
+        <div className="space-y-2">
+          <Label htmlFor="bot-chat-credential">{strings.bots.chatCredential}</Label>
+          <NativeSelect
+            id="bot-chat-credential"
+            value={chatSelection}
+            onChange={(event) => {
+              setChatCredentialId(event.target.value);
+              setChatModel(null);
+            }}
+          >
+            {(credentials.data ?? []).map((credential) => (
+              <option key={credential.id} value={credential.id}>
+                {credential.label}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="bot-chat-model">{strings.bots.chatModel}</Label>
+          <NativeSelect
+            id="bot-chat-model"
+            value={chatModelSelection}
+            disabled={chatModels.isPending}
+            onChange={(event) => {
+              setChatModel(event.target.value);
+            }}
+          >
+            {chatModelSelection === '' ? <option value="">{strings.bots.pickModel}</option> : null}
+            {(chatModels.data ?? [])
+              .filter((model) => model.kind === 'chat')
+              .map((model) => (
+                <option key={model.id} value={model.id}>
+                  {model.id}
+                </option>
+              ))}
+          </NativeSelect>
+        </div>
+      </section>
+
+      <section className="form-section space-y-4">
         <div>
           <h3 className="text-sm font-medium">{strings.bots.fallbackModel}</h3>
           <p className="text-sm text-muted-foreground">{strings.bots.fallbackModelHint}</p>
@@ -196,7 +225,7 @@ function BotModelEditor({
               setFallbackModel('');
             }}
           >
-            <option value="">{strings.bots.noEconomyModel}</option>
+            <option value="">{strings.bots.noFallback}</option>
             {(credentials.data ?? []).map((credential) => (
               <option key={credential.id} value={credential.id}>
                 {credential.label}
@@ -246,28 +275,7 @@ function BotModelEditor({
         )}
       </section>
 
-      <div className="space-y-2">
-        <Label htmlFor="bot-chat-model">{strings.bots.chatModel}</Label>
-        <NativeSelect
-          id="bot-chat-model"
-          value={chatModelSelection}
-          disabled={chatModels.isPending}
-          onChange={(event) => {
-            setChatModel(event.target.value);
-          }}
-        >
-          {chatModelSelection === '' ? <option value="">{strings.bots.pickModel}</option> : null}
-          {(chatModels.data ?? [])
-            .filter((model) => model.kind === 'chat')
-            .map((model) => (
-              <option key={model.id} value={model.id}>
-                {model.id}
-              </option>
-            ))}
-        </NativeSelect>
-      </div>
-
-      <section className="space-y-4 rounded-md border p-4">
+      <section className="form-section space-y-4">
         <div>
           <h3 className="text-sm font-medium">{strings.bots.economyModel}</h3>
           <p className="text-sm text-muted-foreground">{strings.bots.economyModelHint}</p>
@@ -282,7 +290,7 @@ function BotModelEditor({
               setEconomyModel('');
             }}
           >
-            <option value="">{strings.bots.noFallback}</option>
+            <option value="">{strings.bots.noEconomyModel}</option>
             {(credentials.data ?? []).map((credential) => (
               <option key={credential.id} value={credential.id}>
                 {credential.label}
@@ -334,52 +342,55 @@ function BotModelEditor({
         )}
       </section>
 
-      <div className="space-y-2">
-        <Label htmlFor="bot-embedding-credential">{strings.bots.embeddingCredential}</Label>
-        <NativeSelect
-          id="bot-embedding-credential"
-          value={embeddingSelection}
-          onChange={(event) => {
-            setEmbeddingCredentialId(event.target.value);
-            setEmbeddingModel(null);
-          }}
-        >
-          {(credentials.data ?? []).map((credential) => (
-            <option key={credential.id} value={credential.id}>
-              {credential.label}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="bot-embedding-model">{strings.bots.embeddingModel}</Label>
-        <NativeSelect
-          id="bot-embedding-model"
-          value={embeddingModelSelection}
-          disabled={embeddingModels.isPending}
-          onChange={(event) => {
-            setEmbeddingModel(event.target.value);
-          }}
-        >
-          {embeddingModelSelection === '' ? (
-            <option value="">{strings.bots.pickModel}</option>
-          ) : null}
-          {(embeddingModels.data ?? [])
-            .filter((model) => model.kind === 'embedding')
-            .map((model) => (
-              <option key={model.id} value={model.id}>
-                {model.id}
+      <section className="form-section space-y-5">
+        <h3 className="form-section-heading">Knowledge search</h3>
+        <div className="space-y-2">
+          <Label htmlFor="bot-embedding-credential">{strings.bots.embeddingCredential}</Label>
+          <NativeSelect
+            id="bot-embedding-credential"
+            value={embeddingSelection}
+            onChange={(event) => {
+              setEmbeddingCredentialId(event.target.value);
+              setEmbeddingModel(null);
+            }}
+          >
+            {(credentials.data ?? []).map((credential) => (
+              <option key={credential.id} value={credential.id}>
+                {credential.label}
               </option>
             ))}
-        </NativeSelect>
-      </div>
+          </NativeSelect>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="bot-embedding-model">{strings.bots.embeddingModel}</Label>
+          <NativeSelect
+            id="bot-embedding-model"
+            value={embeddingModelSelection}
+            disabled={embeddingModels.isPending}
+            onChange={(event) => {
+              setEmbeddingModel(event.target.value);
+            }}
+          >
+            {embeddingModelSelection === '' ? (
+              <option value="">{strings.bots.pickModel}</option>
+            ) : null}
+            {(embeddingModels.data ?? [])
+              .filter((model) => model.kind === 'embedding')
+              .map((model) => (
+                <option key={model.id} value={model.id}>
+                  {model.id}
+                </option>
+              ))}
+          </NativeSelect>
+        </div>
+      </section>
 
       <FormAlert
         message={missingModel ? strings.bots.pickModel : errorMessage(update.error, KNOWN_ERRORS)}
       />
 
-      <div className="flex items-center gap-3">
+      <div className="form-actions">
         <Button type="submit" disabled={update.isPending}>
           {strings.bots.save}
         </Button>

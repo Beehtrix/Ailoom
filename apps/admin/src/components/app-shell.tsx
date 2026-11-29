@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Link, useParams } from '@tanstack/react-router';
-import { CircleUser } from 'lucide-react';
+import { CircleUser, MessagesSquare } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -35,7 +35,11 @@ export function AppShell({ me, children }: { me: MeResponse; children: ReactNode
       </a>
       <header className="app-topbar sticky top-0 z-40 border-b">
         <div className="admin-page admin-gutters flex min-h-14 items-center gap-2 sm:gap-3">
-          <Link to="/" className="shrink-0 rounded-sm text-base font-semibold tracking-[-0.025em]">
+          <Link
+            to="/"
+            className="app-wordmark shrink-0 rounded-sm text-base font-semibold tracking-[-0.025em]"
+          >
+            <MessagesSquare aria-hidden="true" className="size-5" />
             {strings.app.name}
           </Link>
           <span aria-hidden="true" className="brand-divider h-5 w-px shrink-0" />
@@ -50,7 +54,7 @@ export function AppShell({ me, children }: { me: MeResponse; children: ReactNode
                   <CircleUser aria-hidden="true" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="w-64">
                 <DropdownMenuLabel>{me.email}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>

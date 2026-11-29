@@ -121,8 +121,9 @@ export function InvitationsPanel({ workspaceId }: { workspaceId: string }) {
 
   return (
     <div className="space-y-6">
+      <h2 className="text-xl font-semibold">{strings.nav.invitations}</h2>
       <InviteForm workspaceId={workspaceId} />
-      <section className="space-y-2">
+      <section className="form-section space-y-4">
         <h2 className="text-lg font-semibold">{strings.members.pending}</h2>
         <FormAlert message={errorMessage(invitations.error ?? revoke.error)} />
         {invitations.data?.length === 0 ? <p>{strings.members.noPending}</p> : null}

@@ -6,8 +6,8 @@ import { strings } from '@/strings';
 
 export const Route = createFileRoute('/_app/account/sessions')({
   component: () => (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <h1 className="text-2xl font-semibold">{strings.account.sessionsTitle}</h1>
+    <div className="standalone-page mx-auto max-w-4xl space-y-6 p-6 lg:py-10">
+      <h1 className="page-heading">{strings.account.sessionsTitle}</h1>
       <SessionsPanel
         onLoggedOut={() => {
           window.location.assign('/login');

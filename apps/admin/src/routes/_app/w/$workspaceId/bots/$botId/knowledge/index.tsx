@@ -11,14 +11,14 @@ export const Route = createFileRoute('/_app/w/$workspaceId/bots/$botId/knowledge
   component: function KnowledgePage() {
     const { workspaceId, botId } = Route.useParams();
     return (
-      <div className="space-y-4">
+      <div className="space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold">{strings.knowledge.title}</h1>
+            <h1 className="page-heading">{strings.knowledge.title}</h1>
             <p className="text-sm text-muted-foreground">{strings.knowledge.intro}</p>
           </div>
           <RoleGate min="admin">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button asChild variant="outline">
                 <Link
                   to="/w/$workspaceId/bots/$botId/knowledge/test"

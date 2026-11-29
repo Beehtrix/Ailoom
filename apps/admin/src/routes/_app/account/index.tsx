@@ -15,8 +15,8 @@ function AccountPage() {
   const me = useMe().data;
   if (me === undefined || me === null) return null;
   return (
-    <div className="mx-auto max-w-3xl space-y-10 p-6">
-      <h1 className="text-2xl font-semibold">{strings.account.title}</h1>
+    <div className="standalone-page mx-auto max-w-4xl space-y-6 p-6 lg:py-10">
+      <h1 className="page-heading">{strings.account.title}</h1>
       <ProfileForm me={me} />
       <PasswordForm />
       <DeleteAccount

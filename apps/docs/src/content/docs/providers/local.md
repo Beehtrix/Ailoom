@@ -3,8 +3,6 @@ title: Built-in local embeddings
 description: Run bge-small-en-v1.5 in the API process
 ---
 
-# Built-in local embeddings
-
 No credential or API key is needed. When `LOCAL_EMBEDDINGS=true` (the default), the API runs
 `bge-small-en-v1.5` through ONNX Runtime and every workspace gets a built-in local
 credential automatically.

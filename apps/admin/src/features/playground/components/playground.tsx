@@ -124,9 +124,9 @@ export function Playground({ workspaceId, botId }: { workspaceId: string; botId:
   };
 
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="max-w-4xl space-y-6">
       <header>
-        <h1 className="text-xl font-semibold">{strings.playground.title}</h1>
+        <h1 className="page-heading">{strings.playground.title}</h1>
         <p className="text-sm text-muted-foreground">{strings.playground.intro}</p>
       </header>
 
@@ -134,18 +134,20 @@ export function Playground({ workspaceId, botId }: { workspaceId: string; botId:
         {announcement}
       </p>
 
-      <div className="space-y-4">
+      <div className="min-h-56 space-y-6">
         {turns.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{strings.playground.empty}</p>
+          <p className="empty-state text-sm text-muted-foreground">{strings.playground.empty}</p>
         ) : (
           turns.map((turn) => (
-            <article key={turn.id} className="space-y-2">
+            <article key={turn.id} className="space-y-3 border-b pb-6">
               <p className="text-xs font-medium text-muted-foreground">{strings.playground.you}</p>
-              <p className="rounded-md bg-muted px-3 py-2 text-sm">{turn.question}</p>
+              <p className="ml-auto max-w-[90%] break-words rounded-xl rounded-br-sm bg-secondary px-4 py-3 text-sm leading-6">
+                {turn.question}
+              </p>
               <p className="text-xs font-medium text-muted-foreground">
                 {strings.playground.assistant}
               </p>
-              <div className="rounded-md border px-3 py-2">
+              <div className="min-w-0 break-words border-l-2 border-border pl-4 py-2">
                 {turn.answer === '' ? (
                   <p className="text-sm text-muted-foreground">
                     {turn.checkingTool ? strings.playground.checking : strings.playground.sending}
@@ -175,7 +177,7 @@ export function Playground({ workspaceId, botId }: { workspaceId: string; botId:
       </div>
 
       <form
-        className="space-y-2"
+        className="form-section space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
           void send();

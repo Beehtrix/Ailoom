@@ -3,8 +3,6 @@ title: Providers
 description: AI provider configuration and setup
 ---
 
-# Providers
-
 AiLoom supports multiple AI providers through the Vercel AI SDK. Provider traffic goes
 through a single internal `Llm` service, so bots can switch providers without changing the
 rest of the stack.

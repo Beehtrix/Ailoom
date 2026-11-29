@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { zodResolver } from '@hookform/resolvers/zod';
+import { LoaderCircle } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -43,7 +44,7 @@ export function ResetPasswordForm({ token, onSuccess }: { token: string; onSucce
 
   return (
     <Form {...form}>
-      <form onSubmit={(event) => void submit(event)} className="space-y-4" noValidate>
+      <form onSubmit={(event) => void submit(event)} className="space-y-5" noValidate>
         <FormAlert
           message={errorMessage(reset.error, {
             token_expired: strings.auth.resetExpired,
@@ -78,7 +79,18 @@ export function ResetPasswordForm({ token, onSuccess }: { token: string; onSucce
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full" disabled={reset.isPending}>
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={reset.isPending}
+          aria-busy={reset.isPending}
+        >
+          {reset.isPending ? (
+            <LoaderCircle
+              aria-hidden="true"
+              className="size-4 animate-spin motion-reduce:animate-none"
+            />
+          ) : null}
           {strings.auth.resetPassword}
         </Button>
       </form>

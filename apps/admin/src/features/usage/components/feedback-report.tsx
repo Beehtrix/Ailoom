@@ -136,7 +136,7 @@ export function FeedbackReport({ workspaceId }: { workspaceId: string }) {
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="text-2xl font-semibold">{strings.usage.feedback}</h1>
+        <h1 className="page-heading">{strings.usage.feedback}</h1>
         <p className="text-sm text-muted-foreground">{strings.usage.feedbackIntro}</p>
       </header>
 

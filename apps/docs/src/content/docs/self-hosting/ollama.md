@@ -3,8 +3,6 @@ title: Ollama and local models
 description: Run chat and embeddings without an external provider
 ---
 
-# Ollama and local models
-
 AiLoom can run fully offline: Ollama provides chat, and the built-in ONNX model provides
 embeddings.
 

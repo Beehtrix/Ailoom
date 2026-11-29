@@ -54,7 +54,7 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
 
   return (
     <form
-      className="max-w-lg space-y-4"
+      className="max-w-3xl space-y-6"
       onSubmit={(event) => {
         event.preventDefault();
         const normalized = normalizeOrigins(originLines.split('\n'));
@@ -97,84 +97,97 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
         });
       }}
     >
-      <div className="space-y-2">
-        <Label htmlFor="bot-origins">{strings.bots.origins}</Label>
-        <textarea
-          id="bot-origins"
-          className="min-h-24 w-full rounded-md border p-2 text-sm"
-          value={originLines}
-          disabled={!isAdmin}
-          onChange={(event) => {
-            setOrigins(event.target.value);
-          }}
-        />
-        <p className="text-xs text-muted-foreground">{strings.bots.originsHint}</p>
-        {originError === null ? null : <p className="text-sm text-destructive">{originError}</p>}
-      </div>
+      <header className="space-y-2">
+        <h2 className="page-heading">Behavior and privacy</h2>
+        <p className="page-description">
+          Control how this bot answers, handles sensitive data, and uses your budget.
+        </p>
+      </header>
 
-      <div className="space-y-2">
-        <Label htmlFor="bot-no-answer">{strings.bots.noAnswer}</Label>
-        <NativeSelect
-          id="bot-no-answer"
-          value={noAnswer ?? data.noAnswerBehavior}
-          disabled={!isAdmin}
-          onChange={(event) => {
-            const value = event.target.value;
-            if ((NO_ANSWER_BEHAVIORS as readonly string[]).includes(value)) {
-              setNoAnswer(value as NoAnswerBehavior);
-            }
-          }}
-        >
-          {NO_ANSWER_BEHAVIORS.map((behavior) => (
-            <option key={behavior} value={behavior}>
-              {strings.bots.noAnswerBehaviors[behavior]}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
+      <section className="form-section space-y-4">
+        <h3 className="form-section-heading">Website access</h3>
+        <div className="space-y-2">
+          <Label htmlFor="bot-origins">{strings.bots.origins}</Label>
+          <textarea
+            id="bot-origins"
+            className="min-h-24 w-full rounded-md border p-2 text-sm"
+            value={originLines}
+            disabled={!isAdmin}
+            onChange={(event) => {
+              setOrigins(event.target.value);
+            }}
+          />
+          <p className="text-xs text-muted-foreground">{strings.bots.originsHint}</p>
+          {originError === null ? null : <p className="text-sm text-destructive">{originError}</p>}
+        </div>
+      </section>
 
-      <div className="space-y-2">
-        <Label htmlFor="bot-fallback">{strings.bots.fallbackMessage}</Label>
-        <Input
-          id="bot-fallback"
-          value={fallbackMessage ?? data.fallbackMessage}
-          maxLength={1000}
-          disabled={!isAdmin}
-          onChange={(event) => {
-            setFallbackMessage(event.target.value);
-          }}
-        />
-      </div>
+      <section className="form-section space-y-5">
+        <h3 className="form-section-heading">Answers and handoff</h3>
+        <div className="space-y-2">
+          <Label htmlFor="bot-no-answer">{strings.bots.noAnswer}</Label>
+          <NativeSelect
+            id="bot-no-answer"
+            value={noAnswer ?? data.noAnswerBehavior}
+            disabled={!isAdmin}
+            onChange={(event) => {
+              const value = event.target.value;
+              if ((NO_ANSWER_BEHAVIORS as readonly string[]).includes(value)) {
+                setNoAnswer(value as NoAnswerBehavior);
+              }
+            }}
+          >
+            {NO_ANSWER_BEHAVIORS.map((behavior) => (
+              <option key={behavior} value={behavior}>
+                {strings.bots.noAnswerBehaviors[behavior]}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="bot-handoff">{strings.bots.handoffMessage}</Label>
-        <Input
-          id="bot-handoff"
-          value={handoffMessage ?? data.handoffMessage}
-          maxLength={1000}
-          disabled={!isAdmin}
-          onChange={(event) => {
-            setHandoffMessage(event.target.value);
-          }}
-        />
-      </div>
+        <div className="space-y-2">
+          <Label htmlFor="bot-fallback">{strings.bots.fallbackMessage}</Label>
+          <Input
+            id="bot-fallback"
+            value={fallbackMessage ?? data.fallbackMessage}
+            maxLength={1000}
+            disabled={!isAdmin}
+            onChange={(event) => {
+              setFallbackMessage(event.target.value);
+            }}
+          />
+        </div>
 
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={handoffEnabled ?? data.handoffEnabled}
-          disabled={!isAdmin}
-          onChange={(event) => {
-            setHandoffEnabled(event.target.checked);
-          }}
-        />
-        {strings.bots.handoffEnabled}
-      </label>
+        <div className="space-y-2">
+          <Label htmlFor="bot-handoff">{strings.bots.handoffMessage}</Label>
+          <Input
+            id="bot-handoff"
+            value={handoffMessage ?? data.handoffMessage}
+            maxLength={1000}
+            disabled={!isAdmin}
+            onChange={(event) => {
+              setHandoffMessage(event.target.value);
+            }}
+          />
+        </div>
 
-      <fieldset className="space-y-3 rounded-md border p-3">
-        <legend className="px-1 text-sm font-medium">{strings.bots.agentAssistTitle}</legend>
+        <label className="flex min-h-11 items-start gap-3 py-2 text-sm leading-6">
+          <input
+            type="checkbox"
+            checked={handoffEnabled ?? data.handoffEnabled}
+            disabled={!isAdmin}
+            onChange={(event) => {
+              setHandoffEnabled(event.target.checked);
+            }}
+          />
+          {strings.bots.handoffEnabled}
+        </label>
+      </section>
+
+      <fieldset className="form-section space-y-4">
+        <legend className="form-section-heading">{strings.bots.agentAssistTitle}</legend>
         <p className="text-xs text-muted-foreground">{strings.bots.agentAssistDisclosure}</p>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-11 items-start gap-3 py-2 text-sm leading-6">
           <input
             type="checkbox"
             checked={assistEnabled ?? data.agentAssistEnabled}
@@ -185,7 +198,7 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
           />
           {strings.bots.agentAssistEnabled}
         </label>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-11 items-start gap-3 py-2 text-sm leading-6">
           <input
             type="checkbox"
             checked={summariesEnabled ?? data.automaticHandoffSummaries}
@@ -196,7 +209,7 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
           />
           {strings.bots.handoffSummaries}
         </label>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-11 items-start gap-3 py-2 text-sm leading-6">
           <input
             type="checkbox"
             checked={suggestionsEnabled ?? data.suggestedRepliesEnabled}
@@ -209,9 +222,9 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
         </label>
       </fieldset>
 
-      <fieldset className="space-y-2 rounded-md border p-3">
-        <legend className="px-1 text-sm font-medium">Retrieval quality</legend>
-        <label className="flex items-center gap-2 text-sm">
+      <fieldset className="form-section space-y-4">
+        <legend className="form-section-heading">Retrieval quality</legend>
+        <label className="flex min-h-11 items-start gap-3 py-2 text-sm leading-6">
           <input
             type="checkbox"
             checked={rerankingEnabled ?? data.rerankingEnabled}
@@ -227,7 +240,7 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
           disabled here at any time. If model files are missing or inference fails, the original
           search order is used.
         </p>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-11 items-start gap-3 py-2 text-sm leading-6">
           <input
             type="checkbox"
             checked={queryRewritingEnabled ?? data.queryRewritingEnabled}
@@ -245,7 +258,7 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
           a search query and is not saved in traces. A timeout or invalid result keeps the original
           search query. Provider usage may add cost.
         </p>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-11 items-start gap-3 py-2 text-sm leading-6">
           <input
             type="checkbox"
             checked={answerVerificationEnabled ?? data.answerVerificationEnabled}
@@ -264,8 +277,8 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
         </p>
       </fieldset>
 
-      <fieldset className="space-y-3 rounded-md border p-3">
-        <legend className="px-1 text-sm font-medium">Privacy and data sharing</legend>
+      <fieldset className="form-section space-y-4">
+        <legend className="form-section-heading">Privacy and data sharing</legend>
         <p className="text-xs text-muted-foreground">
           Selected values are replaced before transcript storage and before text is sent to AI
           providers or configured tools. This also applies to older conversation history. Redaction
@@ -280,7 +293,10 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
             credentials: 'Passwords, API keys, and access tokens',
           };
           return (
-            <label key={category} className="flex items-center gap-2 text-sm">
+            <label
+              key={category}
+              className="flex min-h-11 items-start gap-3 py-2 text-sm leading-6"
+            >
               <input
                 type="checkbox"
                 checked={selected.includes(category)}
@@ -303,7 +319,7 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
         </p>
       </fieldset>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="bot-temperature">{strings.bots.temperature}</Label>
           <Input
@@ -335,9 +351,9 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
         </div>
       </div>
 
-      <fieldset className="space-y-3 rounded-md border p-3">
-        <legend className="px-1 text-sm font-medium">Usage budget</legend>
-        <div className="grid grid-cols-2 gap-4">
+      <fieldset className="form-section space-y-4">
+        <legend className="form-section-heading">Usage budget</legend>
+        <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="bot-daily-spend-cap">{strings.bots.dailySpendCap}</Label>
             <Input
@@ -375,14 +391,14 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
       <Link
         to="/w/$workspaceId/bots/$botId/knowledge/test"
         params={{ workspaceId, botId }}
-        className="text-sm text-primary underline-offset-4 hover:underline"
+        className="text-sm text-highlight underline-offset-4 hover:underline"
       >
         {strings.knowledge.testRetrieval}
       </Link>
 
       <FormAlert message={errorMessage(update.error)} />
 
-      <div className="flex items-center gap-3">
+      <div className="form-actions">
         <Button type="submit" disabled={!isAdmin || update.isPending}>
           {strings.bots.save}
         </Button>

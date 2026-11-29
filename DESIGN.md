@@ -4,9 +4,9 @@ description: A support answer ledger for grounded AI and human handoffs.
 colors:
   charcoal: 'oklch(20% 0.008 150)'
   charcoal-rail: 'oklch(20% 0.008 150)'
-  silver-canvas: 'oklch(96.5% 0.004 260)'
+  silver-canvas: 'oklch(97% 0.004 260)'
   silver-surface: 'oklch(99% 0.002 260)'
-  silver-rule: 'oklch(85% 0.006 260)'
+  silver-rule: 'oklch(87% 0.006 260)'
   lime: 'oklch(84% 0.16 125)'
   lime-deep: 'oklch(53% 0.12 130)'
   warning: 'oklch(96% 0.018 90)'
@@ -96,8 +96,9 @@ monospace for code, identifiers, and measurements.
 ## Layout
 
 The signed-in shell uses a charcoal product bar followed by a silver workspace navigation rail.
-Keep the working area wide enough for conversation records and evidence, while settings forms use a
-narrower readable measure. At small widths, keep workspace navigation reachable and reflow dense
+The working container is capped at 1440px. Keep the working area wide enough for conversation
+records and evidence, while settings forms use a narrower readable measure. At small widths, keep
+workspace navigation reachable and reflow dense
 records into stacked cards before their values become too narrow to read. Settings subnavigation
 uses a two-column list so every destination stays visible without a hidden tab strip. Conversation
 rows prioritize the customer, current state, and latest message before secondary metadata. At wide
@@ -147,8 +148,9 @@ surface fill behind long text.
 
 ### Authentication
 
-- Signed-out forms use a charcoal title band and a silver content surface; the primary action carries the lime signal.
-- Keep the form centered, single-column, and comfortable to use on narrow screens.
+- Signed-out pages pair a charcoal product rail with a silver form surface; the rail collapses above
+  the form on mobile. The primary action carries the lime signal.
+- Keep fields in one reading column, with generous spacing and a clear loading state for submission.
 
 ### Answer Ledger
 

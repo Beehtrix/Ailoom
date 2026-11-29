@@ -3,8 +3,6 @@ title: Licensing
 description: Which license applies to which part of AiLoom, and why
 ---
 
-# Licensing
-
 AiLoom is split by where the code runs. Different licenses apply to different parts so the server stays protected while the code that runs on your customers' sites stays permissive.
 
 ## The three licenses

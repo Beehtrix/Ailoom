@@ -49,7 +49,7 @@ export function DocumentViewer({
   const { document: doc, currentVersion, chunks } = document.data;
 
   return (
-    <div className="space-y-8">
+    <div className="min-w-0 space-y-8">
       <Link
         to="/w/$workspaceId/bots/$botId/knowledge"
         params={{ workspaceId, botId }}
@@ -148,7 +148,7 @@ export function DocumentViewer({
                         </span>
                       )}
                     </div>
-                    <p className="mt-3 break-words whitespace-pre-wrap text-sm leading-7 text-foreground/90">
+                    <p className="mt-3 max-w-prose break-words whitespace-pre-wrap text-sm leading-7 text-foreground/90">
                       {chunk.content}
                     </p>
                   </li>
@@ -158,10 +158,7 @@ export function DocumentViewer({
           </section>
         </>
       )}
-      <section
-        aria-labelledby="version-history-title"
-        className="ledger-panel space-y-4 p-4 sm:p-5"
-      >
+      <section aria-labelledby="version-history-title" className="form-section space-y-5">
         <header className="space-y-1">
           <h2 id="version-history-title" className="text-lg font-semibold">
             {strings.knowledge.document.versions}
@@ -258,10 +255,7 @@ export function DocumentViewer({
         ) : null}
       </section>
       {doc.url === null && isAdmin ? (
-        <section
-          aria-label={strings.knowledge.document.edit}
-          className="ledger-panel space-y-4 p-4 sm:p-5"
-        >
+        <section aria-label={strings.knowledge.document.edit} className="form-section space-y-5">
           {!editing ? (
             <Button
               type="button"

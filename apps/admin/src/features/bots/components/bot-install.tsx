@@ -39,7 +39,14 @@ export function BotInstall({ workspaceId, botId }: { workspaceId: string; botId:
   };
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="max-w-3xl space-y-6">
+      <header className="space-y-2">
+        <h2 className="page-heading">Install your widget</h2>
+        <p className="page-description">
+          Add the embed snippet to your website to start supporting visitors.
+        </p>
+      </header>
+
       {data.allowedOrigins.length === 0 ? (
         <p className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">
           {strings.bots.widgetDisabled}

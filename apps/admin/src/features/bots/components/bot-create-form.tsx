@@ -40,12 +40,16 @@ export function BotCreateForm({
 
   return (
     <form
-      className="max-w-lg space-y-4"
+      className="max-w-3xl space-y-6"
       onSubmit={(event) => {
         event.preventDefault();
         create.mutate({ name, chatCredentialId, chatModel }, { onSuccess: onCreated });
       }}
     >
+      <p className="page-description">
+        Start with a name and the provider that will answer your customers.
+      </p>
+
       <div className="space-y-2">
         <Label htmlFor="bot-name">{strings.bots.name}</Label>
         <Input

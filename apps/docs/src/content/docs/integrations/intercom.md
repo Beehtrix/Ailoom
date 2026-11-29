@@ -3,8 +3,6 @@ title: Connect Intercom
 description: Set up and verify an Intercom contact integration with AiLoom
 ---
 
-# Connect Intercom
-
 AiLoom sends identified contact updates to Intercom. It does not create conversations, tickets,
 teammate assignments, or transcript/timeline entries. Use a test workspace or a synthetic contact
 that is safe to delete.

@@ -3,8 +3,6 @@ title: OpenAI-compatible endpoints
 description: Connect vLLM, LiteLLM, OpenRouter, or another compatible gateway
 ---
 
-# OpenAI-compatible endpoints
-
 Use this provider for any service that implements the OpenAI chat-completions API, such as
 vLLM, LiteLLM, OpenRouter, or an internal gateway.
 

@@ -72,7 +72,7 @@ export function SourcesTable({ workspaceId, botId }: { workspaceId: string; botI
   if (sources.isError) return <FormAlert message={errorMessage(sources.error)} />;
   if (sources.isPending) return <Skeleton className="h-32 w-full" />;
   if (sources.data.length === 0) {
-    return <p className="text-sm text-muted-foreground">{strings.knowledge.empty}</p>;
+    return <p className="empty-state text-sm text-muted-foreground">{strings.knowledge.empty}</p>;
   }
 
   return (
@@ -101,7 +101,7 @@ export function SourcesTable({ workspaceId, botId }: { workspaceId: string; botI
               <p className="break-words text-sm text-destructive">{source.error}</p>
             )}
             {source.warningCount > 0 ? (
-              <p className="text-xs text-amber-700">
+              <p className="text-xs text-[var(--color-warning)]">
                 {strings.knowledge.warningCount(source.warningCount)}
               </p>
             ) : null}
@@ -148,7 +148,7 @@ export function SourcesTable({ workspaceId, botId }: { workspaceId: string; botI
                     pagesTotal={source.pagesTotal}
                   />
                   {source.warningCount > 0 ? (
-                    <p className="mt-1 text-xs text-amber-700">
+                    <p className="mt-1 text-xs text-[var(--color-warning)]">
                       {strings.knowledge.warningCount(source.warningCount)}
                     </p>
                   ) : null}

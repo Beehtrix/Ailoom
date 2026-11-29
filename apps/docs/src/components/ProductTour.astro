@@ -1,0 +1,74 @@
+---
+const assetBase = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/assets/`;
+---
+
+<section class="product-tour" aria-labelledby="product-tour-title">
+  <div class="product-tour-copy">
+    <p class="product-tour-kicker">AiLoom in 80 seconds</p>
+    <h2 id="product-tour-title">From a customer question to a team reply.</h2>
+    <p>
+      See how knowledge-backed answers, a shared human inbox, and admin controls work together.
+      This tour uses a synthetic Northwind Outfitters workspace.
+    </p>
+  </div>
+  <video
+    controls
+    playsinline
+    preload="metadata"
+    poster={`${assetBase}ailoom-tour-poster.png`}
+    aria-label="AiLoom product tour: a customer question moves from the chat widget to a grounded answer and human support"
+  >
+    <source src={`${assetBase}ailoom-product-tour.mp4`} type="video/mp4" />
+    <a href={`${assetBase}ailoom-product-tour.mp4`}>Watch the AiLoom product tour</a>
+  </video>
+</section>
+
+<style>
+  .product-tour {
+    display: grid;
+    gap: 1.5rem;
+    margin: 2rem 0 3rem;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 1rem;
+    background: var(--sl-color-gray-6);
+  }
+
+  .product-tour-copy {
+    max-width: 48rem;
+  }
+
+  .product-tour-kicker {
+    margin: 0 0 0.5rem;
+    color: var(--sl-color-text-accent);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .product-tour h2 {
+    margin: 0;
+    color: var(--sl-color-text);
+    font-size: clamp(1.5rem, 4vw, 2.25rem);
+    letter-spacing: -0.035em;
+    line-height: 1.12;
+  }
+
+  .product-tour-copy > p:last-child {
+    max-width: 42rem;
+    margin: 0.75rem 0 0;
+    color: var(--sl-color-gray-2);
+    line-height: 1.65;
+  }
+
+  .product-tour video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+    background: var(--sl-color-black);
+    object-fit: contain;
+  }
+</style>

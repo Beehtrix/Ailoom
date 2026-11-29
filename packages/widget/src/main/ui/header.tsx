@@ -39,7 +39,18 @@ export function Header({ config, onClose, onHandoff }: HeaderProps) {
           aria-label={t('close')}
           onClick={onClose}
         >
-          {t('close')}
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          >
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
         </button>
       </div>
     </header>

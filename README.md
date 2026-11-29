@@ -10,6 +10,12 @@
 
 [Get started](https://li4nee.github.io/Ailoom/getting-started/) · [Browse the docs](https://li4nee.github.io/Ailoom/) · [Contribute](CONTRIBUTING.md)
 
+## Watch the product tour
+
+[![AiLoom product tour: one customer question moves from a grounded widget answer to a human reply](docs/assets/ailoom-tour-poster.png)](videos/ailoom-tour/renders/ailoom-product-tour.mp4)
+
+[Play the 80-second tour](videos/ailoom-tour/renders/ailoom-product-tour.mp4) · [Browse each workflow](https://li4nee.github.io/Ailoom/#explore-the-product)
+
 ## What AiLoom does
 
 - **Grounded support:** index help pages, files, and text; test retrieval; inspect answer sources and traces.
@@ -21,25 +27,33 @@
 
 ## See the product
 
-Explore the widget, knowledge, handoff, and answer-review workflows. Each recording has an on-screen label for its current step.
+Explore the widget, knowledge, handoff, and answer-review workflows. The walkthrough captions explain each step while keeping the answer evidence unobstructed.
 
 ### 1. Configure the widget and preview it as a customer
 
-![Widget interactions: admin-authored cards, quick replies, and a bounded form, followed by the customer-facing widget](docs/assets/showcase-widget-interactions.gif)
+[![Widget interactions: admin-authored cards, quick replies, and a bounded form, followed by the customer-facing widget](docs/assets/screenshot-showcase-widget-interactions.png)](videos/ailoom-tour/assets/showcase-widget-interactions.mp4)
+
+[Watch widget setup and visitor preview](videos/ailoom-tour/assets/showcase-widget-interactions.mp4)
 
 ### 2. Add knowledge and test retrieval
 
-![Add a knowledge source, then test which passages match a customer question](docs/assets/showcase-knowledge.gif)
+[![Add a knowledge source, then test which passages match a customer question](docs/assets/screenshot-showcase-retrieval.png)](videos/ailoom-tour/assets/showcase-knowledge.mp4)
+
+[Watch the knowledge and retrieval flow](videos/ailoom-tour/assets/showcase-knowledge.mp4)
 
 ### 3. Hand off to an agent and reply in the same conversation
 
-![Customer requests a person, confirms the handoff, shares optional contact details, and receives an agent reply in the same chat](docs/assets/showcase-handoff.gif)
+[![Customer requests a person, confirms the handoff, shares optional contact details, and receives an agent reply in the same chat](docs/assets/screenshot-showcase-handoff.png)](videos/ailoom-tour/assets/showcase-handoff.mp4)
+
+[Watch the handoff and agent reply](videos/ailoom-tour/assets/showcase-handoff.mp4)
 
 ### 4. Inspect the evidence behind an answer
 
 Open a seeded answer trace to review the retrieved source, relevance, model usage, cost, and latency.
 
-![Answer trace: inspect the source and runtime details behind an assistant response](docs/assets/showcase-answer-trace.gif)
+[![Answer trace: inspect the source and runtime details behind an assistant response](docs/assets/screenshot-showcase-answer-trace.png)](videos/ailoom-tour/assets/showcase-answer-trace.mp4)
+
+[Watch answer evidence review](videos/ailoom-tour/assets/showcase-answer-trace.mp4)
 
 ### Admin and agent screens
 
@@ -53,17 +67,23 @@ Screenshots show the controls and inbox details at a glance. Labels are included
 | [![The visitor's handoff request appears in the agent inbox](docs/assets/screenshot-showcase-inbox.png)](docs/assets/screenshot-showcase-inbox.png)                                   | [![An agent replies in the shared conversation](docs/assets/screenshot-showcase-agent-reply.png)](docs/assets/screenshot-showcase-agent-reply.png)                           |
 | Usage and cost                                                                                                                                                                        | Knowledge gaps                                                                                                                                                               |
 | [![Support volume, feedback, tokens, and cost](docs/assets/screenshot-showcase-usage.png)](docs/assets/screenshot-showcase-usage.png)                                                 | [![Repeat unanswered questions to improve source coverage](docs/assets/screenshot-showcase-insights.png)](docs/assets/screenshot-showcase-insights.png)                      |
+| Privacy and data sharing                                                                                                                                                              | Read-only API and MCP tools                                                                                                                                                  |
+| [![Choose categories to redact before provider requests](docs/assets/screenshot-showcase-privacy.png)](docs/assets/screenshot-showcase-privacy.png)                                   | [![Review tool inputs, read-only scope, and output fields](docs/assets/screenshot-showcase-tools.png)](docs/assets/screenshot-showcase-tools.png)                            |
 
 <details>
 <summary>Watch the admin walkthroughs for routing and knowledge gaps</summary>
 
-![Configure availability, automatic assignment, capacity, and service targets](docs/assets/showcase-agent-operations.gif)
+![Configure availability, automatic assignment, capacity, and service targets](docs/assets/screenshot-showcase-operations.png)
 
-![Review usage trends and find unanswered questions that need better coverage](docs/assets/showcase-insights.gif)
+[Watch agent routing and service targets](videos/ailoom-tour/assets/showcase-agent-operations.mp4)
+
+![Review usage trends and find unanswered questions that need better coverage](docs/assets/screenshot-showcase-insights.png)
+
+[Watch usage and knowledge-gap reporting](videos/ailoom-tour/assets/showcase-insights.mp4)
 
 </details>
 
-All recordings use synthetic Northwind Outfitters data in a local demo workspace. The answer trace is a seeded conversation with retrieved evidence and a deterministic mock provider. [View the separate sample Q&A clip (mock provider)](docs/assets/showcase-answer.gif). No shared public sandbox is available.
+All recordings use synthetic Northwind Outfitters data in a local demo workspace. The answer trace is a seeded conversation with retrieved evidence and a deterministic mock provider. [Watch the sample customer Q&A](videos/ailoom-tour/assets/showcase-answer.mp4). No shared public sandbox is available.
 
 To run the seeded demo after starting the local development stack:
 

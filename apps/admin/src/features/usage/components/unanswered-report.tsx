@@ -32,7 +32,7 @@ export function UnansweredReport({ workspaceId }: { workspaceId: string }) {
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="text-2xl font-semibold">{strings.usage.unanswered}</h1>
+        <h1 className="page-heading">{strings.usage.unanswered}</h1>
         <p className="text-sm text-muted-foreground">{strings.usage.unansweredIntro}</p>
       </header>
 

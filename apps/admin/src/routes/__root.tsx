@@ -11,9 +11,9 @@ export interface RouterContext {
 
 function NotFound() {
   return (
-    <main className="mx-auto max-w-md p-8 text-center">
+    <main className="standalone-page mx-auto flex min-h-[70svh] max-w-md flex-col items-center justify-center gap-4 p-8 text-center">
       <p className="mb-4">{strings.app.notFound}</p>
-      <Link to="/" className="text-primary underline">
+      <Link to="/" className="rounded-md text-foreground underline underline-offset-4">
         {strings.app.backHome}
       </Link>
     </main>

@@ -3,8 +3,6 @@ title: Data handling
 description: What an AiLoom instance stores, sends to providers, and retains
 ---
 
-# Data handling
-
 AiLoom is self-hosted. The instance operator controls the server, database, uploaded-file
 storage, backups, logs, email transport, and which model and integration providers are
 configured. AiLoom does not send telemetry or phone home. Operators should tell their own

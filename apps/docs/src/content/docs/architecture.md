@@ -3,8 +3,6 @@ title: Architecture
 description: System architecture and key decisions
 ---
 
-# Architecture
-
 AiLoom is a monorepo with a NestJS API, Postgres-backed job queue, pgvector knowledge base, and a Vite admin SPA, all behind Caddy on a single origin.
 
 ## Repository layout

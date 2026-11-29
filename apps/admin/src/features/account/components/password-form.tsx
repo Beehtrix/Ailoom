@@ -61,7 +61,11 @@ export function PasswordForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={(event) => void submit(event)} className="max-w-md space-y-3" noValidate>
+      <form
+        onSubmit={(event) => void submit(event)}
+        className="form-section max-w-2xl space-y-5"
+        noValidate
+      >
         <h2 className="text-lg font-semibold">{strings.account.changePassword}</h2>
         <FormAlert
           message={errorMessage(update.error, {

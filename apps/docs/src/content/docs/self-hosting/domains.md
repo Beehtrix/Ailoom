@@ -3,8 +3,6 @@ title: Domains and TLS
 description: Point a domain at the stack and let Caddy manage certificates
 ---
 
-# Domains and TLS
-
 Caddy is the only public entrypoint. It serves the admin SPA, proxies `/api`, `/widget.js`
 and `/widget/*` to the API, and obtains and renews Let's Encrypt certificates automatically.
 

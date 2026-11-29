@@ -129,8 +129,8 @@ export function BotInteractionsForm({
         </p>
       </div>
 
-      <fieldset className="space-y-4 rounded-lg border p-4">
-        <legend className="px-1 font-medium">Cards</legend>
+      <fieldset className="form-section space-y-4">
+        <legend className="form-section-heading">Cards</legend>
         {interactions.cards.map((card, index) => (
           <div key={card.id} className="grid gap-3 rounded-md bg-muted/40 p-3 sm:grid-cols-2">
             <TextControl
@@ -233,8 +233,8 @@ export function BotInteractionsForm({
         </Button>
       </fieldset>
 
-      <fieldset className="space-y-3 rounded-lg border p-4">
-        <legend className="px-1 font-medium">Quick replies</legend>
+      <fieldset className="form-section space-y-4">
+        <legend className="form-section-heading">Quick replies</legend>
         <p className="text-sm text-muted-foreground">
           Selecting one sends its configured prompt as a visitor message.
         </p>
@@ -297,8 +297,8 @@ export function BotInteractionsForm({
         </Button>
       </fieldset>
 
-      <fieldset className="space-y-3 rounded-lg border p-4">
-        <legend className="px-1 font-medium">Support form</legend>
+      <fieldset className="form-section space-y-4">
+        <legend className="form-section-heading">Support form</legend>
         {form === null ? (
           <Button
             type="button"
@@ -400,7 +400,7 @@ export function BotInteractionsForm({
       </fieldset>
 
       <FormAlert message={errorMessage(update.error)} />
-      <div className="flex items-center gap-3">
+      <div className="form-actions">
         <Button type="submit" disabled={!isAdmin || update.isPending}>
           Save interactions
         </Button>

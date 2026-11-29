@@ -42,6 +42,10 @@ export function MessageList({
   useLayoutEffect(() => {
     const element = list.current;
     if (element === null) return;
+    if (messages.length === 0) {
+      element.scrollTop = 0;
+      return;
+    }
     if (keepAtBottom.current) element.scrollTop = element.scrollHeight;
     keepAtBottom.current =
       element.scrollHeight - element.scrollTop - element.clientHeight <= BOTTOM_SCROLL_THRESHOLD;
@@ -62,8 +66,10 @@ export function MessageList({
       }}
     >
       {visible.length === 0 ? (
-        <div class="ailoom-message" data-role="ai">
-          {emptyMessage}
+        <div class="ailoom-welcome">
+          <div class="ailoom-message" data-role="ai">
+            {emptyMessage}
+          </div>
           <WelcomeInteractions interactions={interactions} onSend={onInteractionSend} />
         </div>
       ) : (

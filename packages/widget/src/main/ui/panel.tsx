@@ -27,7 +27,7 @@ export interface PanelProps {
 }
 
 const FOCUSABLE =
-  'button:not([disabled]), a[href], textarea:not([disabled]), input:not([disabled])';
+  'button:not([disabled]), a[href], textarea:not([disabled]), input:not([disabled]), select:not([disabled])';
 
 /**
  * The panel is a labelled dialog with a focus trap, Escape handling and a polite live region
@@ -48,7 +48,7 @@ export function Panel(props: PanelProps) {
 
   useEffect(() => {
     if (!state.open) return;
-    panel.current?.querySelector('textarea')?.focus();
+    panel.current?.querySelector('textarea')?.focus({ preventScroll: true });
   }, [state.open]);
 
   if (!state.open) return null;
@@ -70,13 +70,14 @@ export function Panel(props: PanelProps) {
     const root = panel.current;
     if (root === null) return;
     const focusable = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const scope = root.getRootNode() as Document | ShadowRoot;
     const first = focusable[0];
     const last = focusable.at(-1);
     if (first === undefined || last === undefined) return;
-    if (event.shiftKey && document.activeElement === first) {
+    if (event.shiftKey && scope.activeElement === first) {
       event.preventDefault();
       last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
+    } else if (!event.shiftKey && scope.activeElement === last) {
       event.preventDefault();
       first.focus();
     }

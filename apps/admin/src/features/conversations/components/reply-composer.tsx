@@ -51,7 +51,7 @@ export function ReplyComposer({
 
   return (
     <form
-      className="space-y-2"
+      className="reply-composer space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -73,7 +73,7 @@ export function ReplyComposer({
         value={content}
         rows={3}
         placeholder={strings.conversations.detail.composerPlaceholder}
-        className="w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="min-h-32 w-full resize-y rounded-lg border border-input bg-card px-4 py-3 text-sm leading-relaxed outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
         onChange={(event) => {
           setContent(event.target.value);
         }}
@@ -84,7 +84,7 @@ export function ReplyComposer({
           }
         }}
       />
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="composer-toolbar flex flex-wrap items-center gap-2">
         {suggestedRepliesEnabled ? (
           <Button
             type="button"

@@ -11,8 +11,8 @@ export const Route = createFileRoute('/_app/new-workspace')({
 function NewWorkspacePage() {
   const navigate = useNavigate();
   return (
-    <div className="mx-auto max-w-2xl space-y-4 p-6">
-      <h1 className="text-2xl font-semibold">{strings.workspaces.createTitle}</h1>
+    <div className="standalone-page mx-auto max-w-2xl space-y-6 p-6 lg:py-10">
+      <h1 className="page-heading">{strings.workspaces.createTitle}</h1>
       <p className="text-muted-foreground">{strings.workspaces.createIntro}</p>
       <CreateWorkspaceForm
         onCreated={(workspaceId) =>

@@ -6,6 +6,7 @@
  */
 export const STYLES = `
   /* Hallmark · shape: app screen · genre: modern-minimal · material: charcoal, silver and lime (by request), with customer-owned widget colors · redesign: full */
+  /* Hallmark · pre-emit critique: separate the welcome actions from message bubbles, and keep the composer stable while the conversation scrolls. */
   :host {
     all: initial;
     --ailoom-paper: oklch(96% 0.004 260);
@@ -16,27 +17,41 @@ export const STYLES = `
     --ailoom-rule: oklch(85% 0.006 260);
     --ailoom-error: oklch(48% 0.18 28);
     --ailoom-focus: oklch(49% 0.13 130);
+    --ailoom-paper-hover: oklch(93.5% 0.005 260);
+    --ailoom-header-rule: oklch(18% 0.008 150 / 18%);
+    --ailoom-header-wash: oklch(100% 0 0 / 30%);
+    --ailoom-header-hover: oklch(100% 0 0 / 52%);
+    --ailoom-icon-hover: oklch(100% 0 0 / 14%);
+    --ailoom-avatar-wash: oklch(100% 0 0 / 58%);
+    --ailoom-shadow: 0 24px 64px oklch(18% 0.01 40 / 20%);
+    --ailoom-font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --ailoom-code-font: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --ailoom-space-xs: 8px;
+    --ailoom-space-sm: 12px;
+    --ailoom-space-md: 16px;
+    --ailoom-space-lg: 24px;
     --ailoom-theme: #c7f36b;
     --ailoom-text: #202820;
     color-scheme: light;
-    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: var(--ailoom-font);
   }
+  .ailoom-panel, .ailoom-panel *, .ailoom-panel *::before, .ailoom-panel *::after { box-sizing: border-box; }
   .ailoom-panel {
     position: fixed;
     right: 20px;
-    bottom: 88px;
+    bottom: 24px;
     z-index: 2147483646;
     display: flex;
     flex-direction: column;
-    width: min(400px, calc(100svw - 32px));
-    height: min(660px, calc(100dvh - 112px));
-    max-height: min(680px, calc(100vh - 112px));
+    width: min(416px, calc(100svw - 32px));
+    height: min(704px, calc(100dvh - 48px));
+    max-height: calc(100dvh - 48px);
     background: var(--ailoom-paper);
     color: var(--ailoom-ink);
     border: 1px solid var(--ailoom-rule);
     border-radius: 20px;
-    box-shadow: 0 24px 64px oklch(18% 0.01 40 / 20%), 0 4px 14px oklch(18% 0.01 40 / 8%);
-    font: 14px/1.55 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    box-shadow: var(--ailoom-shadow);
+    font: 14px/1.6 var(--ailoom-font);
     transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
     animation: ailoom-panel-enter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
     overflow: hidden;
@@ -48,7 +63,7 @@ export const STYLES = `
   .ailoom-panel[data-position="left"] { left: 20px; right: auto; }
   .ailoom-header {
     display: flex;
-    min-height: 56px;
+    min-height: 76px;
     align-items: center;
     gap: 10px;
     padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
@@ -73,9 +88,9 @@ export const STYLES = `
     flex: 0 0 40px;
     place-items: center;
     overflow: hidden;
-    border: 1px solid oklch(18% 0.008 150 / 10%);
+    border: 1px solid var(--ailoom-header-rule);
     border-radius: 13px;
-    background: oklch(100% 0 0 / 58%);
+    background: var(--ailoom-avatar-wash);
     color: var(--ailoom-ink);
     font-size: 16px;
     font-weight: 700;
@@ -84,18 +99,18 @@ export const STYLES = `
   .ailoom-header-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 5px; }
   .ailoom-header a { color: inherit; font-size: 12px; text-underline-offset: 3px; }
   .ailoom-human {
-    min-height: 36px;
+    min-height: 40px;
     padding: 0 10px;
-    border: 1px solid oklch(18% 0.008 150 / 18%);
+    border: 1px solid var(--ailoom-header-rule);
     border-radius: 999px;
-    background: oklch(100% 0 0 / 30%);
+    background: var(--ailoom-header-wash);
     color: inherit;
     font: inherit;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
   }
-  .ailoom-human:hover { background: oklch(100% 0 0 / 52%); }
+  .ailoom-human:hover { background: var(--ailoom-header-hover); }
   .ailoom-icon {
     display: inline-flex;
     min-width: 40px;
@@ -112,21 +127,22 @@ export const STYLES = `
     cursor: pointer;
     transition: background-color 150ms ease-out;
   }
-  .ailoom-icon:hover { background: oklch(100% 0 0 / 14%); }
+  .ailoom-icon:hover { background: var(--ailoom-icon-hover); }
   .ailoom-human:focus-visible, .ailoom-icon:focus-visible, .ailoom-header a:focus-visible { outline: 2px solid var(--ailoom-focus); outline-offset: 2px; }
   .ailoom-list {
     flex: 1;
     overflow-y: auto;
-    padding: 18px 14px;
+    min-height: 80px;
+    padding: var(--ailoom-space-lg) var(--ailoom-space-md);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--ailoom-space-md);
     overscroll-behavior: contain;
     scrollbar-color: var(--ailoom-muted) var(--ailoom-paper);
   }
   .ailoom-message {
     max-width: 88%;
-    padding: 10px 12px;
+    padding: var(--ailoom-space-sm) var(--ailoom-space-md);
     border-radius: 12px;
     overflow-wrap: anywhere;
   }
@@ -138,7 +154,7 @@ export const STYLES = `
   }
   .ailoom-message[data-role="ai"], .ailoom-message[data-role="agent"] {
     align-self: flex-start;
-    border: 1px solid var(--ailoom-rule);
+    border: 0;
     border-bottom-left-radius: 4px;
     background: var(--ailoom-cotton);
   }
@@ -161,7 +177,7 @@ export const STYLES = `
     background: var(--ailoom-ink);
     color: var(--ailoom-cotton);
   }
-  .ailoom-markdown code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+  .ailoom-markdown code { font-family: var(--ailoom-code-font); font-size: 12px; }
   .ailoom-citations {
     display: grid;
     gap: 6px;
@@ -222,20 +238,22 @@ export const STYLES = `
     outline-offset: 2px;
   }
   .ailoom-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .ailoom-interactions { display: grid; gap: 12px; margin-top: 12px; }
+  .ailoom-welcome { display: grid; min-width: 0; gap: var(--ailoom-space-lg); }
+  .ailoom-welcome > .ailoom-message { max-width: 94%; }
+  .ailoom-interactions { display: grid; gap: var(--ailoom-space-lg); }
   .ailoom-card-section { min-width: 0; }
   .ailoom-carousel-controls { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; color: var(--ailoom-muted); font-size: 12px; }
   .ailoom-carousel-controls > div { display: flex; gap: 4px; }
-  .ailoom-carousel-controls button { min-width: 36px; min-height: 36px; border: 1px solid var(--ailoom-rule); border-radius: 8px; background: var(--ailoom-cotton); color: var(--ailoom-ink); font: inherit; cursor: pointer; }
+  .ailoom-carousel-controls button { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; border: 1px solid var(--ailoom-rule); border-radius: 8px; background: var(--ailoom-cotton); color: var(--ailoom-ink); font: inherit; cursor: pointer; }
   .ailoom-card-rail { display: flex; gap: 8px; overflow-x: auto; padding: 2px 1px 8px; scroll-snap-type: x mandatory; scrollbar-color: var(--ailoom-muted) var(--ailoom-paper); }
-  .ailoom-interaction-card { display: flex; flex: 0 0 min(220px, 78%); flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; padding: 10px; border: 1px solid var(--ailoom-rule); border-radius: 10px; background: var(--ailoom-cotton); scroll-snap-align: start; }
-  .ailoom-interaction-card img { width: 100%; max-height: 100px; border-radius: 6px; object-fit: cover; }
-  .ailoom-interaction-card h3, .ailoom-interaction-form h3 { margin: 0; overflow-wrap: break-word; font-size: 13px; font-weight: 650; line-height: 1.35; }
+  .ailoom-interaction-card { display: flex; flex: 0 0 min(260px, 86%); flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; padding: 14px; border: 1px solid var(--ailoom-rule); border-radius: 10px; background: var(--ailoom-cotton); scroll-snap-align: start; }
+  .ailoom-interaction-card img { width: 100%; max-height: 128px; border-radius: 6px; object-fit: cover; }
+  .ailoom-interaction-card h3, .ailoom-interaction-form h3 { margin: 0; overflow-wrap: break-word; font-size: 14px; font-weight: 650; line-height: 1.35; }
   .ailoom-interaction-card p, .ailoom-interaction-form p { margin: 0; color: var(--ailoom-muted); font-size: 12px; line-height: 1.45; }
   .ailoom-interaction-card a { min-height: 36px; display: inline-flex; align-items: center; color: var(--ailoom-ink); font-size: 12px; font-weight: 600; text-underline-offset: 3px; }
   .ailoom-quick-replies { display: flex; flex-wrap: wrap; gap: 6px; }
-  .ailoom-quick-replies button { min-height: 38px; padding: 6px 10px; border: 1px solid var(--ailoom-rule); border-radius: 999px; background: var(--ailoom-cotton); color: var(--ailoom-ink); font: inherit; font-size: 12px; cursor: pointer; }
-  .ailoom-interaction-form { display: grid; gap: 9px; padding: 11px; border: 1px solid var(--ailoom-rule); border-radius: 10px; background: var(--ailoom-cotton); }
+  .ailoom-quick-replies button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--ailoom-rule); border-radius: 999px; background: var(--ailoom-cotton); color: var(--ailoom-ink); font: inherit; font-size: 12px; cursor: pointer; }
+  .ailoom-interaction-form { display: grid; gap: 14px; padding: 16px; border: 0; border-radius: 12px; background: var(--ailoom-cotton); }
   .ailoom-interaction-form label { display: grid; gap: 4px; color: var(--ailoom-ink-soft); font-size: 12px; }
   .ailoom-interaction-form input, .ailoom-interaction-form select { width: 100%; min-width: 0; min-height: 40px; box-sizing: border-box; padding: 7px 9px; border: 1px solid var(--ailoom-rule); border-radius: 7px; background: var(--ailoom-paper); color: var(--ailoom-ink); font: inherit; }
   .ailoom-interaction-form button { min-height: 40px; padding: 0 12px; border: 1px solid var(--ailoom-theme); border-radius: 8px; background: var(--ailoom-theme); color: var(--ailoom-text); font: inherit; font-weight: 600; cursor: pointer; }
@@ -244,7 +262,7 @@ export const STYLES = `
   .ailoom-panel .ailoom-carousel-controls button:focus-visible, .ailoom-panel .ailoom-interaction-card a:focus-visible, .ailoom-panel .ailoom-quick-replies button:focus-visible, .ailoom-panel .ailoom-interaction-form :focus-visible { outline: 2px solid var(--ailoom-focus); outline-offset: 2px; }
   .ailoom-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   .ailoom-button {
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 14px;
     border: 1px solid var(--ailoom-rule);
     border-radius: 8px;
@@ -258,7 +276,7 @@ export const STYLES = `
   .ailoom-button[data-primary="true"] { border-color: var(--ailoom-theme); background: var(--ailoom-theme); color: var(--ailoom-text); }
   .ailoom-button[data-primary="true"]:hover { background: color-mix(in oklch, var(--ailoom-theme) 88%, var(--ailoom-ink)); }
   .ailoom-button[data-secondary="true"] { background: var(--ailoom-paper); color: var(--ailoom-ink); }
-  .ailoom-button[data-secondary="true"]:hover { background: oklch(93.5% 0.005 260); }
+  .ailoom-button[data-secondary="true"]:hover { background: var(--ailoom-paper-hover); }
   .ailoom-composer {
     display: flex;
     align-items: flex-end;
@@ -270,7 +288,7 @@ export const STYLES = `
   .ailoom-input {
     flex: 1;
     min-width: 0;
-    min-height: 42px;
+    min-height: 44px;
     max-height: 120px;
     resize: none;
     border: 1px solid var(--ailoom-rule);
@@ -285,7 +303,7 @@ export const STYLES = `
   .ailoom-input::placeholder { color: var(--ailoom-muted); opacity: 1; }
   .ailoom-send {
     min-width: 64px;
-    min-height: 42px;
+    min-height: 44px;
     padding: 0 14px;
     border: 1px solid var(--ailoom-theme);
     border-radius: 8px;
@@ -302,15 +320,21 @@ export const STYLES = `
   .ailoom-send[disabled], .ailoom-button[disabled] { opacity: 0.55; cursor: not-allowed; }
   .ailoom-feedback { display: flex; gap: 6px; margin-top: 8px; }
   .ailoom-feedback button {
-    min-width: 34px;
-    min-height: 34px;
+    display: inline-grid;
+    place-items: center;
+    min-width: 40px;
+    min-height: 40px;
     border: 1px solid var(--ailoom-rule);
     border-radius: 7px;
     background: transparent;
     color: var(--ailoom-ink-soft);
     cursor: pointer;
   }
+  .ailoom-feedback button:hover { background: var(--ailoom-paper); }
   .ailoom-feedback button[aria-pressed="true"] { border-color: var(--ailoom-theme); background: var(--ailoom-paper); color: var(--ailoom-ink); }
+  .ailoom-panel button { -webkit-tap-highlight-color: transparent; }
+  .ailoom-panel input:disabled, .ailoom-panel textarea:disabled { opacity: 0.65; cursor: not-allowed; }
+  .ailoom-interaction-form :is(input, select) { font-size: 16px; }
   .ailoom-error { color: var(--ailoom-error); font-size: 12px; }
   .ailoom-unavailable { padding: 32px 20px; color: var(--ailoom-ink-soft); text-align: center; }
   .ailoom-retry { min-height: 36px; margin-top: 6px; padding: 0 8px; border: 0; background: none; color: var(--ailoom-ink); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
@@ -319,6 +343,12 @@ export const STYLES = `
     outline-offset: 2px;
   }
   @media (max-width: 480px) {
+    .ailoom-input { font-size: 16px; }
+    .ailoom-header { flex-wrap: wrap; padding-block: max(12px, env(safe-area-inset-top)) 12px; }
+    .ailoom-header-actions { gap: 4px; }
+    .ailoom-human { max-width: 8rem; line-height: 1.25; }
+    .ailoom-list { padding: var(--ailoom-space-md); }
+    .ailoom-message { max-width: 94%; }
     .ailoom-panel { inset: 0; width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; border: 0; }
     .ailoom-panel[data-position="left"] { left: 0; right: 0; }
   }

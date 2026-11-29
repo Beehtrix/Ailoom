@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { zodResolver } from '@hookform/resolvers/zod';
+import { LoaderCircle } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 
 import { FormAlert } from '@/components/form-alert';
@@ -55,7 +56,7 @@ export function SignupForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={(event) => void submit(event)} className="space-y-4" noValidate>
+      <form onSubmit={(event) => void submit(event)} className="space-y-5" noValidate>
         {info.data?.firstUser === true ? (
           <Alert>
             <AlertDescription>{strings.auth.firstUserHint}</AlertDescription>
@@ -106,7 +107,18 @@ export function SignupForm({
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full" disabled={signup.isPending}>
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={signup.isPending}
+          aria-busy={signup.isPending}
+        >
+          {signup.isPending ? (
+            <LoaderCircle
+              aria-hidden="true"
+              className="size-4 animate-spin motion-reduce:animate-none"
+            />
+          ) : null}
           {strings.auth.signUp}
         </Button>
       </form>

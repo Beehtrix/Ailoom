@@ -33,12 +33,16 @@ const tours = [
 ];
 
 const screenshots = [
+  ['interactions', 'Choose links and quick replies'],
   ['interaction-form', 'Configure the support form'],
   ['quick-reply', 'See a quick reply in the widget'],
   ['operations', 'Set availability and routing'],
   ['sla', 'Set service targets'],
   ['inbox', 'Review the incoming handoff'],
   ['agent-reply', 'Reply in the shared thread'],
+  ['tools', 'Review read-only tool limits'],
+  ['privacy', 'Choose sensitive data redactions'],
+  ['answer-trace-mobile', 'Inspect answer details on mobile'],
   ['usage', 'Review usage and cost'],
   ['insights', 'Find knowledge gaps'],
 ];
@@ -57,7 +61,7 @@ const screenshot = (name: string) => `${base}screenshot-showcase-${name}.png`;
       <div>
         <h3>{title}</h3>
         <p>{description}</p>
-        <a href={`${base}showcase-${clip}.gif`} aria-label={`Watch recording: ${title}`}>Watch recording (GIF)</a>
+        <a href={`${base}showcase-${clip}.mp4`} aria-label={`Watch recording: ${title}`}>Watch this workflow</a>
       </div>
     </li>
   ))}
@@ -69,7 +73,14 @@ const screenshot = (name: string) => `${base}screenshot-showcase-${name}.png`;
     {screenshots.map(([name, title]) => (
       <li>
         <a href={screenshot(name)}>
-          <img src={screenshot(name)} alt="" loading="lazy" decoding="async" width="1440" height="900" />
+          <img
+            src={screenshot(name)}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            width={name === 'answer-trace-mobile' ? 390 : 1440}
+            height={name === 'answer-trace-mobile' ? 844 : 900}
+          />
           <span>{title}</span>
         </a>
       </li>

@@ -3,8 +3,6 @@ title: Sizing and scaling
 description: Host sizing, PgBouncer, and the supported single-host topology
 ---
 
-# Sizing and scaling
-
 ## Recommended host
 
 | Resource | Minimum                            | Recommended                      |

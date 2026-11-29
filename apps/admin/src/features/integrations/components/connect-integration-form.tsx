@@ -226,7 +226,7 @@ export function ConnectIntegrationForm({ workspaceId }: { workspaceId: string })
             </span>
           </label>
           {supportsCrmContext ? (
-            <fieldset className="space-y-3 rounded-md border p-3 md:col-span-2">
+            <fieldset className="form-section space-y-3 md:col-span-2">
               <legend className="px-1 text-sm font-medium">
                 {strings.integrations.crmContextTitle}
               </legend>

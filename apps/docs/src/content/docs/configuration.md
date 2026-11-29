@@ -3,8 +3,6 @@ title: Configuration
 description: Environment variables and settings reference
 ---
 
-# Configuration
-
 AiLoom is configured through environment variables. Copy `.env.example` to `.env`, fill in
 the required values, and start the stack with `--env-file .env`.
 

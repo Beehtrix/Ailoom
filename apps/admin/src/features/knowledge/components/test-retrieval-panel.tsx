@@ -57,14 +57,14 @@ export function TestRetrievalPanel({ workspaceId, botId }: { workspaceId: string
   const firstUnused = results.findIndex((result) => !used.has(result.chunkId));
 
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="max-w-4xl space-y-6">
       <header>
-        <h1 className="text-xl font-semibold">{strings.knowledge.test.title}</h1>
+        <h1 className="page-heading">{strings.knowledge.test.title}</h1>
         <p className="text-sm text-muted-foreground">{strings.knowledge.test.intro}</p>
       </header>
 
       <form
-        className="space-y-2"
+        className="form-section space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
           if (query.trim() !== '')
@@ -110,6 +110,42 @@ export function TestRetrievalPanel({ workspaceId, botId }: { workspaceId: string
         </p>
       </div>
 
+      <section className="form-section space-y-4">
+        <div className="space-y-2">
+          <label className="text-sm font-medium" htmlFor="test-retrieval-threshold">
+            {strings.knowledge.test.threshold}: {value.toFixed(2)}
+          </label>
+          <input
+            id="test-retrieval-threshold"
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={value}
+            className="w-full"
+            onChange={(event) => {
+              setThreshold(Number(event.target.value));
+            }}
+          />
+          <p className="text-xs text-muted-foreground">{strings.knowledge.test.cutoff}</p>
+          {isAdmin &&
+          ((threshold !== null && threshold !== bot.data.retrievalThreshold) ||
+            mode !== bot.data.retrievalMode) ? (
+            <Button
+              variant="outline"
+              disabled={update.isPending}
+              onClick={() => {
+                update.mutate({ retrievalThreshold: value, retrievalMode: mode });
+              }}
+            >
+              {strings.knowledge.test.save}
+            </Button>
+          ) : null}
+          {update.isSuccess ? <p role="status">{strings.knowledge.test.saved}</p> : null}
+          <FormAlert message={errorMessage(update.error)} />
+        </div>
+      </section>
+
       <FormAlert message={errorMessage(search.error)} />
 
       {search.data === undefined ? null : (
@@ -125,7 +161,9 @@ export function TestRetrievalPanel({ workspaceId, botId }: { workspaceId: string
               : ''}
           </p>
           {results.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{strings.knowledge.test.empty}</p>
+            <p className="empty-state text-sm text-muted-foreground">
+              {strings.knowledge.test.empty}
+            </p>
           ) : (
             <>
               <ul className="space-y-3 md:hidden">
@@ -204,40 +242,6 @@ export function TestRetrievalPanel({ workspaceId, botId }: { workspaceId: string
           )}
         </>
       )}
-
-      <div className="space-y-2">
-        <label className="text-sm font-medium" htmlFor="test-retrieval-threshold">
-          {strings.knowledge.test.threshold}: {value.toFixed(2)}
-        </label>
-        <input
-          id="test-retrieval-threshold"
-          type="range"
-          min={0}
-          max={1}
-          step={0.01}
-          value={value}
-          className="w-full"
-          onChange={(event) => {
-            setThreshold(Number(event.target.value));
-          }}
-        />
-        <p className="text-xs text-muted-foreground">{strings.knowledge.test.cutoff}</p>
-        {isAdmin &&
-        ((threshold !== null && threshold !== bot.data.retrievalThreshold) ||
-          mode !== bot.data.retrievalMode) ? (
-          <Button
-            variant="outline"
-            disabled={update.isPending}
-            onClick={() => {
-              update.mutate({ retrievalThreshold: value, retrievalMode: mode });
-            }}
-          >
-            {strings.knowledge.test.save}
-          </Button>
-        ) : null}
-        {update.isSuccess ? <p role="status">{strings.knowledge.test.saved}</p> : null}
-        <FormAlert message={errorMessage(update.error)} />
-      </div>
     </div>
   );
 }

@@ -79,20 +79,30 @@ function Details({ trace }: { trace: TraceDetail }) {
   ] as const;
 
   return (
-    <div className="space-y-4">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-        {rows.map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="font-medium">{value}</dd>
-          </div>
-        ))}
-      </dl>
+    <div className="space-y-8">
+      <section aria-label="Answer and runtime details">
+        <h3 className="mb-3 text-base font-semibold">Answer and runtime</h3>
+        <div className="grid gap-x-10 lg:grid-cols-2">
+          {[rows.slice(0, 5), rows.slice(5)].map((group, index) => (
+            <dl key={index} className="min-w-0 text-sm">
+              {group.map(([label, value]) => (
+                <div
+                  key={label}
+                  className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 border-b border-border py-2.5 last:border-b-0"
+                >
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="min-w-0 break-words font-medium">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          ))}
+        </div>
+      </section>
 
       {trace.error === null ? null : <FormAlert message={trace.error} />}
 
-      <section className="space-y-2">
-        <h3 className="text-sm font-medium">Tool calls</h3>
+      <section className="space-y-3">
+        <h3 className="text-base font-semibold">Tool calls</h3>
         {trace.toolCalls.length === 0 ? (
           <p className="text-sm text-muted-foreground">{strings.conversations.trace.none}</p>
         ) : (
@@ -121,40 +131,42 @@ function Details({ trace }: { trace: TraceDetail }) {
         )}
       </section>
 
-      <section className="space-y-2">
-        <h3 className="text-sm font-medium">{strings.conversations.trace.retrieval}</h3>
-        <p className="text-xs text-muted-foreground">
-          {trace.retrievalMode === 'hybrid' ? 'Hybrid search' : 'Semantic search'}
-          {trace.rerankingApplied ? ` · reranked in ${String(trace.rerankingMs ?? 0)} ms` : ''}
-          {trace.rerankingFailure === 'timeout'
-            ? ' · reranking timed out; original order used'
-            : trace.rerankingFailure !== null && trace.rerankingFailure !== undefined
-              ? ' · reranking unavailable; original order used'
-              : ''}
-          {trace.queryRewritingApplied
-            ? ` · follow-up query rewritten in ${String(trace.queryRewritingMs ?? 0)} ms`
-            : trace.queryRewritingFailure === 'timeout'
-              ? ' · query rewrite timed out; original query used'
-              : trace.queryRewritingFailure !== null && trace.queryRewritingFailure !== undefined
-                ? ' · query rewrite unavailable; original query used'
+      <section className="space-y-3">
+        <div>
+          <h3 className="text-base font-semibold">{strings.conversations.trace.retrieval}</h3>
+          <p className="mt-1 max-w-5xl text-sm leading-relaxed text-muted-foreground">
+            {trace.retrievalMode === 'hybrid' ? 'Hybrid search' : 'Semantic search'}
+            {trace.rerankingApplied ? ` · reranked in ${String(trace.rerankingMs ?? 0)} ms` : ''}
+            {trace.rerankingFailure === 'timeout'
+              ? ' · reranking timed out; original order used'
+              : trace.rerankingFailure !== null && trace.rerankingFailure !== undefined
+                ? ' · reranking unavailable; original order used'
                 : ''}
-          {trace.answerVerificationStatus === null || trace.answerVerificationStatus === undefined
-            ? ''
-            : ` · answer verification ${trace.answerVerificationStatus} in ${String(trace.answerVerificationMs ?? 0)} ms`}
-          {trace.retrievalMs === null || trace.retrievalMs === undefined
-            ? ''
-            : ` · ${String(trace.retrievalMs)} ms`}
-          {trace.retrievalCostUsd === null || trace.retrievalCostUsd === undefined
-            ? trace.retrievalMs === null || trace.retrievalMs === undefined
+            {trace.queryRewritingApplied
+              ? ` · follow-up query rewritten in ${String(trace.queryRewritingMs ?? 0)} ms`
+              : trace.queryRewritingFailure === 'timeout'
+                ? ' · query rewrite timed out; original query used'
+                : trace.queryRewritingFailure !== null && trace.queryRewritingFailure !== undefined
+                  ? ' · query rewrite unavailable; original query used'
+                  : ''}
+            {trace.answerVerificationStatus === null || trace.answerVerificationStatus === undefined
               ? ''
-              : ' · query embedding price unknown'
-            : ` · query embedding $${trace.retrievalCostUsd}`}
-        </p>
+              : ` · answer verification ${trace.answerVerificationStatus} in ${String(trace.answerVerificationMs ?? 0)} ms`}
+            {trace.retrievalMs === null || trace.retrievalMs === undefined
+              ? ''
+              : ` · ${String(trace.retrievalMs)} ms`}
+            {trace.retrievalCostUsd === null || trace.retrievalCostUsd === undefined
+              ? trace.retrievalMs === null || trace.retrievalMs === undefined
+                ? ''
+                : ' · query embedding price unknown'
+              : ` · query embedding $${trace.retrievalCostUsd}`}
+          </p>
+        </div>
         {trace.retrieval.length === 0 ? (
           <p className="text-sm text-muted-foreground">{strings.conversations.trace.none}</p>
         ) : (
           <>
-            <ul className="space-y-3 md:hidden">
+            <ul className="space-y-3 xl:hidden">
               {trace.retrieval.map((row) => (
                 <li key={row.chunkId} className="min-w-0 rounded-md border p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -193,8 +205,8 @@ function Details({ trace }: { trace: TraceDetail }) {
                 </li>
               ))}
             </ul>
-            <div className="hidden md:block">
-              <Table>
+            <div className="hidden max-w-full overflow-x-auto xl:block">
+              <Table className="min-w-[56rem]">
                 <TableHeader>
                   <TableRow>
                     <TableHead>{strings.conversations.trace.rank}</TableHead>
@@ -219,7 +231,7 @@ function Details({ trace }: { trace: TraceDetail }) {
                           (row.sourceTitle ?? row.documentId ?? strings.conversations.trace.none)
                         )}
                       </TableCell>
-                      <TableCell className="max-w-80 truncate whitespace-normal text-muted-foreground">
+                      <TableCell className="min-w-0 whitespace-normal break-words text-muted-foreground">
                         {row.preview ?? strings.conversations.trace.none}
                         {row.vectorRank !== undefined || row.keywordRank !== undefined ? (
                           <p className="mt-1 text-xs">
@@ -242,8 +254,8 @@ function Details({ trace }: { trace: TraceDetail }) {
         )}
       </section>
 
-      <details className="space-y-2">
-        <summary className="cursor-pointer text-sm font-medium">
+      <details className="rounded-lg border border-border p-4">
+        <summary className="cursor-pointer text-sm font-semibold">
           {strings.conversations.trace.snapshot}
         </summary>
         <Button
@@ -333,7 +345,7 @@ export function TraceDrawer({ workspaceId, traceId }: { workspaceId: string; tra
         <div className="fixed inset-0 z-50 flex justify-end">
           <button
             type="button"
-            aria-label={strings.conversations.detail.close}
+            aria-label={strings.conversations.trace.close}
             className="absolute inset-0 bg-black/40"
             onClick={() => {
               setOpen(false);
@@ -344,12 +356,14 @@ export function TraceDrawer({ workspaceId, traceId }: { workspaceId: string; tra
             role="dialog"
             aria-modal="true"
             aria-label={strings.conversations.trace.title}
-            className="relative h-full w-full max-w-2xl overflow-y-auto bg-background p-6 shadow-lg"
+            className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-background shadow-xl md:w-[min(72vw,72rem)]"
           >
-            <header className="mb-4 flex items-start justify-between gap-4">
+            <header className="sticky top-0 z-10 flex shrink-0 items-start justify-between gap-6 border-b border-border bg-background px-6 py-5 lg:px-8">
               <div>
-                <h2 className="text-lg font-semibold">{strings.conversations.trace.title}</h2>
-                <p className="text-xs text-muted-foreground">
+                <h2 className="text-xl font-semibold tracking-tight">
+                  {strings.conversations.trace.title}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
                   {trace.data === undefined
                     ? traceId
                     : new Date(trace.data.createdAt).toLocaleString()}
@@ -362,12 +376,14 @@ export function TraceDrawer({ workspaceId, traceId }: { workspaceId: string; tra
                   setOpen(false);
                 }}
               >
-                {strings.conversations.detail.close}
+                {strings.conversations.trace.close}
               </Button>
             </header>
-            <FormAlert message={errorMessage(trace.error)} />
-            {trace.isLoading ? <p role="status">{strings.app.loading}</p> : null}
-            {trace.data === undefined ? null : <Details trace={trace.data} />}
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-6 lg:px-8 lg:py-8">
+              <FormAlert message={errorMessage(trace.error)} />
+              {trace.isLoading ? <p role="status">{strings.app.loading}</p> : null}
+              {trace.data === undefined ? null : <Details trace={trace.data} />}
+            </div>
           </section>
         </div>
       ) : null}

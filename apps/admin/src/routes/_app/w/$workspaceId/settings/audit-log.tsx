@@ -10,7 +10,7 @@ export const Route = createFileRoute('/_app/w/$workspaceId/settings/audit-log')(
     const { workspaceId } = Route.useParams();
     return (
       <RoleGate min="admin">
-        <h2 className="sr-only">{strings.audit.title}</h2>
+        <h2 className="mb-6 text-xl font-semibold">{strings.audit.title}</h2>
         <AuditLogTable workspaceId={workspaceId} />
       </RoleGate>
     );

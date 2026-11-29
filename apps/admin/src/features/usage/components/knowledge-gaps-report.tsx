@@ -77,11 +77,11 @@ export function KnowledgeGapsReport({ workspaceId }: { workspaceId: string }) {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-2xl font-semibold">{strings.usage.knowledgeGaps}</h1>
+        <h1 className="page-heading">{strings.usage.knowledgeGaps}</h1>
         <p className="text-sm text-muted-foreground">{strings.usage.knowledgeGapsIntro}</p>
       </header>
       <form
-        className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="ledger-panel grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4"
         onSubmit={(event) => {
           event.preventDefault();
           const isValid = validRange(from, to);
@@ -159,7 +159,7 @@ export function KnowledgeGapsReport({ workspaceId }: { workspaceId: string }) {
       ) : null}
       <ul className="space-y-3">
         {(report.data?.groups ?? []).map((group) => (
-          <li key={`${group.botId}:${group.wording}`} className="rounded-lg border p-4">
+          <li key={`${group.botId}:${group.wording}`} className="ledger-panel p-5">
             <details>
               <summary className="cursor-pointer list-none">
                 <span className="font-medium">{group.wording}</span>

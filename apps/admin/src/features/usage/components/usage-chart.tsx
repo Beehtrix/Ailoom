@@ -101,7 +101,7 @@ export function UsageChart({ days }: { days: UsageDay[] }) {
       {days.length === 0 ? (
         <p className="text-sm text-muted-foreground">{strings.usage.empty}</p>
       ) : view === 'chart' ? (
-        <div className="space-y-3 rounded-lg border p-3">
+        <div className="ledger-panel space-y-4 p-5">
           <Bars
             days={days}
             values={costs}

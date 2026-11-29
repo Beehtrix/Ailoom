@@ -5,8 +5,6 @@ description: How AiLoom defines resolution, handoff, response-time, CSAT, and co
 
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
 
-# Conversation analytics
-
 The Outcomes report counts conversations created in the selected UTC date range that contain at
 least one visitor message. Every metric uses the selected workspace and optional bot filter.
 Date ranges are inclusive and limited to 92 days.

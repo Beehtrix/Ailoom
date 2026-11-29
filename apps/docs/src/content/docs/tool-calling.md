@@ -3,8 +3,6 @@ title: Bot API tools
 description: Configure bounded read-only HTTP or MCP lookups for a support bot
 ---
 
-# Bot API tools
-
 Admins can give a bot read-only lookups through **Bot settings → Tools**. HTTP tools use a fixed
 HTTPS endpoint and GET method. MCP tools use a fixed HTTPS Streamable HTTP server and call one
 explicitly selected remote tool. In both cases the model receives only the configured input schema;

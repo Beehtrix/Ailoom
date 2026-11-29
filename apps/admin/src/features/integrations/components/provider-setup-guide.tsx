@@ -9,7 +9,7 @@ export function ProviderSetupGuide({ provider }: { provider: IntegrationProvider
   return (
     <aside
       aria-label={strings.integrations.setupGuide}
-      className="space-y-4 rounded-md border bg-muted/30 p-4 text-sm md:col-span-2"
+      className="space-y-5 border-y border-border py-5 text-sm md:col-span-2"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
@@ -34,14 +34,14 @@ export function ProviderSetupGuide({ provider }: { provider: IntegrationProvider
         </a>
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
-        <section className="space-y-2 rounded-md border bg-background p-3">
+        <section className="space-y-2">
           <h4 className="font-medium">{strings.integrations.requiredAccess}</h4>
           <p className="text-muted-foreground">
             {strings.integrations.setupGuides[provider].permissions}
           </p>
           <p className="text-xs text-muted-foreground">{strings.integrations.permissionsNote}</p>
         </section>
-        <section className="space-y-2 rounded-md border bg-background p-3">
+        <section className="space-y-2">
           <h4 className="font-medium">{strings.integrations.whatSyncsTitle}</h4>
           <p className="text-muted-foreground">{strings.integrations.whatSyncs}</p>
         </section>

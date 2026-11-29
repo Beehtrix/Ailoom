@@ -13,3 +13,4 @@ apps/api/models/*
 playwright-report
 test-results
 .astro/
+videos/ailoom-tour/.hyperframes/

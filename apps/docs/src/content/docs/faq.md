@@ -1,9 +1,7 @@
 ---
-title: FAQ
+title: Frequently Asked Questions
 description: Frequently asked questions about self-hosting and using AiLoom
 ---
-
-# Frequently Asked Questions
 
 ## General
 

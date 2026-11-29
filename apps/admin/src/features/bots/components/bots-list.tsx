@@ -21,9 +21,9 @@ export function BotsList({ workspaceId }: { workspaceId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">{strings.bots.title}</h1>
+          <h1 className="page-heading">{strings.bots.title}</h1>
           <p className="text-sm text-muted-foreground">{strings.bots.intro}</p>
         </div>
         {isAdmin ? (
@@ -53,13 +53,13 @@ export function BotsList({ workspaceId }: { workspaceId: string }) {
           ) : null}
         </section>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+        <ul className="divide-y rounded-xl border bg-card">
           {rows.map((bot) => (
             <li key={bot.id}>
               <Link
                 to="/w/$workspaceId/bots/$botId/general"
                 params={{ workspaceId, botId: bot.id }}
-                className="ledger-panel group flex h-full flex-col gap-5 p-5 transition-colors hover:border-primary/50 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="group grid min-w-0 gap-5 rounded-lg p-5 transition-colors hover:bg-secondary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 xl:grid-cols-[minmax(12rem,0.7fr)_minmax(0,2fr)]"
               >
                 <div className="flex items-start gap-3">
                   <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-secondary text-foreground">
@@ -71,10 +71,10 @@ export function BotsList({ workspaceId }: { workspaceId: string }) {
                   </div>
                   <ArrowUpRight
                     aria-hidden="true"
-                    className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                    className="size-4 shrink-0 text-muted-foreground"
                   />
                 </div>
-                <dl className="grid gap-3 border-t border-border pt-4 text-sm">
+                <dl className="grid gap-4 border-t border-border pt-4 text-sm sm:grid-cols-3 xl:border-t-0 xl:pt-0">
                   <div className="flex min-w-0 items-start gap-2">
                     <Cpu
                       aria-hidden="true"

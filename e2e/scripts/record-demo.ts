@@ -6,9 +6,9 @@
  *     pnpm --filter @app/e2e exec node --experimental-strip-types scripts/record-demo.ts
  *
  * Requires Node.js 24, ffmpeg, Chromium, and a running demo stack seeded with the Northwind data.
- * Set SHOWCASE_ONLY to operations, interactions, knowledge, insights, answers, handoff, or trace
- * to record selected flows. Writes showcase GIFs and labeled screenshots under docs/assets;
- * existing launch-tour assets are left untouched.
+ * Set SHOWCASE_ONLY to operations, interactions, knowledge, insights, answers, handoff, trace, or controls
+ * to record selected flows. Writes smooth MP4s under videos/ailoom-tour/assets and labeled
+ * screenshots under docs/assets; existing launch-tour assets are left untouched.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdir, rm } from 'node:fs/promises';
@@ -29,8 +29,15 @@ const OUTPUT = resolve(
   process.env['DEMO_OUTPUT'] ??
     resolve(dirname(fileURLToPath(import.meta.url)), '../../docs/assets'),
 );
+const VIDEO_OUTPUT = resolve(
+  process.env['DEMO_VIDEO_OUTPUT'] ??
+    resolve(dirname(fileURLToPath(import.meta.url)), '../../videos/ailoom-tour/assets'),
+);
 const VIDEO_DIR = join(tmpdir(), `ailoom-demo-${String(Date.now())}`);
-const VIEWPORT = { width: 1440, height: 900 };
+const VIEWPORT = {
+  width: Number(process.env['DEMO_VIEWPORT_WIDTH'] ?? 1440),
+  height: Number(process.env['DEMO_VIEWPORT_HEIGHT'] ?? 900),
+};
 
 const HOST_PAGE = `<!doctype html>
 <html lang="en">
@@ -180,7 +187,7 @@ async function addShowcaseLabel(page: Page, section: string, detail: string): Pr
           zIndex: '2147483647',
           left: '28px',
           bottom: '28px',
-          maxWidth: '520px',
+          maxWidth: '300px',
           padding: '14px 18px',
           border: '1px solid rgba(255,255,255,.16)',
           borderRadius: '12px',
@@ -227,54 +234,42 @@ async function loginState(browser: Browser): Promise<{
   return { workspace, storageState };
 }
 
-async function saveGif(
+async function saveVideo(
   page: Page,
   context: BrowserContext,
   filename: string,
   seconds: number,
-  options: { fps?: number; width?: number } = {},
+  startAtSeconds = 0,
+  holdLastFrameSeconds = 0,
 ): Promise<void> {
-  const fps = options.fps ?? 8;
-  const width = options.width ?? 960;
   const video = page.video();
   await context.close();
   if (video === null) throw new Error(`Playwright recorded no video for ${filename}`);
   const videoPath = await video.path();
-  const palette = join(VIDEO_DIR, `${filename}.palette.png`);
-  const gif = join(OUTPUT, filename);
   execFileSync(
     'ffmpeg',
     [
       '-y',
+      ...(startAtSeconds === 0 ? [] : ['-ss', String(startAtSeconds)]),
       '-i',
       videoPath,
       '-t',
       String(seconds),
       '-vf',
-      `fps=${String(fps)},scale=${String(width)}:-1:flags=lanczos,palettegen=stats_mode=diff`,
-      palette,
+      `fps=30,${holdLastFrameSeconds > 0 ? `tpad=stop_mode=clone:stop_duration=${String(holdLastFrameSeconds)},` : ''}format=yuv420p`,
+      '-c:v',
+      'libx264',
+      '-preset',
+      'medium',
+      '-crf',
+      '20',
+      '-movflags',
+      '+faststart',
+      join(VIDEO_OUTPUT, filename),
     ],
     { stdio: 'ignore' },
   );
-  execFileSync(
-    'ffmpeg',
-    [
-      '-y',
-      '-i',
-      videoPath,
-      '-i',
-      palette,
-      '-t',
-      String(seconds),
-      '-lavfi',
-      `fps=${String(fps)},scale=${String(width)}:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=sierra2_4a:diff_mode=rectangle`,
-      '-loop',
-      '0',
-      gif,
-    ],
-    { stdio: 'ignore' },
-  );
-  process.stdout.write(`wrote ${gif}\n`);
+  process.stdout.write(`wrote ${join(VIDEO_OUTPUT, filename)}\n`);
 }
 
 async function recordWidgetTour(browser: Browser): Promise<void> {
@@ -305,7 +300,7 @@ async function recordWidgetTour(browser: Browser): Promise<void> {
   });
   await page.waitForTimeout(3_000);
   await page.screenshot({ path: join(OUTPUT, 'screenshot-showcase-answer.png') });
-  await saveGif(page, context, 'showcase-answer.gif', 12, { fps: 6, width: 800 });
+  await saveVideo(page, context, 'showcase-answer.mp4', 12);
 }
 
 async function login(page: Page): Promise<string> {
@@ -364,12 +359,11 @@ async function recordHandoffTour(
   await addShowcaseLabel(page, '04 · TEAM INBOX', 'The request is ready for an agent');
   await page.waitForTimeout(1_600);
 
-  const agentContext = await browser.newContext({
+  const { context: agentContext, page: agentPage } = await startVideo(
+    browser,
+    'agent-reply',
     storageState,
-    viewport: VIEWPORT,
-    deviceScaleFactor: 1,
-  });
-  const agentPage = await agentContext.newPage();
+  );
   await agentPage.goto(`${ADMIN_URL}${workspace}/conversations`);
   const row = agentPage.getByRole('row').filter({ hasText: email }).first();
   await row.waitFor({ state: 'visible', timeout: 30_000 });
@@ -387,6 +381,7 @@ async function recordHandoffTour(
   await agentPage.getByText(reply, { exact: true }).last().scrollIntoViewIfNeeded();
   await agentPage.screenshot({ path: join(OUTPUT, 'screenshot-showcase-agent-reply.png') });
   await page.waitForTimeout(1_200);
+  await saveVideo(agentPage, agentContext, 'showcase-agent-reply.mp4', 8, 0.55, 4.42);
 
   await page.goto(hostUrl);
   await page.getByRole('button', { name: 'Open chat' }).click();
@@ -398,8 +393,7 @@ async function recordHandoffTour(
   );
   await page.screenshot({ path: join(OUTPUT, 'screenshot-showcase-handoff.png') });
   await page.waitForTimeout(2_500);
-  await agentContext.close();
-  await saveGif(page, context, 'showcase-handoff.gif', 16, { fps: 6, width: 800 });
+  await saveVideo(page, context, 'showcase-handoff.mp4', 16);
 }
 
 function botId(workspace: string, path: string): string {
@@ -445,8 +439,8 @@ async function recordKnowledgeTour(
     .getByText(/Northwind Outfitters accepts returns within 30 days/)
     .waitFor({ timeout: 30_000 });
   await page.screenshot({ path: join(OUTPUT, 'screenshot-showcase-retrieval.png') });
-  await page.waitForTimeout(2_800);
-  await saveGif(page, context, 'showcase-knowledge.gif', 10, { fps: 6, width: 800 });
+  await page.waitForTimeout(8_800);
+  await saveVideo(page, context, 'showcase-knowledge.mp4', 10, 3);
 }
 
 async function recordOperationsTour(
@@ -484,8 +478,8 @@ async function recordOperationsTour(
   await page.waitForTimeout(1_800);
   await page.getByRole('button', { name: 'Save operations settings' }).click();
   await page.getByText('Operations settings saved.').waitFor({ timeout: 30_000 });
-  await page.waitForTimeout(2_000);
-  await saveGif(page, context, 'showcase-agent-operations.gif', 10, { fps: 6, width: 800 });
+  await page.waitForTimeout(5_000);
+  await saveVideo(page, context, 'showcase-agent-operations.mp4', 10, 0.8);
 }
 
 async function recordInboxOverview(
@@ -533,7 +527,8 @@ async function recordInsightsTour(
   );
   await page.screenshot({ path: join(OUTPUT, 'screenshot-showcase-insights.png') });
   await page.waitForTimeout(2_500);
-  await saveGif(page, context, 'showcase-insights.gif', 10, { fps: 6, width: 800 });
+  await page.waitForTimeout(5_500);
+  await saveVideo(page, context, 'showcase-insights.mp4', 10, 2);
 }
 
 async function recordInteractionsTour(
@@ -552,6 +547,9 @@ async function recordInteractionsTour(
   await page.getByRole('heading', { name: 'Welcome interactions' }).waitFor();
 
   const cards = page.getByRole('group', { name: 'Cards' });
+  if ((await cards.getByLabel('Title').count()) === 0) {
+    await cards.getByRole('button', { name: 'Add card' }).click();
+  }
   await cards.getByLabel('Title').first().waitFor({ state: 'visible', timeout: 30_000 });
   while ((await cards.getByRole('button', { name: 'Remove card' }).count()) > 0) {
     await cards.getByRole('button', { name: 'Remove card' }).first().click();
@@ -646,7 +644,7 @@ async function recordInteractionsTour(
   );
   await page.screenshot({ path: join(OUTPUT, 'screenshot-showcase-quick-reply.png') });
   await page.waitForTimeout(3_000);
-  await saveGif(page, context, 'showcase-widget-interactions.gif', 15, { fps: 6, width: 800 });
+  await saveVideo(page, context, 'showcase-widget-interactions.mp4', 15, 7.5, 1.2);
 }
 
 async function recordTraceTour(
@@ -656,27 +654,69 @@ async function recordTraceTour(
 ): Promise<void> {
   const { context, page } = await startVideo(browser, 'trace', storageState);
   await page.goto(`${ADMIN_URL}${workspace}/conversations`);
-  const answerRow = page
-    .getByRole('row')
-    .filter({ hasText: 'Express shipping costs $15 and arrives in 1 to 2 business days.' })
-    .first();
-  await answerRow.waitFor({ state: 'visible', timeout: 30_000 });
-  await answerRow.getByRole('link').click();
+  const answerText = 'Express shipping costs $15 and arrives in 1 to 2 business days.';
+  if (VIEWPORT.width < 1024) {
+    const answerCard = page.getByRole('link').filter({ hasText: answerText }).first();
+    await answerCard.waitFor({ state: 'visible', timeout: 30_000 });
+    await answerCard.click();
+  } else {
+    const answerRow = page.getByRole('row').filter({ hasText: answerText }).first();
+    await answerRow.waitFor({ state: 'visible', timeout: 30_000 });
+    await answerRow.getByRole('link').click();
+  }
   await page.getByRole('button', { name: 'Answer details' }).first().click();
   await page.getByRole('dialog', { name: 'Answer details' }).waitFor();
   await page.getByText('Retrieved sources', { exact: true }).waitFor();
+  await page.screenshot({
+    path: join(
+      OUTPUT,
+      VIEWPORT.width < 700
+        ? 'screenshot-showcase-answer-trace-mobile.png'
+        : 'screenshot-showcase-answer-trace.png',
+    ),
+  });
+  await page.waitForTimeout(8_100);
+  await saveVideo(page, context, 'showcase-answer-trace.mp4', 10, 1.3);
+}
+
+async function recordControlsTour(
+  browser: Browser,
+  workspace: string,
+  storageState: Awaited<ReturnType<BrowserContext['storageState']>>,
+): Promise<void> {
+  const { context, page } = await startVideo(browser, 'controls', storageState);
+  await page.goto(`${ADMIN_URL}${workspace}/bots`);
+  const botLink = page.locator('a[href*="/bots/"][href$="/general"]').first();
+  await botLink.waitFor({ state: 'visible' });
+  const path = await botLink.getAttribute('href');
+  if (path === null) throw new Error('The seeded demo bot was not found.');
+  const id = botId(workspace, path);
+
+  await page.goto(`${ADMIN_URL}${workspace}/bots/${id}/behavior`);
+  await page.getByText('Privacy and data sharing', { exact: true }).waitFor();
   await addShowcaseLabel(
     page,
-    'ANSWER TRACE',
-    'Inspect the cited source, retrieval score, model, cost, and latency',
+    'DATA SHARING CONTROLS',
+    'Choose which sensitive values are redacted before provider requests',
   );
-  await page.screenshot({ path: join(OUTPUT, 'screenshot-showcase-answer-trace.png') });
-  await page.waitForTimeout(4_500);
-  await saveGif(page, context, 'showcase-answer-trace.gif', 8, { fps: 6, width: 800 });
+  await page.screenshot({ path: join(OUTPUT, 'screenshot-showcase-privacy.png') });
+  await page.waitForTimeout(1_500);
+
+  await page.goto(`${ADMIN_URL}${workspace}/bots/${id}/tools`);
+  await page.getByRole('heading', { name: 'Tools', exact: true }).waitFor();
+  await addShowcaseLabel(
+    page,
+    'BOUNDED API AND MCP TOOLS',
+    'Review allowed inputs, read-only scope, output fields, and failure behavior',
+  );
+  await page.screenshot({ path: join(OUTPUT, 'screenshot-showcase-tools.png') });
+  await page.waitForTimeout(6_000);
+  await saveVideo(page, context, 'showcase-controls.mp4', 8, 0.8);
 }
 
 async function main(): Promise<void> {
   await mkdir(OUTPUT, { recursive: true });
+  await mkdir(VIDEO_OUTPUT, { recursive: true });
   await rm(VIDEO_DIR, { recursive: true, force: true });
   await mkdir(VIDEO_DIR, { recursive: true });
   const server = createServer((request, response) => {
@@ -714,6 +754,8 @@ async function main(): Promise<void> {
       await recordHandoffTour(browser, workspace, storageState);
     if (selected.has('all') || selected.has('trace'))
       await recordTraceTour(browser, workspace, storageState);
+    if (selected.has('all') || selected.has('controls'))
+      await recordControlsTour(browser, workspace, storageState);
   } finally {
     await browser.close();
     server.close();

@@ -48,10 +48,7 @@ export function ConversationList({
       ([key, value]) => key !== 'limit' && key !== 'cursor' && value !== undefined && value !== '',
     );
     return (
-      <p
-        role="status"
-        className="rounded-md border border-dashed p-6 text-sm text-muted-foreground"
-      >
+      <p role="status" className="empty-state min-h-48 text-sm text-muted-foreground">
         {filtered ? strings.conversations.emptyFilters : strings.conversations.empty}
       </p>
     );
@@ -133,8 +130,8 @@ function DesktopConversationTable({
             <TableHead className="w-[27%]">{strings.conversations.title}</TableHead>
             <TableHead>{strings.conversations.bot}</TableHead>
             <TableHead className="w-32">{strings.conversations.status}</TableHead>
-            <TableHead>{strings.conversations.assigned}</TableHead>
-            <TableHead>{strings.conversations.priority}</TableHead>
+            <TableHead className="min-w-36">{strings.conversations.assigned}</TableHead>
+            <TableHead className="min-w-24">{strings.conversations.priority}</TableHead>
             <TableHead>{strings.conversations.lastMessage}</TableHead>
           </TableRow>
         </TableHeader>

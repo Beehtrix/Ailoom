@@ -3,8 +3,6 @@ title: Troubleshooting
 description: Diagnose startup, provider, widget, and ingestion problems
 ---
 
-# Troubleshooting
-
 Start with **Instance → Diagnostics** in the admin, or `GET /api/health/diagnostics` as an
 instance admin. Each check has a status, a detail, and a fix hint.
 

@@ -3,8 +3,6 @@ title: Connect Pipedrive
 description: Set up and verify a Pipedrive contact integration with AiLoom
 ---
 
-# Connect Pipedrive
-
 AiLoom sends identified contacts to Pipedrive as people. It does not create deals, organizations,
 activities, support tickets, or conversation transcripts. Use a sandbox or test account if
 available, and use a synthetic contact that is safe to remove.

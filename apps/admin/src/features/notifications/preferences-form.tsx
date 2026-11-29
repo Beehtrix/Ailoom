@@ -73,10 +73,10 @@ function PreferencesEditor({
         {strings.notifications.preferencesDescription}
       </p>
       <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full min-w-[28rem] text-left text-sm">
+        <table className="w-full table-fixed text-left text-sm">
           <thead className="bg-muted/50">
             <tr>
-              <th className="px-4 py-3 font-medium" scope="col">
+              <th className="w-3/5 px-4 py-3 font-medium" scope="col">
                 Notification
               </th>
               <th className="px-4 py-3 text-center font-medium" scope="col">
@@ -94,7 +94,7 @@ function PreferencesEditor({
                   {strings.notifications.types[type]}
                 </th>
                 {(['email', 'inApp'] as const).map((channel) => (
-                  <td key={channel} className="px-4 py-3 text-center">
+                  <td key={channel} className="px-2 py-3 text-center">
                     <input
                       type="checkbox"
                       className="size-4 rounded border-input accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"

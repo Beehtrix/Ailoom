@@ -3,8 +3,6 @@ title: Ollama
 description: Use self-hosted models through the OpenAI-compatible API
 ---
 
-# Ollama
-
 See [Ollama and local models](/self-hosting/ollama/) for starting the compose profile and
 pulling a model.
 

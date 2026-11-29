@@ -84,7 +84,7 @@ export function ConversationDetail({
             {strings.conversations.detail.back}
           </Link>
 
-          <div className="ledger-panel">
+          <div className="conversation-header ledger-panel">
             <header className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
               <div className="min-w-0 space-y-2">
                 <h1 className="ledger-heading max-w-none text-2xl [overflow-wrap:anywhere]">
@@ -180,7 +180,7 @@ export function ConversationDetail({
           ) : null}
 
           {conversation.data.handoffSummaryEnabled || conversation.data.handoffSummary !== null ? (
-            <section className="space-y-3 border-y border-border py-4">
+            <section className="handoff-summary space-y-3 border-l-2 border-primary py-2 pl-5">
               <h2 className="ledger-heading">Handoff summary</h2>
               {conversation.data.handoffSummary?.state === 'ready' &&
               conversation.data.handoffSummary.content !== null ? (

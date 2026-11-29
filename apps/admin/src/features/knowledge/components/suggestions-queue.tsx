@@ -261,12 +261,14 @@ export function SuggestionsQueue({ workspaceId }: { workspaceId: string }) {
       {suggestions.isError ? <FormAlert message={errorMessage(suggestions.error)} /> : null}
       {suggestions.isPending ? <Skeleton className="h-32 w-full" /> : null}
       {suggestions.isSuccess && suggestions.data.data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{strings.knowledge.suggestionEmpty}</p>
+        <p className="empty-state text-sm text-muted-foreground">
+          {strings.knowledge.suggestionEmpty}
+        </p>
       ) : null}
       {suggestions.isSuccess ? (
         <ul className="space-y-3">
           {suggestions.data.data.map((item) => (
-            <li key={item.id} className="ledger-panel space-y-3 p-4">
+            <li key={item.id} className="ledger-panel min-w-0 space-y-5 p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-sm font-medium">
                   {item.botName} · {strings.knowledge.suggestionStatus[item.status]}
@@ -277,11 +279,15 @@ export function SuggestionsQueue({ workspaceId }: { workspaceId: string }) {
               </div>
               <div>
                 <h3 className="text-sm font-semibold">{strings.knowledge.question}</h3>
-                <p className="whitespace-pre-wrap text-sm">{item.question}</p>
+                <p className="max-w-3xl break-words whitespace-pre-wrap text-sm leading-7">
+                  {item.question}
+                </p>
               </div>
               <div>
                 <h3 className="text-sm font-semibold">{strings.knowledge.answer}</h3>
-                <p className="whitespace-pre-wrap text-sm">{item.answer}</p>
+                <p className="max-w-3xl break-words whitespace-pre-wrap text-sm leading-7">
+                  {item.answer}
+                </p>
               </div>
               {item.rejectReason ? (
                 <p className="text-sm text-muted-foreground">

@@ -32,7 +32,7 @@ export function SourceDetail({
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <h1 className="break-words text-xl font-semibold">{detail.title}</h1>
+        <h1 className="page-heading break-words">{detail.title}</h1>
         <SourceStatus
           status={detail.status}
           pagesDone={detail.pagesDone}
@@ -40,7 +40,7 @@ export function SourceDetail({
         />
         {detail.sourceUrl === null ? null : (
           <a
-            className="break-all text-sm text-primary underline"
+            className="break-all text-sm text-highlight underline"
             href={detail.sourceUrl}
             rel="noreferrer"
           >
@@ -77,13 +77,15 @@ export function SourceDetail({
       <section className="space-y-3">
         <h2 className="font-semibold">{strings.knowledge.documents}</h2>
         {detail.documents.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{strings.knowledge.noDocuments}</p>
+          <p className="empty-state text-sm text-muted-foreground">
+            {strings.knowledge.noDocuments}
+          </p>
         ) : (
-          <ul className="divide-y rounded-md border">
+          <ul className="divide-y rounded-lg border bg-card">
             {detail.documents.map((document) => (
               <li
                 key={document.id}
-                className="flex min-w-0 flex-wrap items-center justify-between gap-2 p-3"
+                className="flex min-w-0 flex-wrap items-center justify-between gap-4 px-5 py-4"
               >
                 <Link
                   to="/w/$workspaceId/bots/$botId/knowledge/documents/$documentId"

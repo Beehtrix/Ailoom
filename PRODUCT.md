@@ -47,11 +47,10 @@ per-bot widget colors remain configurable and are preserved.
 
 ## Evidence on Hand
 
-Product evidence includes the README demo at `docs/assets/demo.gif` and admin screenshots at
-`docs/assets/screenshot-inbox.png`,
-`docs/assets/screenshot-knowledge.png`, `docs/assets/screenshot-replay.png`, and
-`docs/assets/screenshot-usage.png`. No approved customer quotes, independent testimonials, or
-production usage metrics were found. Demo content must remain clearly illustrative.
+Product evidence includes the current tour at `videos/ailoom-tour/renders/ailoom-product-tour.mp4`
+and current labeled screens under `docs/assets/screenshot-showcase-*.png`. No approved customer
+quotes, independent testimonials, or production usage metrics were found. Demo content must remain
+clearly illustrative.
 
 ## Product Principles
 

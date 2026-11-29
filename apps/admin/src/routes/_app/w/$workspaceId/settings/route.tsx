@@ -25,7 +25,7 @@ function SettingsLayout() {
 
   return (
     <div className="space-y-6">
-      <h1 className="ledger-heading text-3xl">{strings.nav.settings}</h1>
+      <h1 className="page-heading">{strings.nav.settings}</h1>
       <div className="admin-split">
         <nav aria-label={strings.nav.settings} className="admin-section-nav">
           {tabs
@@ -42,7 +42,7 @@ function SettingsLayout() {
               </Link>
             ))}
         </nav>
-        <div className="admin-section-main">
+        <div className="admin-section-main settings-content">
           <Outlet />
         </div>
       </div>

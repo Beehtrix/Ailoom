@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { zodResolver } from '@hookform/resolvers/zod';
+import { LoaderCircle } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 
 import { FormAlert } from '@/components/form-alert';
@@ -35,7 +36,7 @@ export function ForgotPasswordForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={(event) => void submit(event)} className="space-y-4" noValidate>
+      <form onSubmit={(event) => void submit(event)} className="space-y-5" noValidate>
         <FormAlert message={errorMessage(forgot.error)} />
         <FormField
           control={form.control}
@@ -50,7 +51,18 @@ export function ForgotPasswordForm() {
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full" disabled={forgot.isPending}>
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={forgot.isPending}
+          aria-busy={forgot.isPending}
+        >
+          {forgot.isPending ? (
+            <LoaderCircle
+              aria-hidden="true"
+              className="size-4 animate-spin motion-reduce:animate-none"
+            />
+          ) : null}
           {strings.auth.forgotSubmit}
         </Button>
       </form>

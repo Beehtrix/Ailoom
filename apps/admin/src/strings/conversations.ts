@@ -119,6 +119,7 @@ export const conversations = {
   },
   trace: {
     title: 'Answer details',
+    close: 'Close details',
     decision: 'Decision',
     reason: 'Reason',
     answeredByFallback: (model: string, errorCode: string) =>

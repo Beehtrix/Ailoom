@@ -48,7 +48,7 @@ export function SavedRepliesPanel({ workspaceId }: { workspaceId: string }) {
         <p className="text-sm text-muted-foreground">{strings.savedReplies.intro}</p>
       </div>
       <form
-        className="space-y-3 rounded-lg border p-4"
+        className="form-section space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (title.trim() === '' || body.trim() === '') return;
@@ -79,7 +79,7 @@ export function SavedRepliesPanel({ workspaceId }: { workspaceId: string }) {
           }}
           className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
         />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             disabled={
               create.isPending || update.isPending || title.trim() === '' || body.trim() === ''

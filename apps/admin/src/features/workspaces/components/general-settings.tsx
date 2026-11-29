@@ -36,8 +36,9 @@ export function GeneralSettings({
 
   return (
     <div className="space-y-8">
+      <h2 className="text-xl font-semibold">{strings.nav.general}</h2>
       <form
-        className="max-w-md space-y-4"
+        className="form-section max-w-2xl space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
           if (invalidEmail !== undefined || name.trim() === '') return;
@@ -94,7 +95,7 @@ export function GeneralSettings({
         </RoleGate>
       </form>
       <RoleGate min="owner">
-        <section className="max-w-md space-y-2">
+        <section className="danger-section max-w-2xl space-y-4">
           <h2 className="text-lg font-semibold">{strings.workspaces.deleteTitle}</h2>
           <p className="text-sm text-muted-foreground">{strings.workspaces.deleteIntro}</p>
           <ConfirmDialog

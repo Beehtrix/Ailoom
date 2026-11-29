@@ -27,11 +27,11 @@ export function FreshnessReport({
   const items = report.data.pages.flatMap((page) => page.data);
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap gap-3">
-        <label className="text-sm">
+      <div className="grid gap-4 border-b pb-5 sm:grid-cols-2 lg:max-w-2xl">
+        <label className="grid gap-2 text-sm font-medium">
           {strings.knowledge.freshness.days}
           <NativeSelect
-            className="ml-2"
+            className="w-full"
             value={filters.days}
             onChange={(event) => {
               onChange({ ...filters, days: Number(event.currentTarget.value) });
@@ -44,10 +44,10 @@ export function FreshnessReport({
             ))}
           </NativeSelect>
         </label>
-        <label className="text-sm">
+        <label className="grid gap-2 text-sm font-medium">
           {strings.knowledge.freshness.bot}
           <NativeSelect
-            className="ml-2"
+            className="w-full"
             value={filters.botId ?? ''}
             onChange={(event) => {
               const botId = event.currentTarget.value;
@@ -65,13 +65,15 @@ export function FreshnessReport({
       </div>
       {bots.isError ? <FormAlert message={errorMessage(bots.error)} /> : null}
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{strings.knowledge.freshness.empty}</p>
+        <p className="empty-state text-sm text-muted-foreground">
+          {strings.knowledge.freshness.empty}
+        </p>
       ) : (
-        <ul className="divide-y rounded-md border">
+        <ul className="divide-y rounded-lg border bg-card">
           {items.map((item) => (
             <li
               key={item.documentId}
-              className="flex flex-wrap items-center justify-between gap-3 p-3"
+              className="grid min-w-0 gap-4 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto]"
             >
               <div className="min-w-0">
                 <Link
@@ -85,7 +87,7 @@ export function FreshnessReport({
                   {item.url ?? strings.knowledge.types.text}
                 </p>
               </div>
-              <div className="text-right text-xs text-muted-foreground">
+              <div className="space-y-1 text-sm text-muted-foreground sm:text-right">
                 <p>
                   {item.status === 'unreachable'
                     ? strings.knowledge.unreachable

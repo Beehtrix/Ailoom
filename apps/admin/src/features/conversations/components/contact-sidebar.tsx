@@ -23,14 +23,14 @@ export function ContactSidebar({
 
   return (
     <aside
-      className="ledger-panel space-y-5 p-4 lg:sticky lg:top-32"
+      className="contact-context ledger-panel space-y-5 p-5 lg:sticky lg:top-32"
       aria-label={strings.conversations.contactContext}
     >
       <h2 className="ledger-heading">{strings.conversations.contactContext}</h2>
       <dl className="space-y-2 text-sm">
         <div>
           <dt className="text-muted-foreground">{strings.conversations.email}</dt>
-          <dd className="flex items-center gap-2 break-all">
+          <dd className="flex flex-wrap items-center gap-2 break-all">
             {contact.email ?? strings.conversations.unknown}
             {contact.email === null ? null : (
               <Button
@@ -45,7 +45,7 @@ export function ContactSidebar({
         </div>
         <div>
           <dt className="text-muted-foreground">{strings.conversations.externalId}</dt>
-          <dd className="flex items-center gap-2 break-all">
+          <dd className="flex flex-wrap items-center gap-2 break-all">
             {contact.externalId ?? strings.conversations.unknown}
             {contact.externalId === null ? null : (
               <Button

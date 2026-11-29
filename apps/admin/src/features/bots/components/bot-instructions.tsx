@@ -52,7 +52,7 @@ export function BotInstructions({
   return (
     <div className="max-w-5xl space-y-6">
       <form
-        className="max-w-2xl space-y-3"
+        className="space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
           create.mutate(
@@ -73,7 +73,14 @@ export function BotInstructions({
           );
         }}
       >
+        <header className="space-y-2">
+          <h2 className="page-heading">Instructions and releases</h2>
+          <p className="page-description">
+            Write, compare, and publish the instructions your bot follows.
+          </p>
+        </header>
         <p className="text-sm text-muted-foreground">{strings.bots.instructionsIntro}</p>
+
         <div className="space-y-2">
           <Label htmlFor="bot-instructions">{strings.bots.instructions}</Label>
           <textarea
@@ -147,7 +154,7 @@ export function BotInstructions({
               ))}
             </ol>
 
-            <div className="min-w-0 space-y-4 rounded-md border p-4">
+            <div className="min-w-0 space-y-5 border-t pt-5 md:border-l md:border-t-0 md:pl-6 md:pt-0">
               <header className="flex flex-wrap items-end justify-between gap-3">
                 <h4 className="font-medium">{strings.bots.version(selected.version)} changes</h4>
                 <div className="space-y-1">

@@ -6,7 +6,7 @@ import { escalationRate, positiveRate } from '../api';
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="min-w-0 border-t border-border py-3">
+    <div className="usage-metric min-w-0 border-b border-border px-5 py-5">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 truncate text-2xl font-semibold tabular-nums tracking-tight">{value}</p>
       {hint === undefined ? null : <p className="text-xs text-muted-foreground">{hint}</p>}
@@ -23,7 +23,7 @@ export function UsageTotals({ report }: { report: UsageReport }) {
 
   return (
     <div className="space-y-4">
-      <section className="grid grid-cols-2 gap-x-6 md:grid-cols-4">
+      <section className="ledger-panel grid grid-cols-2 overflow-hidden md:grid-cols-4">
         <Tile label={strings.usage.conversations} value={String(report.totals.conversations)} />
         <Tile label={strings.usage.visitorMessages} value={String(report.totals.visitorMessages)} />
         <Tile label={strings.usage.aiMessages} value={String(report.totals.aiMessages)} />

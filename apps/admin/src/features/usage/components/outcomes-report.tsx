@@ -165,7 +165,7 @@ export function OutcomesReport({
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="ledger-heading text-3xl">{strings.usage.outcomes}</h1>
+        <h1 className="page-heading">{strings.usage.outcomes}</h1>
         <p className="text-sm text-muted-foreground">{strings.usage.outcomesIntro}</p>
       </header>
 

@@ -17,7 +17,7 @@ export function ProfileForm({ me }: { me: MeResponse }) {
 
   return (
     <form
-      className="max-w-md space-y-3"
+      className="form-section max-w-2xl space-y-5"
       onSubmit={(event) => {
         event.preventDefault();
         if (name.trim() !== '') update.mutate({ name: name.trim() });

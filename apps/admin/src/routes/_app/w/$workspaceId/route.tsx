@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, notFound, Outlet } from '@tanstack/react-router';
-import { Activity, BookOpen, Bot, MessagesSquare, Settings2 } from 'lucide-react';
+import { Activity, BookOpen, Bot, LayoutDashboard, MessagesSquare, Settings2 } from 'lucide-react';
 import { useEffect } from 'react';
 
 import { WorkspaceRoleProvider } from '@/components/role-gate';
@@ -26,6 +26,7 @@ export const Route = createFileRoute('/_app/w/$workspaceId')({
 });
 
 const NAV = [
+  ['/w/$workspaceId', strings.workspaces.overview, LayoutDashboard],
   ['/w/$workspaceId/bots', strings.nav.bots, Bot],
   ['/w/$workspaceId/knowledge', strings.nav.knowledge, BookOpen],
   ['/w/$workspaceId/conversations', strings.nav.conversations, MessagesSquare],
@@ -68,7 +69,7 @@ function WorkspaceLayout() {
       <div className="min-w-0">
         <nav aria-label={strings.nav.mainNav} className="workspace-nav border-b bg-card">
           <div className="admin-page admin-gutters">
-            <ul className="flex flex-wrap gap-x-2 gap-y-1 py-1">
+            <ul className="flex gap-x-2 gap-y-1 overflow-x-auto py-2">
               {NAV.map(([to, label, Icon]) => (
                 <li key={to} className="shrink-0">
                   <Link
@@ -76,6 +77,7 @@ function WorkspaceLayout() {
                     params={{ workspaceId }}
                     className="workspace-nav-link"
                     activeProps={{ 'aria-current': 'page' }}
+                    activeOptions={{ exact: to === '/w/$workspaceId' }}
                   >
                     <Icon aria-hidden="true" className="size-4" />
                     {label}

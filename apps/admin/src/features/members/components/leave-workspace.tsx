@@ -22,7 +22,7 @@ export function LeaveWorkspace({
   if (role === null || role === 'owner') return null;
 
   return (
-    <section className="max-w-md space-y-2">
+    <section className="danger-section max-w-2xl space-y-4">
       <h2 className="text-lg font-semibold">{strings.members.leave}</h2>
       <p className="text-sm text-muted-foreground">{strings.members.leaveIntro}</p>
       <ConfirmDialog

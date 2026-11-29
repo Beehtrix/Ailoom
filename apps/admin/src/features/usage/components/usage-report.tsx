@@ -26,8 +26,8 @@ export function UsageReport({ workspaceId }: { workspaceId: string }) {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="ledger-heading text-3xl">{strings.usage.title}</h1>
-        <p className="text-sm text-muted-foreground">{strings.usage.intro}</p>
+        <h1 className="page-heading">{strings.usage.title}</h1>
+        <p className="page-description">{strings.usage.intro}</p>
       </header>
 
       <form

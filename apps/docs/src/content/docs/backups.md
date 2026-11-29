@@ -3,8 +3,6 @@ title: Backups and restore
 description: Back up PostgreSQL and uploaded files, then verify a restore
 ---
 
-# Backups and restore
-
 A backup contains two things: a PostgreSQL custom-format dump and a tarball of uploaded
 files. The database dump is taken **after** the files tarball, so a crash mid-backup can
 leave an orphan file but never a row pointing at a missing file.

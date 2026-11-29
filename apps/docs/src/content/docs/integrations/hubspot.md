@@ -3,8 +3,6 @@ title: Connect HubSpot
 description: Set up and verify a HubSpot contact integration with AiLoom
 ---
 
-# Connect HubSpot
-
 AiLoom sends identified contact updates to HubSpot. The connector does not import contacts or
 create deals, tickets, conversation activities, or transcript records. Use a HubSpot developer
 account or a portal where you can safely create and remove a synthetic contact.

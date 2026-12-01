@@ -12,29 +12,29 @@
 
 ## Watch the complete product demo
 
-[![AiLoom product demo: hosting, bring your own model key, knowledge, widget, human handoff, tools, CRM, and operating limits](docs/assets/full-product-demo-poster.jpg)](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4)
+[![AiLoom product demo: hosting, bring your own model key, knowledge, widget, human handoff, tools, CRM, and operating limits](docs/assets/full-product-demo-poster.jpg)](https://youtu.be/rStF1bNelOM)
 
-[Play the 8–9 minute narrated demo](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4) · [English captions](videos/ailoom-tour/full-demo/full-product-demo.en.vtt) · [Watch the 80-second overview](videos/ailoom-tour/renders/ailoom-product-tour.mp4) · [Browse each workflow](https://li4nee.github.io/Ailoom/#explore-the-product)
+[Watch the 8–9 minute narrated demo on YouTube](https://youtu.be/rStF1bNelOM) · [Download MP4](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4) · [English captions](videos/ailoom-tour/full-demo/full-product-demo.en.vtt) · [Watch the 80-second overview](videos/ailoom-tour/renders/ailoom-product-tour.mp4) · [Browse each workflow](https://li4nee.github.io/Ailoom/#explore-the-product)
 
 <details>
 <summary>Browse all 16 chapters</summary>
 
-- [00:00 — Keep the whole conversation](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4#t=0)
-- [00:20 — One support workflow](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4#t=20.945)
-- [00:47 — Host it on one machine](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4#t=47.629)
-- [01:15 — From source to first chat](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4#t=75.23)
-- [01:41 — Bring your own model key](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4#t=101.658)
-- [02:17 — Prepare knowledge and test evidence](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4#t=137.189)
-- [02:53 — Shape the visitor experience](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4#t=173.872)
-- [03:20 — Hand off without a reset](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4#t=200.023)
-- [03:43 — Route work to available agents](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4#t=223.294)
-- [04:07 — Keep tools inside admin limits](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4#t=247.525)
-- [04:45 — Connect CRM contacts deliberately](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4#t=285.574)
-- [05:39 — Choose exactly what CRM receives](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4#t=339.281)
-- [06:18 — Learn from every support outcome](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4#t=378.119)
-- [06:51 — Know what data moves](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4#t=411.432)
-- [07:31 — A capable public beta](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4#t=451.571)
-- [08:16 — Grounded answers. Human support. Your control.](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4#t=496.19)
+- [00:00 — Keep the whole conversation](https://youtu.be/rStF1bNelOM?t=0)
+- [00:20 — One support workflow](https://youtu.be/rStF1bNelOM?t=20)
+- [00:47 — Host it on one machine](https://youtu.be/rStF1bNelOM?t=47)
+- [01:15 — From source to first chat](https://youtu.be/rStF1bNelOM?t=75)
+- [01:41 — Bring your own model key](https://youtu.be/rStF1bNelOM?t=101)
+- [02:17 — Prepare knowledge and test evidence](https://youtu.be/rStF1bNelOM?t=137)
+- [02:53 — Shape the visitor experience](https://youtu.be/rStF1bNelOM?t=173)
+- [03:20 — Hand off without a reset](https://youtu.be/rStF1bNelOM?t=200)
+- [03:43 — Route work to available agents](https://youtu.be/rStF1bNelOM?t=223)
+- [04:07 — Keep tools inside admin limits](https://youtu.be/rStF1bNelOM?t=247)
+- [04:45 — Connect CRM contacts deliberately](https://youtu.be/rStF1bNelOM?t=285)
+- [05:39 — Choose exactly what CRM receives](https://youtu.be/rStF1bNelOM?t=339)
+- [06:18 — Learn from every support outcome](https://youtu.be/rStF1bNelOM?t=378)
+- [06:51 — Know what data moves](https://youtu.be/rStF1bNelOM?t=411)
+- [07:31 — A capable public beta](https://youtu.be/rStF1bNelOM?t=451)
+- [08:16 — Grounded answers. Human support. Your control.](https://youtu.be/rStF1bNelOM?t=496)
 
 </details>
 

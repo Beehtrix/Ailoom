@@ -1,5 +1,7 @@
 ---
 const assetBase = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/assets/`;
+const youtubeUrl = 'https://youtu.be/rStF1bNelOM';
+const youtubeEmbedUrl = 'https://www.youtube-nocookie.com/embed/rStF1bNelOM?rel=0';
 const chapters = [
   { time: '00:00', seconds: 0, title: 'The customer support journey' },
   { time: '00:20', seconds: 20.945, title: 'One support workflow' },
@@ -27,27 +29,30 @@ const chapters = [
     <p>
       Follow setup, bring-your-own-key model configuration, grounded answers, the human inbox,
       read-only MCP tools, CRM sync, and the limits to plan around. The walkthrough uses synthetic
-      Northwind Outfitters data and includes English captions.
+      Northwind Outfitters data; English captions are available to download.
     </p>
   </div>
-  <video
-    id="complete-product-demo"
-    controls
-    playsinline
-    preload="metadata"
-    poster={`${assetBase}full-product-demo-poster.jpg`}
-    aria-label="Complete AiLoom product demo covering hosting, provider keys, knowledge, widget, human handoff, tools, CRM integrations, analytics, privacy, and current limitations"
-  >
-    <source src={`${assetBase}full-product-demo.mp4`} type="video/mp4" />
-    <track kind="captions" src={`${assetBase}full-product-demo.en.vtt`} srclang="en" label="English" default />
-    <a href={`${assetBase}full-product-demo.mp4`}>Watch the complete AiLoom product demo</a>
-  </video>
+  <div class="product-tour-player">
+    <iframe
+      src={youtubeEmbedUrl}
+      title="Complete AiLoom product demo: hosting, BYOK, knowledge, widget, handoff, tools, CRM, analytics, and privacy"
+      loading="lazy"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      allowfullscreen
+    ></iframe>
+  </div>
+  <p class="product-tour-links">
+    <a href={youtubeUrl} target="_blank" rel="noreferrer">Open on YouTube</a>
+    <a href={`${assetBase}full-product-demo.mp4`} download>Download MP4</a>
+    <a href={`${assetBase}full-product-demo.en.vtt`} download>Download English captions</a>
+  </p>
   <details class="product-tour-chapters">
     <summary>Explore the chapters</summary>
     <ol>
       {chapters.map((chapter) => (
         <li>
-          <a href={`${assetBase}full-product-demo.mp4#t=${chapter.seconds}`} data-demo-seek={chapter.seconds}>
+          <a href={`${youtubeUrl}?t=${Math.floor(chapter.seconds)}`} target="_blank" rel="noreferrer">
             <time>{chapter.time}</time>{chapter.title}
           </a>
         </li>
@@ -55,19 +60,6 @@ const chapters = [
     </ol>
   </details>
 </section>
-
-<script>
-  const player = document.querySelector<HTMLVideoElement>('#complete-product-demo');
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-demo-seek]')) {
-    link.addEventListener('click', (event) => {
-      if (!player) return;
-      event.preventDefault();
-      player.currentTime = Number(link.dataset.demoSeek);
-      player.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      void player.play().catch(() => {});
-    });
-  }
-</script>
 
 <style>
   .product-tour {
@@ -108,14 +100,34 @@ const chapters = [
     line-height: 1.65;
   }
 
-  .product-tour video {
+  .product-tour-player {
     display: block;
     width: 100%;
     aspect-ratio: 16 / 9;
     border: 1px solid var(--sl-color-gray-5);
     border-radius: 0.75rem;
     background: var(--sl-color-black);
-    object-fit: contain;
+    overflow: hidden;
+  }
+
+  .product-tour-player iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .product-tour-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    margin: -0.75rem 0 0;
+  }
+
+  .product-tour-links a {
+    color: var(--sl-color-text-accent);
+    font-weight: 600;
+    text-underline-offset: 0.18em;
   }
 
   .product-tour-chapters {

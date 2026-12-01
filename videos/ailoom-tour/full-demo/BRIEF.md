@@ -2,7 +2,7 @@
 workflow: general-video
 flow: automation
 storyboard: yes
-message: "AiLoom keeps grounded AI answers, human support, and operator control in one self-hosted support workflow."
+message: 'AiLoom keeps grounded AI answers, human support, and operator control in one self-hosted support workflow.'
 destination: README and public documentation
 aspect: 1920x1080
 language: en

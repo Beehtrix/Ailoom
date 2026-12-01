@@ -8,6 +8,15 @@ This review records only checks that were actually executed locally. GitHub-side
 configuration (private vulnerability reporting, CodeQL result triage, OpenSSF
 Scorecard runs) is listed as not verified here rather than assumed to pass.
 
+## Follow-up — 2026-12-01
+
+The dependency audit surfaced the newly published
+[GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), a
+Windows batch-file command-injection issue in `cross-spawn` versions 7.0.0
+through 7.0.6. The workspace now overrides that vulnerable range to `^7.1.0`;
+the lockfile resolves `cross-spawn` to 7.1.2, and
+`pnpm audit --prod --audit-level critical` reports no known vulnerabilities.
+
 ## 1. Scope
 
 - API (`apps/api`), admin (`apps/web`), widget (`packages/widget`), shared

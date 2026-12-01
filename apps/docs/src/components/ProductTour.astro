@@ -1,26 +1,64 @@
 ---
 const assetBase = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/assets/`;
+const youtubeUrl = 'https://youtu.be/rStF1bNelOM';
+const youtubeEmbedUrl = 'https://www.youtube-nocookie.com/embed/rStF1bNelOM?rel=0';
+const chapters = [
+  { time: '00:00', seconds: 0, title: 'The customer support journey' },
+  { time: '00:20', seconds: 20.945, title: 'One support workflow' },
+  { time: '00:47', seconds: 47.629, title: 'Self-hosting and architecture' },
+  { time: '01:15', seconds: 75.23, title: 'Setup and first chat' },
+  { time: '01:41', seconds: 101.658, title: 'Bring your own model key' },
+  { time: '02:17', seconds: 137.189, title: 'Knowledge and answer evidence' },
+  { time: '02:53', seconds: 173.872, title: 'The visitor experience' },
+  { time: '03:20', seconds: 200.023, title: 'Human handoff' },
+  { time: '03:43', seconds: 223.294, title: 'Agent routing and service targets' },
+  { time: '04:07', seconds: 247.525, title: 'Read-only tools and MCP' },
+  { time: '04:45', seconds: 285.574, title: 'CRM setup and contact sync' },
+  { time: '05:39', seconds: 339.281, title: 'CRM field and data boundaries' },
+  { time: '06:18', seconds: 378.119, title: 'Analytics and quality evaluations' },
+  { time: '06:51', seconds: 411.432, title: 'Privacy and data flow' },
+  { time: '07:31', seconds: 451.571, title: 'Current maturity and roadmap' },
+  { time: '08:16', seconds: 496.19, title: 'What AiLoom is for' },
+];
 ---
 
 <section class="product-tour" aria-labelledby="product-tour-title">
   <div class="product-tour-copy">
-    <p class="product-tour-kicker">AiLoom in 80 seconds</p>
-    <h2 id="product-tour-title">From a customer question to a team reply.</h2>
+    <p class="product-tour-kicker">The complete product demo · 8–9 minutes</p>
+    <h2 id="product-tour-title">See the entire support journey.</h2>
     <p>
-      See how knowledge-backed answers, a shared human inbox, and admin controls work together.
-      This tour uses a synthetic Northwind Outfitters workspace.
+      Follow setup, bring-your-own-key model configuration, grounded answers, the human inbox,
+      read-only MCP tools, CRM sync, and the limits to plan around. The walkthrough uses synthetic
+      Northwind Outfitters data; English captions are available to download.
     </p>
   </div>
-  <video
-    controls
-    playsinline
-    preload="metadata"
-    poster={`${assetBase}ailoom-tour-poster.png`}
-    aria-label="AiLoom product tour: a customer question moves from the chat widget to a grounded answer and human support"
-  >
-    <source src={`${assetBase}ailoom-product-tour.mp4`} type="video/mp4" />
-    <a href={`${assetBase}ailoom-product-tour.mp4`}>Watch the AiLoom product tour</a>
-  </video>
+  <div class="product-tour-player">
+    <iframe
+      src={youtubeEmbedUrl}
+      title="Complete AiLoom product demo: hosting, BYOK, knowledge, widget, handoff, tools, CRM, analytics, and privacy"
+      loading="lazy"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      allowfullscreen
+    ></iframe>
+  </div>
+  <p class="product-tour-links">
+    <a href={youtubeUrl} target="_blank" rel="noreferrer">Open on YouTube</a>
+    <a href={`${assetBase}full-product-demo.mp4`} download>Download MP4</a>
+    <a href={`${assetBase}full-product-demo.en.vtt`} download>Download English captions</a>
+  </p>
+  <details class="product-tour-chapters">
+    <summary>Explore the chapters</summary>
+    <ol>
+      {chapters.map((chapter) => (
+        <li>
+          <a href={`${youtubeUrl}?t=${Math.floor(chapter.seconds)}`} target="_blank" rel="noreferrer">
+            <time>{chapter.time}</time>{chapter.title}
+          </a>
+        </li>
+      ))}
+    </ol>
+  </details>
 </section>
 
 <style>
@@ -62,13 +100,80 @@ const assetBase = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/assets/`;
     line-height: 1.65;
   }
 
-  .product-tour video {
+  .product-tour-player {
     display: block;
     width: 100%;
     aspect-ratio: 16 / 9;
     border: 1px solid var(--sl-color-gray-5);
     border-radius: 0.75rem;
     background: var(--sl-color-black);
-    object-fit: contain;
+    overflow: hidden;
+  }
+
+  .product-tour-player iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .product-tour-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    margin: -0.75rem 0 0;
+  }
+
+  .product-tour-links a {
+    color: var(--sl-color-text-accent);
+    font-weight: 600;
+    text-underline-offset: 0.18em;
+  }
+
+  .product-tour-chapters {
+    border-top: 1px solid var(--sl-color-gray-5);
+    padding-top: 1rem;
+  }
+
+  .product-tour-chapters summary {
+    width: fit-content;
+    color: var(--sl-color-text-accent);
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  .product-tour-chapters ol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem 1.5rem;
+    margin: 1rem 0 0;
+    padding-left: 1.4rem;
+  }
+
+  .product-tour-chapters a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.65rem;
+    color: var(--sl-color-text);
+    line-height: 1.5;
+    text-decoration-color: var(--sl-color-gray-4);
+    text-underline-offset: 0.18em;
+  }
+
+  .product-tour-chapters a:hover {
+    color: var(--sl-color-text-accent);
+  }
+
+  .product-tour-chapters time {
+    color: var(--sl-color-gray-2);
+    font-family: var(--sl-font-mono);
+    font-size: 0.84em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 40rem) {
+    .product-tour-chapters ol {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

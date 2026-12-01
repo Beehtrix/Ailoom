@@ -9,6 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const from = join(here, '../../../docs/assets');
 const to = join(here, '../public/assets');
 const tour = join(here, '../../../videos/ailoom-tour');
+const fullDemo = join(tour, 'full-demo');
 const workflowVideos = join(tour, 'renders/workflows');
 const workflowSources = join(tour, 'workflows');
 const workflowManifest = JSON.parse(readFileSync(join(workflowSources, 'manifest.json'), 'utf8'));
@@ -21,6 +22,9 @@ const showcaseFiles = readdirSync(from).filter((f) => /^screenshot-showcase-.*\.
 for (const f of showcaseFiles) cpSync(join(from, f), join(to, f));
 copyFileSync(join(tour, 'renders', 'ailoom-product-tour.mp4'), join(to, 'ailoom-product-tour.mp4'));
 copyFileSync(join(from, 'ailoom-tour-poster.png'), join(to, 'ailoom-tour-poster.png'));
+copyFileSync(join(fullDemo, 'renders', 'full-product-demo.mp4'), join(to, 'full-product-demo.mp4'));
+copyFileSync(join(fullDemo, 'full-product-demo.en.vtt'), join(to, 'full-product-demo.en.vtt'));
+copyFileSync(join(from, 'full-product-demo-poster.jpg'), join(to, 'full-product-demo-poster.jpg'));
 for (const { slug } of workflowManifest.videos) {
   copyFileSync(join(workflowVideos, `${slug}.mp4`), join(to, `workflow-${slug}.mp4`));
   copyFileSync(join(workflowSources, `${slug}.en.vtt`), join(to, `workflow-${slug}.en.vtt`));
@@ -28,5 +32,5 @@ for (const { slug } of workflowManifest.videos) {
 }
 // eslint-disable-next-line no-console
 console.log(
-  `copy-assets: ${svgs.length} diagrams, ${showcaseFiles.length} screenshots, and ${workflowManifest.videos.length + 1} narrated videos copied`,
+  `copy-assets: ${svgs.length} diagrams, ${showcaseFiles.length} screenshots, and ${workflowManifest.videos.length + 2} narrated videos copied`,
 );

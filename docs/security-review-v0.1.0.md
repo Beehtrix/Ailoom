@@ -17,6 +17,19 @@ through 7.0.6. The workspace now overrides that vulnerable range to `^7.1.0`;
 the lockfile resolves `cross-spawn` to 7.1.2, and
 `pnpm audit --prod --audit-level critical` reports no known vulnerabilities.
 
+## Follow-up — 2026-12-02
+
+GitHub code scanning flagged four dependency advisories: three in `minimatch`
+([GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4),
+[GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw),
+[GHSA-hqmv-qgp3-jx75](https://github.com/advisories/GHSA-hqmv-qgp3-jx75)) and one in
+`fast-xml-parser`
+([GHSA-7cfw-w2rf-f3jc](https://github.com/advisories/GHSA-7cfw-w2rf-f3jc)). The
+workspace override now covers vulnerable `minimatch` versions through 11.0.7,
+and the API pins `fast-xml-parser` to the patched 5.12.1 release. Lockfile and
+lockfile now resolves to `minimatch` 11.0.8 and `fast-xml-parser` 5.12.1.
+`pnpm audit --json` reports zero advisories across 1,452 dependencies.
+
 ## 1. Scope
 
 - API (`apps/api`), admin (`apps/web`), widget (`packages/widget`), shared

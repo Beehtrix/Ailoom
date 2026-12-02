@@ -17,6 +17,9 @@ test-results
 # Keep only rendered product videos and their published captions. The HyperFrames
 # projects, source assets, scripts, and intermediate renders stay local.
 videos/ailoom-tour/**
+!videos/ailoom-tour/workflows/
+!videos/ailoom-tour/workflows/manifest.json
+!videos/ailoom-tour/workflows/*.en.vtt
 !videos/ailoom-tour/renders/
 !videos/ailoom-tour/renders/**/
 !videos/ailoom-tour/renders/**/*.mp4

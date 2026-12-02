@@ -1,0 +1,88 @@
+WEBVTT
+
+00:00:00.060 --> 00:00:02.030
+Start by deploying AiLoom on
+
+00:00:02.030 --> 00:00:04.060
+infrastructure you control.
+
+00:00:04.120 --> 00:00:06.590
+Docker Compose brings up the admin app,
+
+00:00:06.660 --> 00:00:10.470
+API, background worker, and PostgreSQL as
+
+00:00:10.650 --> 00:00:11.570
+one stack.
+
+00:00:11.720 --> 00:00:14.540
+Add generated secrets and the public URL,
+
+00:00:14.600 --> 00:00:17.300
+start the services, then create the first
+
+00:00:17.300 --> 00:00:18.820
+admin and workspace.
+
+00:00:18.880 --> 00:00:21.380
+In the workspace, create a bot, connect a
+
+00:00:21.380 --> 00:00:23.770
+supported chat provider, and add the help
+
+00:00:23.770 --> 00:00:25.620
+content you want it to use.
+
+00:00:25.680 --> 00:00:27.880
+When the source is ready, test a customer
+
+00:00:27.880 --> 00:00:30.420
+question in the playground and inspect the
+
+00:00:30.420 --> 00:00:32.380
+answer before going live.
+
+00:00:32.440 --> 00:00:35.010
+The bot's Install tab gives you the widget
+
+00:00:35.010 --> 00:00:35.740
+script.
+
+00:00:35.820 --> 00:00:37.980
+Add the snippet to your site, then allow
+
+00:00:38.130 --> 00:00:39.870
+that site's exact origin.
+
+00:00:39.960 --> 00:00:42.180
+The widget loader is asynchronous, and the
+
+00:00:42.280 --> 00:00:44.690
+larger chat bundle loads when a visitor
+
+00:00:44.690 --> 00:00:45.290
+opens it.
+
+00:00:45.560 --> 00:00:47.510
+If your application has verified the
+
+00:00:47.510 --> 00:00:49.900
+signed in customer, you can attach that
+
+00:00:49.900 --> 00:00:52.420
+identity through the widget API.
+
+00:00:52.480 --> 00:00:55.300
+Connect a CRM or signed webhook only if
+
+00:00:55.400 --> 00:00:57.660
+the workflow needs one and review the
+
+00:00:57.660 --> 00:00:59.980
+fields before enabling delivery.
+
+00:01:00.040 --> 00:01:02.140
+Start in staging, test a complete
+
+00:01:02.140 --> 00:01:03.980
+conversation, then ship.

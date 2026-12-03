@@ -41,6 +41,8 @@ const BODIES: Record<string, unknown> = {
   'POST /api/widget/v1/conversations/:conversationId/messages': { content: 'Hello?' },
   'POST /api/widget/v1/conversations/:conversationId/handoff': {},
   'POST /api/widget/v1/messages/:messageId/feedback': { rating: -1 },
+  'POST /api/widget/v1/conversations/:conversationId/rating': { score: 1 },
+  'POST /api/widget/v1/action-runs/:runId/confirm': {},
 };
 
 function paramNames(path: string): string[] {
@@ -53,12 +55,31 @@ function call(t: TestApp, route: Route, ids: Record<string, string>, token: stri
     if (value === undefined) throw new Error(`no value for :${name} in ${route.path}`);
     return value;
   });
-  const request = t.http
-    .get(path)
-    .set('Origin', 'https://a.test')
-    .set('Authorization', `Bearer ${token}`);
+  let request: Test;
+  switch (route.method) {
+    case 'GET':
+      request = t.http.get(path);
+      break;
+    case 'POST':
+      request = t.http.post(path);
+      break;
+    case 'PATCH':
+      request = t.http.patch(path);
+      break;
+    case 'PUT':
+      request = t.http.put(path);
+      break;
+    case 'DELETE':
+      request = t.http.delete(path);
+      break;
+    default:
+      throw new Error(`unsupported method ${route.method}`);
+  }
+  request.set('Origin', 'https://a.test').set('Authorization', `Bearer ${token}`);
   const body = BODIES[`${route.method} ${route.path}`];
-  if (body !== undefined && route.method === 'POST') request.send(body as object);
+  if (body !== undefined && route.method !== 'GET' && route.method !== 'DELETE') {
+    request.send(body as object);
+  }
   return request;
 }
 
@@ -70,6 +91,8 @@ let contactY: Session;
 let conversationY: Conversation;
 let messageYId: string;
 let conversationB: Conversation;
+let actionRunYId: string;
+let actionRunBId: string;
 let allConversationRoutes: Route[];
 
 async function buildClient(email: string, name: string, origin: string): Promise<WidgetClient> {
@@ -125,6 +148,94 @@ async function conversation(client: WidgetClient, token: string): Promise<Conver
   return res.body as Conversation;
 }
 
+async function actionRun(
+  client: WidgetClient,
+  visitor: Session,
+  conversationId: string,
+): Promise<string> {
+  const definition = {
+    name: 'isolation_action',
+    description: 'An action used to verify visitor isolation.',
+    enabled: false,
+    endpoint: 'https://api.example.test/actions/update',
+    method: 'PATCH',
+    authHeaderName: null,
+    inputs: [
+      {
+        name: 'recordId',
+        description: 'Record identifier.',
+        type: 'string',
+        required: true,
+        maxLength: 80,
+      },
+    ],
+    query: [
+      { source: 'input', parameter: 'record_id', input: 'recordId' },
+      { source: 'identity', parameter: 'customer_id', field: 'externalId' },
+    ],
+    body: [],
+    resourceOwner: { path: 'record.customer_id', identityField: 'externalId' },
+    precondition: {
+      endpoint: 'https://api.example.test/actions/eligibility',
+      query: [{ source: 'input', parameter: 'record_id', input: 'recordId' }],
+      resourceOwner: { path: 'record.customer_id', identityField: 'externalId' },
+      eligiblePath: 'record.status',
+      eligibleValue: 'eligible',
+    },
+    verification: {
+      endpoint: 'https://api.example.test/actions/status',
+      query: [{ source: 'input', parameter: 'record_id', input: 'recordId' }],
+      resourceOwner: { path: 'record.customer_id', identityField: 'externalId' },
+      statusPath: 'record.status',
+      succeededValues: ['updated'],
+      notAppliedValues: ['eligible'],
+      receiptFields: [],
+    },
+    riskTier: 'low',
+    requiresCustomerConfirmation: true,
+    requiresAgentApproval: false,
+    callsPerHour: 5,
+    valueInput: null,
+    maxValue: null,
+    timeoutMs: 5_000,
+  };
+  const actionRows = await t.ds.query<{ id: string }[]>(
+    `INSERT INTO bot_actions (workspace_id, bot_id, name, definition, version)
+     VALUES ($1, $2, $3, $4::jsonb, 1) RETURNING id`,
+    [client.workspaceId, client.botId, definition.name, JSON.stringify(definition)],
+  );
+  const actionId = actionRows[0]?.id;
+  if (actionId === undefined) throw new Error('action insert failed');
+  await t.ds.query(
+    `INSERT INTO bot_action_versions (workspace_id, bot_id, action_id, version, definition)
+     VALUES ($1, $2, $3, 1, $4::jsonb)`,
+    [client.workspaceId, client.botId, actionId, JSON.stringify(definition)],
+  );
+  const runs = await t.ds.query<{ id: string }[]>(
+    `INSERT INTO bot_action_runs
+       (workspace_id, bot_id, action_id, action_version, conversation_id, contact_id,
+        idempotency_key, request_hash, payload_ciphertext, payload_iv, payload_tag,
+        payload_key_version, status, confirmation_expires_at)
+     VALUES ($1, $2, $3, 1, $4, $5, $6, 'isolation-hash', $7, $8, $9, 1,
+             'pending_confirmation', now() + interval '15 minutes')
+     RETURNING id`,
+    [
+      client.workspaceId,
+      client.botId,
+      actionId,
+      conversationId,
+      visitor.contactId,
+      `isolation-${client.botId}-${visitor.contactId}`,
+      Buffer.from('sealed-test-payload'),
+      Buffer.alloc(12),
+      Buffer.alloc(16),
+    ],
+  );
+  const runId = runs[0]?.id;
+  if (runId === undefined) throw new Error('action run insert failed');
+  return runId;
+}
+
 beforeAll(async () => {
   t = await createTestApp();
   await resetDatabase(t.ds);
@@ -135,7 +246,10 @@ beforeAll(async () => {
   contactX = await session(a);
   contactY = await session(a);
   conversationY = await conversation(a, contactY.token);
-  conversationB = await conversation(b, (await session(b)).token);
+  const contactB = await session(b);
+  conversationB = await conversation(b, contactB.token);
+  actionRunYId = await actionRun(a, contactY, conversationY.id);
+  actionRunBId = await actionRun(b, contactB, conversationB.id);
   if (contactX.contactId === contactY.contactId) throw new Error('sessions shared a contact');
 
   const rows = await t.ds.query<{ id: string }[]>(
@@ -162,7 +276,7 @@ describe('widget isolation', () => {
     expect(allConversationRoutes.length).toBeGreaterThan(0);
     const uncovered = allConversationRoutes.flatMap((route) =>
       paramNames(route.path)
-        .filter((param) => param !== 'conversationId' && param !== 'messageId')
+        .filter((param) => param !== 'conversationId' && param !== 'messageId' && param !== 'runId')
         .map((param) => `${route.method} ${route.path} (:${param})`),
     );
     expect(uncovered).toEqual([]);
@@ -174,7 +288,7 @@ describe('widget isolation', () => {
       const res = await call(
         t,
         route,
-        { conversationId: conversationB.id, messageId: messageYId },
+        { conversationId: conversationB.id, messageId: messageYId, runId: actionRunBId },
         contactX.token,
       );
       if (res.status !== 404) leaks.push(`${route.method} ${route.path} → ${String(res.status)}`);
@@ -188,7 +302,7 @@ describe('widget isolation', () => {
       const res = await call(
         t,
         route,
-        { conversationId: conversationY.id, messageId: messageYId },
+        { conversationId: conversationY.id, messageId: messageYId, runId: actionRunYId },
         contactX.token,
       );
       if (res.status !== 404) leaks.push(`${route.method} ${route.path} → ${String(res.status)}`);

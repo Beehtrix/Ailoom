@@ -48,6 +48,7 @@ export default defineConfig({
             { label: 'Agent-assist evaluation', link: '/agent-assist-evaluation/' },
             { label: 'Evaluation suite', link: '/eval-suite/' },
             { label: 'Answer verification', link: '/answer-verification/' },
+            { label: 'Controlled actions', link: '/controlled-actions/' },
             { label: 'Data handling', link: '/data-handling/' },
             { label: 'FAQ', link: '/faq/' },
           ],

@@ -33,6 +33,7 @@ import { ContactEntity } from './contact.entity';
  * hand-written in migrations, hence `synchronize: false`.
  */
 @Entity({ name: 'conversations' })
+@Index('conversations_id_workspace_id_key', ['id', 'workspaceId'], { unique: true })
 @Index('conversations_inbox', { synchronize: false })
 @Index('conversations_inbox_priority', { synchronize: false })
 @Index('conversations_inbox_priority_status', { synchronize: false })

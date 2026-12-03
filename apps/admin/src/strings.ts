@@ -4,6 +4,7 @@
  * one place and a later translation has a single source.
  */
 import { account } from './strings/account';
+import { actions } from './strings/actions';
 import { agentOperations } from './strings/agent-operations';
 import { app } from './strings/app';
 import { audit } from './strings/audit';
@@ -49,6 +50,7 @@ export const strings = {
   members,
   account,
   agentOperations,
+  actions,
   instance,
   audit,
 } as const;

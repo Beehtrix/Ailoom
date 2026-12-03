@@ -50,6 +50,7 @@ import { Route as AppWWorkspaceIdUsageFeedbackRouteImport } from './routes/_app/
 import { Route as AppWWorkspaceIdUsageKnowledgeGapsRouteImport } from './routes/_app/w/$workspaceId/usage/knowledge-gaps'
 import { Route as AppWWorkspaceIdUsageUnansweredRouteImport } from './routes/_app/w/$workspaceId/usage/unanswered'
 import { Route as AppWWorkspaceIdUsageUsageRouteImport } from './routes/_app/w/$workspaceId/usage/usage'
+import { Route as AppWWorkspaceIdBotsBotIdActionsRouteImport } from './routes/_app/w/$workspaceId/bots/$botId/actions'
 import { Route as AppWWorkspaceIdBotsBotIdAppearanceRouteImport } from './routes/_app/w/$workspaceId/bots/$botId/appearance'
 import { Route as AppWWorkspaceIdBotsBotIdBehaviorRouteImport } from './routes/_app/w/$workspaceId/bots/$botId/behavior'
 import { Route as AppWWorkspaceIdBotsBotIdEvaluateRouteImport } from './routes/_app/w/$workspaceId/bots/$botId/evaluate'
@@ -293,6 +294,12 @@ const AppWWorkspaceIdUsageUsageRoute =
     path: '/usage',
     getParentRoute: () => AppWWorkspaceIdUsageRoute,
   } as any)
+const AppWWorkspaceIdBotsBotIdActionsRoute =
+  AppWWorkspaceIdBotsBotIdActionsRouteImport.update({
+    id: '/actions',
+    path: '/actions',
+    getParentRoute: () => AppWWorkspaceIdBotsBotIdRouteRoute,
+  } as any)
 const AppWWorkspaceIdBotsBotIdAppearanceRoute =
   AppWWorkspaceIdBotsBotIdAppearanceRouteImport.update({
     id: '/appearance',
@@ -419,6 +426,7 @@ export interface FileRoutesByFullPath {
   '/w/$workspaceId/conversations/': typeof AppWWorkspaceIdConversationsIndexRoute
   '/w/$workspaceId/settings/': typeof AppWWorkspaceIdSettingsIndexRoute
   '/w/$workspaceId/usage/': typeof AppWWorkspaceIdUsageIndexRoute
+  '/w/$workspaceId/bots/$botId/actions': typeof AppWWorkspaceIdBotsBotIdActionsRoute
   '/w/$workspaceId/bots/$botId/appearance': typeof AppWWorkspaceIdBotsBotIdAppearanceRoute
   '/w/$workspaceId/bots/$botId/behavior': typeof AppWWorkspaceIdBotsBotIdBehaviorRoute
   '/w/$workspaceId/bots/$botId/evaluate': typeof AppWWorkspaceIdBotsBotIdEvaluateRoute
@@ -470,6 +478,7 @@ export interface FileRoutesByTo {
   '/w/$workspaceId/conversations': typeof AppWWorkspaceIdConversationsIndexRoute
   '/w/$workspaceId/settings': typeof AppWWorkspaceIdSettingsIndexRoute
   '/w/$workspaceId/usage': typeof AppWWorkspaceIdUsageIndexRoute
+  '/w/$workspaceId/bots/$botId/actions': typeof AppWWorkspaceIdBotsBotIdActionsRoute
   '/w/$workspaceId/bots/$botId/appearance': typeof AppWWorkspaceIdBotsBotIdAppearanceRoute
   '/w/$workspaceId/bots/$botId/behavior': typeof AppWWorkspaceIdBotsBotIdBehaviorRoute
   '/w/$workspaceId/bots/$botId/evaluate': typeof AppWWorkspaceIdBotsBotIdEvaluateRoute
@@ -528,6 +537,7 @@ export interface FileRoutesById {
   '/_app/w/$workspaceId/conversations/': typeof AppWWorkspaceIdConversationsIndexRoute
   '/_app/w/$workspaceId/settings/': typeof AppWWorkspaceIdSettingsIndexRoute
   '/_app/w/$workspaceId/usage/': typeof AppWWorkspaceIdUsageIndexRoute
+  '/_app/w/$workspaceId/bots/$botId/actions': typeof AppWWorkspaceIdBotsBotIdActionsRoute
   '/_app/w/$workspaceId/bots/$botId/appearance': typeof AppWWorkspaceIdBotsBotIdAppearanceRoute
   '/_app/w/$workspaceId/bots/$botId/behavior': typeof AppWWorkspaceIdBotsBotIdBehaviorRoute
   '/_app/w/$workspaceId/bots/$botId/evaluate': typeof AppWWorkspaceIdBotsBotIdEvaluateRoute
@@ -586,6 +596,7 @@ export interface FileRouteTypes {
     | '/w/$workspaceId/conversations/'
     | '/w/$workspaceId/settings/'
     | '/w/$workspaceId/usage/'
+    | '/w/$workspaceId/bots/$botId/actions'
     | '/w/$workspaceId/bots/$botId/appearance'
     | '/w/$workspaceId/bots/$botId/behavior'
     | '/w/$workspaceId/bots/$botId/evaluate'
@@ -637,6 +648,7 @@ export interface FileRouteTypes {
     | '/w/$workspaceId/conversations'
     | '/w/$workspaceId/settings'
     | '/w/$workspaceId/usage'
+    | '/w/$workspaceId/bots/$botId/actions'
     | '/w/$workspaceId/bots/$botId/appearance'
     | '/w/$workspaceId/bots/$botId/behavior'
     | '/w/$workspaceId/bots/$botId/evaluate'
@@ -694,6 +706,7 @@ export interface FileRouteTypes {
     | '/_app/w/$workspaceId/conversations/'
     | '/_app/w/$workspaceId/settings/'
     | '/_app/w/$workspaceId/usage/'
+    | '/_app/w/$workspaceId/bots/$botId/actions'
     | '/_app/w/$workspaceId/bots/$botId/appearance'
     | '/_app/w/$workspaceId/bots/$botId/behavior'
     | '/_app/w/$workspaceId/bots/$botId/evaluate'
@@ -1009,6 +1022,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWWorkspaceIdUsageUsageRouteImport
       parentRoute: typeof AppWWorkspaceIdUsageRoute
     }
+    '/_app/w/$workspaceId/bots/$botId/actions': {
+      id: '/_app/w/$workspaceId/bots/$botId/actions'
+      path: '/actions'
+      fullPath: '/w/$workspaceId/bots/$botId/actions'
+      preLoaderRoute: typeof AppWWorkspaceIdBotsBotIdActionsRouteImport
+      parentRoute: typeof AppWWorkspaceIdBotsBotIdRouteRoute
+    }
     '/_app/w/$workspaceId/bots/$botId/appearance': {
       id: '/_app/w/$workspaceId/bots/$botId/appearance'
       path: '/appearance'
@@ -1149,6 +1169,7 @@ const AppWWorkspaceIdSettingsRouteRouteWithChildren =
   )
 
 interface AppWWorkspaceIdBotsBotIdRouteRouteChildren {
+  AppWWorkspaceIdBotsBotIdActionsRoute: typeof AppWWorkspaceIdBotsBotIdActionsRoute
   AppWWorkspaceIdBotsBotIdAppearanceRoute: typeof AppWWorkspaceIdBotsBotIdAppearanceRoute
   AppWWorkspaceIdBotsBotIdBehaviorRoute: typeof AppWWorkspaceIdBotsBotIdBehaviorRoute
   AppWWorkspaceIdBotsBotIdEvaluateRoute: typeof AppWWorkspaceIdBotsBotIdEvaluateRoute
@@ -1167,6 +1188,7 @@ interface AppWWorkspaceIdBotsBotIdRouteRouteChildren {
 
 const AppWWorkspaceIdBotsBotIdRouteRouteChildren: AppWWorkspaceIdBotsBotIdRouteRouteChildren =
   {
+    AppWWorkspaceIdBotsBotIdActionsRoute: AppWWorkspaceIdBotsBotIdActionsRoute,
     AppWWorkspaceIdBotsBotIdAppearanceRoute:
       AppWWorkspaceIdBotsBotIdAppearanceRoute,
     AppWWorkspaceIdBotsBotIdBehaviorRoute:

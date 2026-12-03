@@ -17,7 +17,7 @@ import { newId } from '../../common/ids';
 import { AUDIT_LOG, type AuditWriter } from '../../common/ports/audit';
 import type { ContactId, ConversationId, UserId, WorkspaceId } from '../../db/ids';
 import { BotsService } from '../bots';
-import { ContactsRepository } from '../conversations/contacts.repository';
+import { ContactsRepository } from '../conversations';
 import type { ActionGateway } from './action-gateway';
 import { ACTION_GATEWAY } from './action-gateway';
 import {

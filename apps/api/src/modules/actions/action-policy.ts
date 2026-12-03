@@ -2,7 +2,7 @@
 import type { BotActionConfig } from '@app/shared';
 
 import { AppError } from '../../common/errors';
-import { validateToolArguments } from '../tools/tool-policy';
+import { validateToolArguments } from '../tools';
 
 export interface ActionIdentity {
   externalId: string | null;

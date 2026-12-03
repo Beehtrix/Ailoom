@@ -2,7 +2,7 @@
 import { Controller, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
 
 import { asBotId, asContactId, asWorkspaceId } from '../../db/ids';
-import { ActionRuntimeService } from '../actions/action-runtime.service';
+import { ActionRuntimeService } from '../actions';
 import { Public } from '../auth';
 import { CurrentVisitor } from './current-visitor.decorator';
 import type { CurrentVisitorData } from './widget-rate-limits';

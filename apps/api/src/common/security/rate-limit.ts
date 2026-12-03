@@ -17,6 +17,8 @@ export type RateLimitName =
   | 'widgetSession'
   | 'visitorMessage'
   | 'visitorRating'
+  | 'visitorIdentityRequest'
+  | 'visitorIdentityVerify'
   | 'agentAssist';
 
 export const RATE_LIMIT = 'security:rate-limit';
@@ -126,6 +128,8 @@ const ROUTE_POLICIES: Record<RateLimitName, readonly string[]> = {
   widgetSession: ['widgetSession'],
   visitorMessage: ['visitorMessage', 'visitorMessageDay', 'botMessages'],
   visitorRating: ['visitorRating'],
+  visitorIdentityRequest: ['visitorIdentityRequest'],
+  visitorIdentityVerify: ['visitorIdentityVerify'],
   agentAssist: ['agentAssist'],
 };
 
@@ -242,6 +246,20 @@ export function rateLimitOptions(): ThrottlerOptions[] {
       limit: 10,
       skipIf: only('visitorRating'),
       getTracker: (request) => visitorTrackerOf(request),
+    },
+    {
+      name: 'visitorIdentityRequest',
+      ttl: HOUR_MS,
+      limit: 10,
+      skipIf: only('visitorIdentityRequest'),
+      getTracker: (request) => ipOf(request),
+    },
+    {
+      name: 'visitorIdentityVerify',
+      ttl: HOUR_MS,
+      limit: 30,
+      skipIf: only('visitorIdentityVerify'),
+      getTracker: (request) => ipOf(request),
     },
   ];
   assertRateLimitRegistration(policies);

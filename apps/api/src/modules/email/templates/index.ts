@@ -37,6 +37,11 @@ import { renderSpendAlert, spendAlertDataSchema, type SpendAlertData } from './s
 import { suggestionDataSchema, renderSuggestion, type SuggestionData } from './suggestion';
 import { renderVerifyEmail, verifyEmailDataSchema, type VerifyEmailData } from './verify-email';
 import {
+  renderVisitorIdentityCode,
+  visitorIdentityCodeDataSchema,
+  type VisitorIdentityCodeData,
+} from './visitor-identity-code';
+import {
   renderVisitorReplied,
   visitorRepliedDataSchema,
   type VisitorRepliedData,
@@ -56,6 +61,7 @@ export const EMAIL_TEMPLATE_NAMES = [
   'conversation_assigned',
   'visitor_replied',
   'suggestion',
+  'visitor_identity_code',
 ] as const;
 
 export type EmailTemplateName = (typeof EMAIL_TEMPLATE_NAMES)[number];
@@ -72,6 +78,7 @@ export interface TemplateData {
   conversation_assigned: ConversationAssignedData;
   visitor_replied: VisitorRepliedData;
   suggestion: SuggestionData;
+  visitor_identity_code: VisitorIdentityCodeData;
 }
 
 function parseData<S extends z.ZodType>(
@@ -129,6 +136,8 @@ export function renderTemplate(
       return renderVisitorReplied(parseData(visitorRepliedDataSchema, name, data), ctx);
     case 'suggestion':
       return renderSuggestion(parseData(suggestionDataSchema, name, data), ctx);
+    case 'visitor_identity_code':
+      return renderVisitorIdentityCode(parseData(visitorIdentityCodeDataSchema, name, data), ctx);
     default:
       return assertNever(name);
   }

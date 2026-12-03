@@ -4,7 +4,17 @@ import type { BotToolDto } from '@app/shared';
 import { AppError } from '../../common/errors';
 import { safeFetch, toolPolicy } from '../../common/safe-fetch';
 import { callMcpTool } from './mcp-client';
-import { buildToolUrl, projectToolResponse, validateToolArguments } from './tool-policy';
+import {
+  assertToolResourceOwner,
+  buildToolUrl,
+  projectToolResponse,
+  validateToolArguments,
+} from './tool-policy';
+
+export interface ToolVisitorIdentity {
+  externalId: string | null;
+  email: string | null;
+}
 
 /** Executes a configured GET and returns only its explicitly allowed visitor-visible fields. */
 export async function executeReadOnlyTool(
@@ -14,10 +24,28 @@ export async function executeReadOnlyTool(
   allowDisabled = false,
   auth: { headerName: string; token: string } | null = null,
   allowMockFixture = false,
+  identity: ToolVisitorIdentity | null = null,
 ): Promise<Record<string, unknown>> {
   if (!tool.enabled && !allowDisabled) throw new AppError('not_found');
+  const identityBindings = tool.query.filter((binding) => binding.source === 'identity');
+  const hasCustomerFields = tool.responseFields.some(
+    (field) => field.classification === 'customer',
+  );
+  if (
+    hasCustomerFields &&
+    (identityBindings.length === 0 ||
+      tool.resourceOwner === null ||
+      tool.resourceOwner === undefined ||
+      !identityBindings.some((binding) => binding.field === tool.resourceOwner?.identityField))
+  ) {
+    throw new AppError('validation_failed');
+  }
+  if ((identityBindings.length > 0 || hasCustomerFields) && identity === null) {
+    throw new AppError('unauthorized');
+  }
   if (tool.mockResponse !== null) {
     if (!allowMockFixture) throw new AppError('validation_failed');
+    assertToolResourceOwner(tool, tool.mockResponse, identity);
     return tool.mockResponse;
   }
   if (tool.transport === 'mcp') {
@@ -40,7 +68,7 @@ export async function executeReadOnlyTool(
     }
     return projectToolResponse(tool, response);
   }
-  const target = buildToolUrl(tool, arguments_);
+  const target = buildToolUrl(tool, arguments_, identity);
   let response: Response;
   try {
     response = await safeFetch(
@@ -69,5 +97,6 @@ export async function executeReadOnlyTool(
   } catch {
     throw new AppError('internal_error');
   }
+  assertToolResourceOwner(tool, body, identity);
   return projectToolResponse(tool, body);
 }

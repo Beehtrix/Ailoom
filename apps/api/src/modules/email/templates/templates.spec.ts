@@ -52,6 +52,7 @@ const sampleData: TemplateData = {
     suggestionId: '00000000-0000-4000-8000-000000000003',
     status: 'approved',
   },
+  visitor_identity_code: { code: '123456' },
 };
 
 describe('renderTemplate', () => {
@@ -82,6 +83,7 @@ describe('renderTemplate', () => {
     'conversation_assigned',
     'visitor_replied',
     'suggestion',
+    'visitor_identity_code',
   ] as const)('%s has subject, text and html', (name) => {
     const rendered = renderTemplate(name, sampleData[name], ctx);
     expect(rendered.subject).not.toBe('');

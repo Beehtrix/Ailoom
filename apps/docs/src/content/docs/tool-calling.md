@@ -57,12 +57,22 @@ model configuration later becomes incompatible, the chat runtime leaves tools ou
 
 ## Data and identity limits
 
-The first release is for public or non-sensitive lookups, with an optional server-held auth header.
-Authentication identifies the integration, not the visitor. The release does not support visitor
-identity binding or write actions. Do not configure customer-specific
-lookups that rely on an order number or email alone: an anonymous visitor could supply someone
-else's identifier. A future authenticated tool flow must bind verified visitor identity on the
-server before it can expose customer records.
+Public lookups may use only model-supplied or admin-fixed query values. For customer-specific HTTP
+lookups, add a query binding with `source: "identity"` and `field: "externalId"` or `"email"`.
+The model cannot see or override that value. Mark each personal or account response field with
+`classification: "customer"` and configure a `resourceOwner` path. Before projecting any response,
+AiLoom compares that upstream owner field with the same verified visitor identity. Missing or
+mismatched owner data fails closed, including when a visitor guesses another order or account ID.
+Configure the remote endpoint to use the bound identity in its authorization/filter logic as well;
+AiLoom's response owner check is an additional tenant-safe boundary. Customer-classified MCP tools
+are not supported because the selected remote schema cannot yet bind server-only identity fields.
+
+Identity comes only from a valid one-use host assertion or a verified email code bound to the
+current widget session. An ordinary browser `identify()` call and a user-entered order/account ID
+never authorize a protected lookup. Email-code identity provides a verified email, while host
+assertions can provide an immutable customer ID and optional verified email. Admin endpoint tests
+may use a synthetic identity from a sandbox; that value is sent only in the admin test request and
+is never saved in the tool definition.
 
 The AI receives only the allowlisted response fields marked visitor-visible. The admin test action
 uses the same projection and records only field names in the audit log. Tool traces store the tool

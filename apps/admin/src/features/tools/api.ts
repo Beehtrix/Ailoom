@@ -8,6 +8,7 @@ import {
   mcpDiscoveryResultSchema,
   type CreateBotToolRequest,
   type DiscoverMcpToolsRequest,
+  type ToolTestIdentity,
 } from '@app/shared';
 
 const toolsKey = (workspaceId: string, botId: string) =>
@@ -54,9 +55,10 @@ export function useDeleteBotTool(workspaceId: string, botId: string) {
 export function useTestBotTool(workspaceId: string, botId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (toolId: string) =>
-      api(`/v1/workspaces/${workspaceId}/bots/${botId}/tools/${toolId}/test`, {
+    mutationFn: (input: { toolId: string; identity: ToolTestIdentity | null }) =>
+      api(`/v1/workspaces/${workspaceId}/bots/${botId}/tools/${input.toolId}/test`, {
         method: 'POST',
+        body: { identity: input.identity },
         schema: z.record(z.string(), z.unknown()),
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: toolsKey(workspaceId, botId) }),

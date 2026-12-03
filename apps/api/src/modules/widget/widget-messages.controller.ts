@@ -62,6 +62,7 @@ export class WidgetMessagesController {
     if (contentTooLong(body)) throw new AppError('message_too_long');
     const parsed = sendMessageSchema.safeParse(body);
     if (!parsed.success) throw validationError(parsed.error);
+    const identity = await this.widget.toolIdentity(visitor);
 
     const sse = openSse(reply);
     const controller = new AbortController();
@@ -78,6 +79,7 @@ export class WidgetMessagesController {
             kind: 'widget',
             conversationId,
             content: parsed.data.content,
+            identity,
           },
           signal: controller.signal,
         },

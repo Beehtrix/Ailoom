@@ -78,8 +78,9 @@ export class ToolsController {
     @Param('workspaceId') workspaceId: string,
     @Param('botId') botId: string,
     @Param('toolId') toolId: string,
+    @Body() body: unknown,
   ) {
-    return this.tools.test(asWorkspaceId(workspaceId), botId, toolId, principal.userId);
+    return this.tools.test(asWorkspaceId(workspaceId), botId, toolId, principal.userId, body);
   }
 
   @Delete(':toolId')

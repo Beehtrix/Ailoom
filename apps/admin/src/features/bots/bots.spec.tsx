@@ -40,6 +40,8 @@ const BOT: BotDto = {
   id: BOT_ID,
   name: 'Help',
   publicKey: 'pk_live_abc',
+  identityIssuer: null,
+  identityPublicJwk: null,
   allowedOrigins: [],
   chatCredentialId: 'c1',
   chatModel: 'mock-chat',
@@ -342,6 +344,31 @@ describe('BotModelForm', () => {
 });
 
 describe('BotBehaviorForm', () => {
+  it('saves the host assertion issuer and public signing key together', async () => {
+    const calls = mockApi(botRoutes());
+    renderWithQuery(asRole(ADMIN, <BotBehaviorForm workspaceId={WS} botId={BOT_ID} />));
+
+    await userEvent.type(
+      await screen.findByLabelText('Assertion issuer'),
+      'https://app.example.com',
+    );
+    await userEvent.click(screen.getByLabelText('Ed25519 public JWK'));
+    await userEvent.paste(
+      '{"kty":"OKP","crv":"Ed25519","x":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}',
+    );
+    await userEvent.click(screen.getByRole('button', { name: strings.bots.save }));
+
+    await screen.findByText(strings.bots.saved);
+    expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({
+      identityIssuer: 'https://app.example.com',
+      identityPublicJwk: {
+        kty: 'OKP',
+        crv: 'Ed25519',
+        x: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      },
+    });
+  });
+
   it('saves the selected privacy redaction categories', async () => {
     const calls = mockApi(botRoutes());
     renderWithQuery(asRole(ADMIN, <BotBehaviorForm workspaceId={WS} botId={BOT_ID} />));

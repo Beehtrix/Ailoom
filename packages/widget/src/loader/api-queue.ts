@@ -15,6 +15,7 @@ export interface WidgetAppHandle {
   open(): void;
   close(): void;
   identify(identity: IdentifyContactRequest): Promise<void>;
+  requestIdentityCode(email: string): Promise<void>;
   on(event: WidgetEventName, handler: WidgetEventHandler): () => void;
 }
 
@@ -23,6 +24,7 @@ export interface WidgetApi {
   open(): void;
   close(): void;
   identify(identity: IdentifyContactRequest): Promise<void>;
+  requestIdentityCode(email: string): Promise<void>;
   on(event: WidgetEventName, handler: WidgetEventHandler): () => void;
 }
 
@@ -83,6 +85,12 @@ export function createApi(
       return ensureLoaded().then((mounted) => {
         if (mounted === null) throw new Error('The chat widget could not be loaded.');
         return mounted.identify(identity);
+      });
+    },
+    requestIdentityCode(email) {
+      return ensureLoaded().then((mounted) => {
+        if (mounted === null) throw new Error('The chat widget could not be loaded.');
+        return mounted.requestIdentityCode(email);
       });
     },
     on(event, handler) {

@@ -7,6 +7,10 @@ import { ConversationsModule } from '../conversations';
 import { UsageModule } from '../usage';
 import { ChallengeController } from './challenge.controller';
 import { ChallengeService } from './challenge.service';
+import { EmailIdentityService } from './email-identity.service';
+import { IdentityAssertionService } from './identity-assertion.service';
+import { IdentityAssertionsRepository } from './identity-assertions.repository';
+import { VisitorIdentityCodesRepository } from './visitor-identity-codes.repository';
 import { VisitorTokenService } from './visitor-token.service';
 import { WidgetContactsController } from './widget-contacts.controller';
 import { WidgetConversationsController } from './widget-conversations.controller';
@@ -29,6 +33,10 @@ import { WidgetService } from './widget.service';
     { provide: Clock, useClass: SystemClock },
     VisitorTokenService,
     ChallengeService,
+    IdentityAssertionsRepository,
+    IdentityAssertionService,
+    VisitorIdentityCodesRepository,
+    EmailIdentityService,
     WidgetService,
   ],
   controllers: [

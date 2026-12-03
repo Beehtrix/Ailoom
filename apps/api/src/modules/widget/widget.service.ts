@@ -8,6 +8,7 @@ import type { ZodError } from 'zod';
 
 import type {
   ConversationStatus,
+  IdentifyContactRequest,
   IdentifyContactResponse,
   SessionResponse,
   WidgetConfig,
@@ -20,7 +21,8 @@ import {
   createSessionSchema,
   feedbackSchema,
   handoffSchema,
-  identifyContactSchema,
+  identifyContactRequestSchema,
+  requestIdentityCodeSchema,
   rateConversationSchema,
   widgetInteractionsSchema,
 } from '@app/shared';
@@ -47,6 +49,8 @@ import { OutboxService } from '../integrations';
 import { notifyWorkspace } from '../realtime';
 import { UsageRepository, utcDay } from '../usage';
 import { ChallengeService } from './challenge.service';
+import { EmailIdentityService } from './email-identity.service';
+import { IdentityAssertionService } from './identity-assertion.service';
 import { VisitorTokenService, type VisitorClaims } from './visitor-token.service';
 import type { CurrentVisitorData, PublicVisitorData } from './widget-rate-limits';
 import { toWidgetConversation } from './widget.mapper';
@@ -82,6 +86,8 @@ export class WidgetService {
     private readonly usage: UsageRepository,
     private readonly events: EventEmitter2,
     private readonly ds: DataSource,
+    private readonly identityAssertions: IdentityAssertionService,
+    private readonly emailIdentity: EmailIdentityService,
     @Optional() private readonly outbox?: OutboxService,
   ) {}
 
@@ -116,8 +122,25 @@ export class WidgetService {
    * claimed by another contact is a conflict, never an implicit merge (M8 Task 8.1).
    */
   async identify(visitor: CurrentVisitorData, body: unknown): Promise<IdentifyContactResponse> {
-    const parsed = identifyContactSchema.safeParse(body);
+    const parsed = identifyContactRequestSchema.safeParse(body);
     if (!parsed.success) throw validationError(parsed.error);
+
+    const request = parsed.data;
+    const assertion = (request as { assertion?: unknown }).assertion;
+    const code = (request as { code?: unknown }).code;
+    let verifiedIdentity = null;
+    if (typeof assertion === 'string') {
+      verifiedIdentity = await this.identityAssertions.verify(visitor.bot, assertion);
+    } else if (typeof code === 'string') {
+      const codeRequest = request as Extract<IdentifyContactRequest, { code: string }>;
+      verifiedIdentity = await this.emailIdentity.verify(visitor, codeRequest.email, code);
+    }
+    const isVerified = verifiedIdentity !== null;
+    const identity =
+      verifiedIdentity ?? (request as Extract<IdentifyContactRequest, { externalId: string }>);
+    const attributesFromRequest = isVerified
+      ? undefined
+      : (request as Extract<IdentifyContactRequest, { externalId: string }>).attributes;
 
     const { claims } = visitor;
     let updated: ContactEntity;
@@ -129,7 +152,13 @@ export class WidgetService {
           'not_found',
           manager,
         );
-        if (contact.externalId !== null && contact.externalId !== parsed.data.externalId) {
+        const canUpgradeUnverifiedIdentity =
+          verifiedIdentity !== null && contact.identityVerificationMethod !== 'host_assertion';
+        if (
+          contact.externalId !== null &&
+          contact.externalId !== identity.externalId &&
+          !canUpgradeUnverifiedIdentity
+        ) {
           throw new AppError('conflict', {
             details: [
               {
@@ -142,7 +171,7 @@ export class WidgetService {
 
         const claimed = await this.contacts.findByExternalId(
           claims.workspaceId,
-          parsed.data.externalId,
+          identity.externalId,
           manager,
         );
         if (claimed !== null && claimed.id !== contact.id) {
@@ -154,9 +183,9 @@ export class WidgetService {
         }
 
         const attributes =
-          parsed.data.attributes === undefined
+          attributesFromRequest === undefined
             ? contact.attributes
-            : { ...(contact.attributes ?? {}), ...parsed.data.attributes };
+            : { ...(contact.attributes ?? {}), ...attributesFromRequest };
         if (
           attributes !== null &&
           JSON.stringify(attributes).length > CONTACT_ATTRIBUTES_MAX_BYTES
@@ -172,9 +201,23 @@ export class WidgetService {
         }
 
         const patch: QueryDeepPartialEntity<ContactEntity> = {
-          externalId: parsed.data.externalId,
-          ...(parsed.data.email === undefined ? {} : { email: parsed.data.email }),
-          ...(parsed.data.name === undefined ? {} : { name: parsed.data.name }),
+          externalId: identity.externalId,
+          ...(identity.email === undefined || (contact.identityVerifiedAt !== null && !isVerified)
+            ? {}
+            : { email: identity.email }),
+          ...(!('name' in identity) ||
+          identity.name === undefined ||
+          (contact.identityVerifiedAt !== null && !isVerified)
+            ? {}
+            : { name: identity.name }),
+          ...(verifiedIdentity === null
+            ? {}
+            : {
+                identityVerifiedAt: this.clock.now(),
+                identityVerificationMethod: verifiedIdentity.verificationMethod,
+                identityVerifiedEmail: verifiedIdentity.email ?? null,
+                identityAssertionExpiresAt: verifiedIdentity.expiresAt,
+              }),
           attributes: attributes as unknown as NonNullable<
             QueryDeepPartialEntity<ContactEntity>['attributes']
           >,
@@ -192,7 +235,7 @@ export class WidgetService {
             {
               type: 'contact.updated',
               aggregateId: result.id,
-              idempotencyKey: `contact:${result.id}:identified:${parsed.data.externalId}`,
+              idempotencyKey: `contact:${result.id}:identified:${identity.externalId}`,
               data: {
                 contactId: result.id,
                 externalId: result.externalId,
@@ -220,10 +263,36 @@ export class WidgetService {
     this.events.emit(CONTACT_UPDATED, { workspaceId: claims.workspaceId, contactId: updated.id });
     return {
       contactId: updated.id,
-      externalId: updated.externalId ?? parsed.data.externalId,
+      externalId: updated.externalId ?? identity.externalId,
       email: updated.email,
       name: updated.name,
       attributes: updated.attributes,
+    };
+  }
+
+  /** Sends an email ownership code to this visitor's current session; responses never reveal delivery. */
+  async requestIdentityCode(visitor: CurrentVisitorData, body: unknown): Promise<{ sent: true }> {
+    const parsed = requestIdentityCodeSchema.safeParse(body);
+    if (!parsed.success) throw validationError(parsed.error);
+    await this.emailIdentity.request(visitor, parsed.data.email);
+    return { sent: true };
+  }
+
+  /** Trusted bindings for customer-specific tools; browser-identified fields are never included. */
+  async toolIdentity(
+    visitor: CurrentVisitorData,
+  ): Promise<{ externalId: string | null; email: string | null } | null> {
+    const contact = await this.contacts.getById(
+      visitor.claims.workspaceId,
+      visitor.claims.contactId,
+    );
+    if (contact.identityVerifiedAt === null || contact.identityVerificationMethod === null) {
+      return null;
+    }
+    return {
+      externalId:
+        contact.identityVerificationMethod === 'host_assertion' ? contact.externalId : null,
+      email: contact.identityVerifiedEmail,
     };
   }
 

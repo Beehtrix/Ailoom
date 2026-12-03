@@ -20,6 +20,14 @@ const themeColorSchema = z
 /** Avatar and privacy links are opened by visitors: plaintext `http` would leak the session. */
 const httpsUrlSchema = z.url({ protocol: /^https$/ }).max(2048);
 
+/** Public Ed25519 key used to verify short-lived identity assertions from the host server. */
+export const identityPublicJwkSchema = z.object({
+  kty: z.literal('OKP'),
+  crv: z.literal('Ed25519'),
+  x: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  kid: z.string().trim().min(1).max(128).optional(),
+});
+
 /** Widget look and copy (spec §9.2 `appearance`). */
 export const appearanceSchema = z.object({
   displayName: z.string().trim().min(1).max(60),
@@ -32,6 +40,8 @@ export const appearanceSchema = z.object({
 
 /** The settings an operator may change after creation; every one is optional on the wire. */
 export const botSettingsSchema = z.object({
+  identityIssuer: z.url().max(255).nullable(),
+  identityPublicJwk: identityPublicJwkSchema.nullable(),
   allowedOrigins: z.array(originSchema).max(50),
   noAnswerBehavior: z.enum(NO_ANSWER_BEHAVIORS),
   handoffEnabled: z.boolean(),
@@ -68,7 +78,18 @@ export const createBotSchema = z
     embeddingCredentialId: z.uuid().optional(),
     embeddingModel: z.string().trim().min(1).max(200).optional(),
   })
-  .extend(botSettingsSchema.partial().shape);
+  .extend(botSettingsSchema.partial().shape)
+  .superRefine((bot, ctx) => {
+    const issuerMissing = bot.identityIssuer === null || bot.identityIssuer === undefined;
+    const keyMissing = bot.identityPublicJwk === null || bot.identityPublicJwk === undefined;
+    if (issuerMissing !== keyMissing) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['identityPublicJwk'],
+        message: 'Configure both the issuer and public key, or leave both empty.',
+      });
+    }
+  });
 
 /**
  * `PATCH /workspaces/:ws/bots/:botId`. An appearance override is merged, not replaced, so the
@@ -94,6 +115,22 @@ export const updateBotSchema = z
       .object({ chatCredentialId: z.uuid(), chatModel: z.string().trim().min(1).max(200) })
       .nullable()
       .optional(),
+  })
+  .superRefine((bot, ctx) => {
+    if ((bot.identityIssuer === undefined) !== (bot.identityPublicJwk === undefined)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['identityPublicJwk'],
+        message: 'Update the issuer and public key together.',
+      });
+    }
+    if ((bot.identityIssuer === null) !== (bot.identityPublicJwk === null)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['identityPublicJwk'],
+        message: 'Configure both the issuer and public key, or clear both.',
+      });
+    }
   });
 
 /** A bot as the API returns it; `publicKey` is the only value the widget snippet needs. */
@@ -101,6 +138,8 @@ export const botDtoSchema = z.object({
   id: z.string(),
   name: z.string(),
   publicKey: z.string(),
+  identityIssuer: z.string().nullable().optional(),
+  identityPublicJwk: identityPublicJwkSchema.nullable().optional(),
   allowedOrigins: z.array(z.string()),
   chatCredentialId: z.string(),
   chatModel: z.string(),
@@ -146,6 +185,7 @@ export const botDtoSchema = z.object({
 });
 
 export type Appearance = z.infer<typeof appearanceSchema>;
+export type IdentityPublicJwk = z.infer<typeof identityPublicJwkSchema>;
 export type { WidgetInteractions } from './widget-interactions.js';
 export type BotSettings = z.infer<typeof botSettingsSchema>;
 export type CreateBotRequest = z.infer<typeof createBotSchema>;

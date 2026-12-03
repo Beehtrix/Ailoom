@@ -65,13 +65,16 @@ export const tools = {
   modelInputsHelp: 'Only list values the visitor may safely provide to the service.',
   queryBindings: 'Query bindings',
   queryBindingsHelp:
-    'Input example: {"source":"input","parameter":"order_id","input":"order_id"}. Fixed values are configured here and never exposed as model arguments.',
+    'Input example: {"source":"input","parameter":"order_id","input":"order_id"}. For customer records, bind identity with {"source":"identity","parameter":"customer_id","field":"externalId"} or the verified email. Identity values are inserted by the server and never exposed as model arguments.',
   responseLimits: 'Response and limits',
   responseHelp:
     'Only visitor-approved response fields are returned to the assistant. Other remote fields are dropped before model context.',
   responseFields: 'Allowed response fields',
   responseFieldsHelp:
-    'Each entry maps a response path: {"path":"order.status","name":"status","description":"Current order status","visibleToVisitor":true}',
+    'Each entry maps a response path: {"path":"order.status","name":"status","description":"Current order status","visibleToVisitor":true}. Mark personal/account data with "classification":"customer".',
+  resourceOwner: 'Customer record ownership check',
+  resourceOwnerHelp:
+    'Required for customer-classified response fields. Example: {"path":"order.customer_id","identityField":"externalId"}. The endpoint response must contain this exact owner value; AiLoom compares it with the verified server identity before returning any fields.',
   mockResponse: 'Development/test mock result',
   mockResponseHelp:
     'Use null to call the HTTPS endpoint. For local development and tests, enter a JSON object with the projected result fields. Production rejects mock results.',
@@ -79,6 +82,9 @@ export const tools = {
   maxCalls: 'Max calls per turn',
   testArguments: 'Test arguments',
   testArgumentsHelp: 'Used only by the admin test button; never sent to visitors.',
+  testIdentity: 'Synthetic identity for the endpoint test',
+  testIdentityHelp:
+    'Used only by the admin test request. Use a synthetic sandbox customer; this value is not saved with the tool or sent to visitor chats.',
   enable: 'Enable this tool for visitor chats',
   enableGate:
     'Save the tool and run a successful test first. Enabling also requires reviewed tool-calling models for both the bot and its fallback. Any configuration change requires a fresh test.',

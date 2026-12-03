@@ -63,6 +63,7 @@ export interface WidgetClient {
   challenge(): Promise<AltchaChallenge | null>;
   session(challenge?: string): Promise<SessionResponse>;
   identify(identity: IdentifyContactRequest): Promise<void>;
+  requestIdentityCode(email: string): Promise<void>;
   config(): Promise<WidgetConfig>;
   currentConversation(): Promise<WidgetConversation | null>;
   createConversation(metadata?: ConversationMetadata): Promise<WidgetConversation>;
@@ -189,6 +190,15 @@ export function createClient(options: CreateClientOptions): WidgetClient {
       const response = await request(
         '/contacts/identify',
         { method: 'POST', body: JSON.stringify(identity) },
+        true,
+      );
+      await json(response);
+    },
+
+    async requestIdentityCode(email) {
+      const response = await request(
+        '/contacts/identity-code',
+        { method: 'POST', body: JSON.stringify({ email }) },
         true,
       );
       await json(response);

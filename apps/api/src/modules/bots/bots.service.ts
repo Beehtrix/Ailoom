@@ -88,6 +88,8 @@ export class BotsService {
         {
           name: body.name,
           publicKey: newPublicKey(),
+          identityIssuer: body.identityIssuer ?? null,
+          identityPublicJwk: body.identityPublicJwk ?? null,
           allowedOrigins: (body.allowedOrigins ?? BOT_DEFAULTS.allowedOrigins).map(
             normalizeOriginPattern,
           ),
@@ -327,6 +329,14 @@ export class BotsService {
     if (body.name !== undefined) {
       patch.name = body.name;
       changed.push('name');
+    }
+    if (body.identityIssuer !== undefined) {
+      patch.identityIssuer = body.identityIssuer;
+      changed.push('identityIssuer');
+    }
+    if (body.identityPublicJwk !== undefined) {
+      patch.identityPublicJwk = body.identityPublicJwk;
+      changed.push('identityPublicJwk');
     }
     if (body.allowedOrigins !== undefined) {
       patch.allowedOrigins = body.allowedOrigins.map(normalizeOriginPattern);

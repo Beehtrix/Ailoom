@@ -50,6 +50,10 @@ export interface InboxRow {
 /** Contact attributes are fetched only for the conversation detail, never for inbox rows. */
 export interface ContactContextInboxRow extends InboxRow {
   contact_external_id: string | null;
+  contact_identity_verified_email: string | null;
+  contact_identity_verified_at: Date | null;
+  contact_identity_verification_method: 'host_assertion' | 'email_otp' | null;
+  contact_identity_assertion_expires_at: Date | null;
   contact_attributes: Record<string, unknown> | null;
   contact_first_seen_at: Date;
   contact_last_seen_at: Date;
@@ -226,6 +230,10 @@ export class InboxQuery {
     if (!isUuid(conversationId)) return null;
     return this.base(workspaceId)
       .addSelect('ct.external_id', 'contact_external_id')
+      .addSelect('ct.identity_verified_email', 'contact_identity_verified_email')
+      .addSelect('ct.identity_verified_at', 'contact_identity_verified_at')
+      .addSelect('ct.identity_verification_method', 'contact_identity_verification_method')
+      .addSelect('ct.identity_assertion_expires_at', 'contact_identity_assertion_expires_at')
       .addSelect('ct.attributes', 'contact_attributes')
       .addSelect('ct.first_seen_at', 'contact_first_seen_at')
       .addSelect('ct.last_seen_at', 'contact_last_seen_at')

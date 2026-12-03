@@ -147,6 +147,29 @@ describe('widget client', () => {
     });
   });
 
+  it('requests an email code using the current visitor token', async () => {
+    const store = memoryStore();
+    store.set('visitor-token');
+    const fetchImpl = vi.fn<FetchLike>(() => Promise.resolve(jsonResponse({ sent: true })));
+    const client = createClient({
+      origin: 'https://chat.example.com',
+      publicKey: 'pk_live_x',
+      store,
+      fetchImpl,
+    });
+
+    await client.requestIdentityCode('buyer@example.com');
+
+    const [input, init] = fetchImpl.mock.calls[0] ?? [];
+    expect(urlOf(input ?? '')).toBe(
+      'https://chat.example.com/api/widget/v1/contacts/identity-code',
+    );
+    expect(new Headers(init?.headers).get('authorization')).toBe('Bearer visitor-token');
+    if (typeof init?.body !== 'string')
+      throw new Error('the identity-code request had no JSON body');
+    expect(JSON.parse(init.body)).toEqual({ email: 'buyer@example.com' });
+  });
+
   it('sends one conversation rating through the authenticated route', async () => {
     const store = memoryStore();
     store.set('visitor-token');

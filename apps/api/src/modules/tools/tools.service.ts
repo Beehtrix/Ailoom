@@ -10,6 +10,7 @@ import {
   createBotToolRequestSchema,
   discoverMcpToolsRequestSchema,
   updateBotToolRequestSchema,
+  testBotToolRequestSchema,
   type BotToolDto,
   type CreateBotToolRequest,
   type DiscoveredMcpTool,
@@ -30,6 +31,7 @@ import { BotToolEntity } from './bot-tool.entity';
 import { discoverMcpTools } from './mcp-client';
 import { normalizeMcpTool } from './mcp-schema';
 import { executeReadOnlyTool } from './tool-executor';
+import type { ToolVisitorIdentity } from './tool-executor';
 import { modelInputSchema } from './tool-policy';
 import { ToolsRepository } from './tools.repository';
 
@@ -128,6 +130,7 @@ export class ToolsService {
     name: string,
     expectedVersion: number,
     input: unknown,
+    identity: ToolVisitorIdentity | null,
     signal: AbortSignal,
     traceCalls: TraceToolCall[],
   ): Promise<Record<string, unknown>> {
@@ -184,6 +187,7 @@ export class ToolsService {
         false,
         auth,
         this.config.nodeEnv !== 'production',
+        identity,
       );
       summary.status = 'complete';
       summary.outputFields = Object.keys(result);
@@ -429,8 +433,11 @@ export class ToolsService {
     botId: string,
     toolId: string,
     actor: UserId,
+    input: unknown = {},
   ): Promise<Record<string, unknown>> {
     const tool = await this.get(workspaceId, botId, toolId);
+    const parsedInput = testBotToolRequestSchema.safeParse(input);
+    if (!parsedInput.success) throw validationError(parsedInput.error);
     let result: Record<string, unknown>;
     try {
       const auth = await this.openAuth(workspaceId, tool);
@@ -441,6 +448,7 @@ export class ToolsService {
         true,
         auth,
         this.config.nodeEnv !== 'production',
+        parsedInput.data.identity ?? null,
       );
       await this.ds.transaction(async (manager) => {
         const current = await this.repository.versionForUpdate(workspaceId, toolId, manager);

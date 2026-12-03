@@ -12,10 +12,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/error-message';
 import { strings } from '@/strings';
 import {
+  identityPublicJwkSchema,
   NO_ANSWER_BEHAVIORS,
   PII_REDACTION_CATEGORIES,
   type NoAnswerBehavior,
   type PiiRedactionCategory,
+  type IdentityPublicJwk,
 } from '@app/shared';
 
 import { useBot, useUpdateBot } from '../api';
@@ -28,6 +30,9 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
 
   const [origins, setOrigins] = useState<string | null>(null);
   const [originError, setOriginError] = useState<string | null>(null);
+  const [identityIssuer, setIdentityIssuer] = useState<string | null>(null);
+  const [identityJwk, setIdentityJwk] = useState<string | null>(null);
+  const [identityError, setIdentityError] = useState<string | null>(null);
   const [noAnswer, setNoAnswer] = useState<NoAnswerBehavior | null>(null);
   const [fallbackMessage, setFallbackMessage] = useState<string | null>(null);
   const [handoffMessage, setHandoffMessage] = useState<string | null>(null);
@@ -63,6 +68,33 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
           return;
         }
         setOriginError(null);
+        let publicJwk: IdentityPublicJwk | null = null;
+        const jwkText =
+          identityJwk ??
+          (data.identityPublicJwk === null || data.identityPublicJwk === undefined
+            ? ''
+            : JSON.stringify(data.identityPublicJwk, null, 2));
+        if (jwkText.trim() !== '') {
+          let candidate: unknown;
+          try {
+            candidate = JSON.parse(jwkText);
+          } catch {
+            setIdentityError('Enter a valid JSON public JWK.');
+            return;
+          }
+          const parsedJwk = identityPublicJwkSchema.safeParse(candidate);
+          if (!parsedJwk.success) {
+            setIdentityError('Use an Ed25519 public JWK with kty, crv, and x fields.');
+            return;
+          }
+          publicJwk = parsedJwk.data;
+        }
+        const issuer = identityIssuer ?? data.identityIssuer ?? '';
+        if ((issuer.trim() === '') !== (publicJwk === null)) {
+          setIdentityError('Set both the assertion issuer and public key, or clear both.');
+          return;
+        }
+        setIdentityError(null);
         update.mutate({
           allowedOrigins: normalized.values,
           noAnswerBehavior: noAnswer ?? data.noAnswerBehavior,
@@ -76,6 +108,8 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
           queryRewritingEnabled: queryRewritingEnabled ?? data.queryRewritingEnabled,
           answerVerificationEnabled: answerVerificationEnabled ?? data.answerVerificationEnabled,
           piiRedactionCategories: piiRedactionCategories ?? data.piiRedactionCategories,
+          identityIssuer: issuer.trim() === '' ? null : issuer.trim(),
+          identityPublicJwk: publicJwk,
           temperature: Number(temperature ?? data.temperature),
           maxOutputTokens: Number(maxOutputTokens ?? data.maxOutputTokens),
           dailySpendCapUsd:
@@ -119,6 +153,48 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
           />
           <p className="text-xs text-muted-foreground">{strings.bots.originsHint}</p>
           {originError === null ? null : <p className="text-sm text-destructive">{originError}</p>}
+        </div>
+      </section>
+
+      <section className="form-section space-y-4">
+        <h3 className="form-section-heading">Verified visitor identity</h3>
+        <p className="text-sm text-muted-foreground">
+          Verify signed identity assertions from your server. Keep the matching private key on your
+          server; AiLoom stores only this public key. Assertions must expire within two minutes and
+          include a unique jti, with aud set to this bot&apos;s widget key and workspace ID.
+        </p>
+        <div className="space-y-2">
+          <Label htmlFor="bot-identity-issuer">Assertion issuer</Label>
+          <Input
+            id="bot-identity-issuer"
+            type="url"
+            placeholder="https://app.example.com"
+            value={identityIssuer ?? data.identityIssuer ?? ''}
+            disabled={!isAdmin}
+            onChange={(event) => {
+              setIdentityIssuer(event.target.value);
+            }}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="bot-identity-jwk">Ed25519 public JWK</Label>
+          <textarea
+            id="bot-identity-jwk"
+            className="min-h-28 w-full rounded-md border p-2 font-mono text-xs"
+            value={
+              identityJwk ??
+              (data.identityPublicJwk === null || data.identityPublicJwk === undefined
+                ? ''
+                : JSON.stringify(data.identityPublicJwk, null, 2))
+            }
+            disabled={!isAdmin}
+            onChange={(event) => {
+              setIdentityJwk(event.target.value);
+            }}
+          />
+          {identityError === null ? null : (
+            <p className="text-sm text-destructive">{identityError}</p>
+          )}
         </div>
       </section>
 

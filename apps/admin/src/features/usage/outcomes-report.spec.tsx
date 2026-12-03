@@ -50,6 +50,10 @@ describe('OutcomesReport', () => {
 
     expect(await screen.findByText('66.7%')).toBeInTheDocument();
     expect(screen.getByText('$0.012500')).toBeInTheDocument();
+    expect(screen.getByText(strings.usage.aiResolutionRate)).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(/Definition: Estimated AI-resolved conversations/),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText(/Definition: Conversations created/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: strings.usage.outcomesChart })).toBeInTheDocument();
     expect(screen.getByText('p90 5 min')).toBeInTheDocument();

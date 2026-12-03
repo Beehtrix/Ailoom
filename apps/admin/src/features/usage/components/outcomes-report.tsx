@@ -20,15 +20,15 @@ const DEFINITIONS = {
   pending: 'Open conversations with no handoff that are still inside the 24-hour idle window.',
   handoffRate: 'Conversations with a handoff timestamp divided by all conversations.',
   aiResolved:
-    'No handoff; at least one complete AI answer; no AI thumbs-down; and closed or idle for at least 24 hours.',
+    'An estimate: no handoff, at least one complete AI answer, no AI thumbs-down, and closed or idle for at least 24 hours. This does not verify that a customer task completed.',
   aiResolutionRate:
-    'AI-resolved conversations divided by AI-resolved plus handed-off conversations. Pending conversations are excluded.',
+    'Estimated AI-resolved conversations divided by estimated AI-resolved plus handed-off conversations. Pending conversations are excluded; inactivity is not proof of task completion.',
   firstHumanResponse:
     'For handed-off conversations, the median and p90 seconds from the first handoff to the first agent reply. Unanswered conversations are reported separately.',
   resolutionTime:
     'For handed-off conversations that are closed, the median and p90 seconds from first handoff to closure.',
   csat: 'Among rated conversations, satisfied means a score of 4 or 5. Response rate is rated divided by closed conversations.',
-  cost: 'All generation-trace cost for these conversations, including agent-assist traces, divided by AI-resolved plus closed handed-off conversations. Playground is excluded.',
+  cost: 'All generation-trace cost for these conversations, including agent-assist traces, divided by estimated AI-resolved plus closed handed-off conversations. Playground is excluded.',
 } as const;
 
 function percent(value: number | null): string {

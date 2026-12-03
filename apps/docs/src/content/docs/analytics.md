@@ -28,16 +28,16 @@ Use examples to investigate the gap, check **Test retrieval** when content may a
 review a correction submitted for an incorrect answer. **Review knowledge** opens the existing
 add-source flow for the affected bot; it does not copy a visitor message into a knowledge source.
 
-| Metric                             | Definition                                                                                                                                                                         |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Conversations                      | count of the population                                                                                                                                                            |
-| Handoff rate                       | `handoff_requested_at IS NOT NULL` / conversations                                                                                                                                 |
-| AI-resolved                        | `handoff_requested_at IS NULL` AND ≥ 1 complete `ai` message AND no `ai` message with `feedback = -1` AND (`status = 'closed'` OR `last_message_at < now() - interval '24 hours'`) |
-| AI resolution rate                 | AI-resolved / (conversations that are AI-resolved or handed off). Open conversations still inside the 24 h window are excluded from the denominator and reported as "pending".     |
-| First human response (median, p90) | for handed-off conversations: first `agent` message `created_at` − `handoff_requested_at`; conversations with no agent reply are counted as "unanswered", not as zero              |
-| Resolution time (median, p90)      | for handed-off conversations that are closed: `closed_at` − `handoff_requested_at`                                                                                                 |
-| CSAT                               | share of ratings ≥ 4 among rated conversations, plus average score and response rate (rated / closed)                                                                              |
-| Cost per resolved conversation     | `sum(generation_traces.cost_usd)` for the population's conversations / (AI-resolved + closed handed-off). Includes agent-assist traces; excludes playground.                       |
+| Metric                                   | Definition                                                                                                                                                                                                                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Conversations                            | count of the population                                                                                                                                                                                                                                                               |
+| Handoff rate                             | `handoff_requested_at IS NOT NULL` / conversations                                                                                                                                                                                                                                    |
+| Estimated AI-resolved                    | `handoff_requested_at IS NULL` AND ≥ 1 complete `ai` message AND no `ai` message with `feedback = -1` AND (`status = 'closed'` OR `last_message_at < now() - interval '24 hours'`)                                                                                                    |
+| Estimated AI resolution rate             | Estimated AI-resolved / (conversations that are estimated AI-resolved or handed off). Open conversations still inside the 24 h window are excluded from the denominator and reported as "pending". This is an inactivity-based estimate, not evidence that a customer task completed. |
+| First human response (median, p90)       | for handed-off conversations: first `agent` message `created_at` − `handoff_requested_at`; conversations with no agent reply are counted as "unanswered", not as zero                                                                                                                 |
+| Resolution time (median, p90)            | for handed-off conversations that are closed: `closed_at` − `handoff_requested_at`                                                                                                                                                                                                    |
+| CSAT                                     | share of ratings ≥ 4 among rated conversations, plus average score and response rate (rated / closed)                                                                                                                                                                                 |
+| Cost per estimated resolved conversation | `sum(generation_traces.cost_usd)` for the population's conversations / (estimated AI-resolved + closed handed-off). Includes agent-assist traces; excludes playground.                                                                                                                |
 
 ## How CSAT is collected
 
@@ -48,7 +48,7 @@ conversation if it is reopened, and a conversation accepts only one rating.
 
 ## The 24-hour pending rule
 
-An AI-only conversation is resolved after it closes, or after its last message has been idle for
-24 hours, provided it has a complete AI answer and no AI thumbs-down. An open conversation inside
-that window is pending. Pending conversations are not included in the AI resolution rate
-denominator.
+An AI-only conversation is estimated as resolved after it closes, or after its last message has
+been idle for 24 hours, provided it has a complete AI answer and no AI thumbs-down. An open
+conversation inside that window is pending. Pending conversations are not included in the estimated
+AI resolution rate denominator. Inactivity is not evidence that an external customer task completed.

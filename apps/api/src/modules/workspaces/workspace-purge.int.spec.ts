@@ -52,11 +52,22 @@ async function seed(workspaceId: string, userId: string): Promise<void> {
     [workspaceId, `pk_${tag}`, credential],
   );
   await ds.query(
+    `INSERT INTO visitor_identity_assertions (workspace_id, bot_id, assertion_id, expires_at)
+     VALUES ($1, $2, $3, now() + interval '2 minutes')`,
+    [workspaceId, bot, `assertion-${tag}`],
+  );
+  await ds.query(
     `INSERT INTO prompt_versions (workspace_id, bot_id, version, system_prompt)
      VALUES ($1, $2, 1, 'You help.')`,
     [workspaceId, bot],
   );
   const contact = await one('INSERT INTO contacts (workspace_id) VALUES ($1)', [workspaceId]);
+  await ds.query(
+    `INSERT INTO visitor_identity_codes
+       (workspace_id, bot_id, contact_id, email_hash, code_hash, expires_at)
+     VALUES ($1, $2, $3, $4, $5, now() + interval '10 minutes')`,
+    [workspaceId, bot, contact, randomBytes(32), randomBytes(32)],
+  );
   const conversation = await one(
     'INSERT INTO conversations (workspace_id, bot_id, contact_id) VALUES ($1, $2, $3)',
     [workspaceId, bot, contact],

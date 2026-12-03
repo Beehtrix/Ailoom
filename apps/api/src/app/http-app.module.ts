@@ -25,6 +25,7 @@ import { RateLimitGuard, rateLimitOptions } from '../common/security/rate-limit'
 import { type FileStorage, StorageModule } from '../common/storage';
 import { DatabaseModule } from '../db';
 import { JobsModule } from '../jobs';
+import { ActionsModule } from '../modules/actions';
 import { ApiKeysModule } from '../modules/api-keys';
 import { AuditModule } from '../modules/audit';
 import { AccessGuard, AuthModule } from '../modules/auth';
@@ -147,6 +148,7 @@ export class HttpAppModule {
         AuthModule,
         ApiKeysModule,
         AuditModule,
+        ActionsModule,
         EmailModule.forRoot(overrides.mailer === undefined ? {} : { mailer: overrides.mailer }),
         HealthModule,
         // Global modules: auth injects the signup-mode and invitation ports.

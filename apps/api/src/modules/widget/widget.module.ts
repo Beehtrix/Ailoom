@@ -2,6 +2,7 @@
 import { Module } from '@nestjs/common';
 
 import { Clock, SystemClock } from '../../common/clock';
+import { ActionsModule } from '../actions';
 import { ChatModule } from '../chat';
 import { ConversationsModule } from '../conversations';
 import { UsageModule } from '../usage';
@@ -12,6 +13,7 @@ import { IdentityAssertionService } from './identity-assertion.service';
 import { IdentityAssertionsRepository } from './identity-assertions.repository';
 import { VisitorIdentityCodesRepository } from './visitor-identity-codes.repository';
 import { VisitorTokenService } from './visitor-token.service';
+import { WidgetActionsController } from './widget-actions.controller';
 import { WidgetContactsController } from './widget-contacts.controller';
 import { WidgetConversationsController } from './widget-conversations.controller';
 import { WidgetEventsController } from './widget-events.controller';
@@ -28,7 +30,7 @@ import { WidgetService } from './widget.service';
  * and the message/handoff/events controllers of Tasks 5.5–5.7 extend it here.
  */
 @Module({
-  imports: [ChatModule, ConversationsModule, UsageModule],
+  imports: [ActionsModule, ChatModule, ConversationsModule, UsageModule],
   providers: [
     { provide: Clock, useClass: SystemClock },
     VisitorTokenService,
@@ -42,6 +44,7 @@ import { WidgetService } from './widget.service';
   controllers: [
     ChallengeController,
     WidgetContactsController,
+    WidgetActionsController,
     WidgetSessionsController,
     WidgetConversationsController,
     WidgetMessagesController,

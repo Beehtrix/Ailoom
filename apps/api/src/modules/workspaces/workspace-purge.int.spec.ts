@@ -72,6 +72,40 @@ async function seed(workspaceId: string, userId: string): Promise<void> {
     'INSERT INTO conversations (workspace_id, bot_id, contact_id) VALUES ($1, $2, $3)',
     [workspaceId, bot, contact],
   );
+  const action = await one(
+    "INSERT INTO bot_actions (workspace_id, bot_id, name, definition, version, enabled) VALUES ($1, $2, $3, '{}'::jsonb, 1, false)",
+    [workspaceId, bot, 'purge_action_' + tag],
+  );
+  await ds.query(
+    "INSERT INTO bot_action_versions (workspace_id, bot_id, action_id, version, definition) VALUES ($1, $2, $3, 1, '{}'::jsonb)",
+    [workspaceId, bot, action],
+  );
+  await ds.query(
+    "INSERT INTO bot_action_auth_secrets (workspace_id, action_id, version, header_name, ciphertext, iv, tag, key_version) VALUES ($1, $2, 1, 'Authorization', $3, $4, $5, 1)",
+    [workspaceId, action, Buffer.from('encrypted'), randomBytes(12), randomBytes(16)],
+  );
+  const actionRun = await one(
+    "INSERT INTO bot_action_runs (workspace_id, bot_id, action_id, action_version, conversation_id, contact_id, idempotency_key, request_hash, payload_ciphertext, payload_iv, payload_tag, payload_key_version, status) VALUES ($1, $2, $3, 1, $4, $5, $6, 'hash', $7, $8, $9, 1, 'verified')",
+    [
+      workspaceId,
+      bot,
+      action,
+      conversation,
+      contact,
+      'action-run-' + tag,
+      Buffer.from('payload'),
+      randomBytes(12),
+      randomBytes(16),
+    ],
+  );
+  await ds.query(
+    "INSERT INTO bot_action_receipts (workspace_id, run_id, action_id, action_version, status, idempotency_key, evidence_source, upstream_status, verified_at, result) VALUES ($1, $2, $3, 1, 'verified', $4, 'readback', 200, now(), '{\"state\":\"complete\"}'::jsonb)",
+    [workspaceId, actionRun, action, 'receipt-' + tag],
+  );
+  await ds.query(
+    'INSERT INTO workspace_action_controls (workspace_id, enabled) VALUES ($1, false) ON CONFLICT (workspace_id) DO NOTHING',
+    [workspaceId],
+  );
   await ds.query(
     `INSERT INTO conversation_internal_notes (workspace_id, conversation_id, author_user_id, body)
      VALUES ($1, $2, $3, 'private purge fixture')`,

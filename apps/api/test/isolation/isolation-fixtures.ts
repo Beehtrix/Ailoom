@@ -101,6 +101,70 @@ export const ISOLATION_FIXTURES: Record<string, (ctx: IsolationContext) => Promi
     if (id === undefined) throw new Error('toolId fixture: insert returned no id');
     return id;
   },
+  /** A controlled action attached to the workspace A bot. */
+  actionId: async ({ t, wsA, ids }) => {
+    const botId = ids['botId'];
+    if (botId === undefined) throw new Error('actionId fixture: botId fixture must run first');
+    const definition = {
+      name: 'isolation_action',
+      description: 'An action used to verify workspace isolation.',
+      enabled: false,
+      endpoint: 'https://api.example.test/actions/update',
+      method: 'PATCH',
+      authHeaderName: null,
+      inputs: [
+        {
+          name: 'recordId',
+          description: 'Record identifier.',
+          type: 'string',
+          required: true,
+          maxLength: 80,
+        },
+      ],
+      query: [
+        { source: 'input', parameter: 'record_id', input: 'recordId' },
+        { source: 'identity', parameter: 'customer_id', field: 'externalId' },
+      ],
+      body: [],
+      resourceOwner: { path: 'record.customer_id', identityField: 'externalId' },
+      precondition: {
+        endpoint: 'https://api.example.test/actions/eligibility',
+        query: [{ source: 'input', parameter: 'record_id', input: 'recordId' }],
+        resourceOwner: { path: 'record.customer_id', identityField: 'externalId' },
+        eligiblePath: 'record.status',
+        eligibleValue: 'eligible',
+      },
+      verification: {
+        endpoint: 'https://api.example.test/actions/status',
+        query: [{ source: 'input', parameter: 'record_id', input: 'recordId' }],
+        resourceOwner: { path: 'record.customer_id', identityField: 'externalId' },
+        statusPath: 'record.status',
+        succeededValues: ['updated'],
+        notAppliedValues: ['eligible'],
+        receiptFields: [],
+      },
+      riskTier: 'low',
+      requiresCustomerConfirmation: true,
+      requiresAgentApproval: false,
+      callsPerHour: 5,
+      valueInput: null,
+      maxValue: null,
+      timeoutMs: 5_000,
+    };
+    const rows = await t.ds.query<{ id: string }[]>(
+      `INSERT INTO bot_actions (workspace_id, bot_id, name, definition, version)
+       VALUES ($1, $2, $3, $4::jsonb, 1) RETURNING id`,
+      [wsA, botId, definition.name, JSON.stringify(definition)],
+    );
+    const id = rows[0]?.id;
+    if (id === undefined) throw new Error('actionId fixture: insert failed');
+    await t.ds.query(
+      `INSERT INTO bot_action_versions (workspace_id, bot_id, action_id, version, definition)
+       VALUES ($1, $2, $3, 1, $4::jsonb)`,
+      [wsA, botId, id, JSON.stringify(definition)],
+    );
+    return id;
+  },
   /** A prompt version owned by the bot fixture. */
   versionId: async ({ t, wsA, userA }) => {
     const botId = await insertBot(t, wsA);
@@ -140,22 +204,54 @@ export const ISOLATION_FIXTURES: Record<string, (ctx: IsolationContext) => Promi
     if (id === undefined) throw new Error('caseId fixture: insert returned no id');
     return id;
   },
-  /** A completed evaluation run, so result and cancellation routes receive a real foreign id. */
-  runId: async ({ t, wsA, userA }) => {
-    const botId = await insertBot(t, wsA);
+  /** A completed evaluation run and pending action run sharing the same foreign resource id. */
+  runId: async ({ t, wsA, userA, ids }) => {
+    const botId = ids['botId'];
+    const actionId = ids['actionId'];
+    if (botId === undefined || actionId === undefined) {
+      throw new Error('runId fixture: botId and actionId fixtures must run first');
+    }
     const datasets = await t.ds.query<{ id: string }[]>(
       `INSERT INTO eval_datasets (workspace_id, bot_id, name) VALUES ($1, $2, 'Isolation run eval') RETURNING id`,
       [wsA, botId],
     );
-    const rows = await t.ds.query<{ id: string }[]>(
-      `INSERT INTO eval_runs (workspace_id, bot_id, dataset_id, status, config, cases_snapshot,
-          cases_total, cases_done, summary, created_by, finished_at)
-       VALUES ($1, $2, $3, 'completed', '{}'::jsonb, '[]'::jsonb, 0, 0, '{}'::jsonb, $4, now())
-       RETURNING id`,
-      [wsA, botId, datasets[0]?.id, userA.id],
+    const contacts = await t.ds.query<{ id: string }[]>(
+      'INSERT INTO contacts (workspace_id) VALUES ($1) RETURNING id',
+      [wsA],
     );
-    const id = rows[0]?.id;
-    if (id === undefined) throw new Error('runId fixture: insert returned no id');
+    const datasetId = datasets[0]?.id;
+    const contactId = contacts[0]?.id;
+    if (datasetId === undefined || contactId === undefined) {
+      throw new Error('runId fixture: dataset or contact insert failed');
+    }
+    const id = newId();
+    const rows = await t.ds.query<{ id: string }[]>(
+      `INSERT INTO eval_runs (id, workspace_id, bot_id, dataset_id, status, config, cases_snapshot,
+          cases_total, cases_done, summary, created_by, finished_at)
+       VALUES ($1, $2, $3, $4, 'completed', '{}'::jsonb, '[]'::jsonb, 0, 0, '{}'::jsonb, $5, now())
+       RETURNING id`,
+      [id, wsA, botId, datasetId, userA.id],
+    );
+    if (rows[0]?.id !== id) throw new Error('runId fixture: eval run insert failed');
+    await t.ds.query(
+      `INSERT INTO bot_action_runs
+         (id, workspace_id, bot_id, action_id, action_version, contact_id, idempotency_key,
+          request_hash, payload_ciphertext, payload_iv, payload_tag, payload_key_version,
+          status, confirmation_expires_at)
+       VALUES ($1, $2, $3, $4, 1, $5, $6, 'isolation-hash', $7, $8, $9, 1,
+               'pending_confirmation', now() + interval '15 minutes')`,
+      [
+        id,
+        wsA,
+        botId,
+        actionId,
+        contactId,
+        `isolation-workspace-${id}`,
+        Buffer.from('sealed-test-payload'),
+        Buffer.alloc(12),
+        Buffer.alloc(16),
+      ],
+    );
     return id;
   },
   /** A knowledge source of a bot in workspace A. */
@@ -489,6 +585,16 @@ export const ISOLATION_BODIES: Record<string, (ids: Record<string, string>) => u
   }),
   'PATCH /api/v1/workspaces/:workspaceId/bots/:botId/tools/:toolId': () => ({
     description: 'Updated by workspace B.',
+  }),
+  'PATCH /api/v1/workspaces/:workspaceId/bots/:botId/actions/:actionId': () => ({
+    description: 'Updated by workspace B.',
+  }),
+  'POST /api/v1/workspaces/:workspaceId/bots/:botId/actions/:actionId/test': () => ({
+    arguments: { recordId: 'isolation-record' },
+    identity: { externalId: 'isolation-customer' },
+  }),
+  'PATCH /api/v1/workspaces/:workspaceId/action-runs/:runId/approval': () => ({
+    approved: false,
   }),
   'POST /api/v1/workspaces/:workspaceId/bots/:botId/prompt-versions/:versionId/activate':
     () => ({}),

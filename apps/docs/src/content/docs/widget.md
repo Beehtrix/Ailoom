@@ -43,8 +43,7 @@ document.querySelector('#help')?.addEventListener('click', () => AiloomChat.open
 
 ## Identifying visitors
 
-After the host application knows its signed-in customer, attach that customer's identity to the
-current widget visitor:
+For a non-sensitive contact label, a host page can attach identity fields to the current visitor:
 
 ```js
 await AiloomChat.identify({
@@ -56,11 +55,42 @@ await AiloomChat.identify({
 ```
 
 `identify()` is queued if the main bundle has not loaded yet. It updates only the current visitor's
-contact. An `externalId` already belonging to another contact is rejected rather than merged.
-Keep the identity call behind your application's authentication and authorization boundary. The
-widget visitor token is signed and workspace-bound, but it does not prove that the host-supplied
-external ID belongs to the current person; only send identity data your application has verified.
-Never place a workspace API key or provider credential in browser code.
+contact. An `externalId` already belonging to another contact is rejected rather than merged. A
+browser call is unverified and must never authorize account-specific reads or changes. Never place a
+workspace API key or provider credential in browser code.
+
+### Verified identity assertions
+
+To authorize customer-specific lookups, configure the bot's **Verified visitor identity** settings
+with your issuer and an Ed25519 public JWK. Keep the matching private key on your application
+server. Your server signs a short-lived JWT with `iss` set to the configured issuer, `aud` containing
+both the bot's public widget key and workspace ID, `sub` set to the immutable customer ID, `iat`,
+`exp` no more than two minutes later, and a unique UUID `jti`. Optional `email` and `name` claims are
+copied to the contact. The host page passes the signed token to the widget:
+
+```js
+await AiloomChat.identify({ assertion: signedAssertion });
+```
+
+AiLoom verifies the signature and claims, binds the subject to the current visitor contact, and
+rejects a reused `jti`. The JWT and its claims are not stored. A successfully verified identity can
+replace an earlier browser-claimed ID; an already verified contact cannot change customer ID.
+Assertions establish identity only. A connector still must constrain every customer-specific
+lookup to the verified subject, and a user-entered record ID is never proof of ownership.
+
+Visitors without a signed-in host account can prove email ownership with a one-time code:
+
+```js
+await AiloomChat.requestIdentityCode('buyer@example.com');
+// Ask the visitor for the code delivered to their inbox.
+await AiloomChat.identify({ email: 'buyer@example.com', code: '123456' });
+```
+
+Codes expire after ten minutes, can be used once, and allow five verification attempts. A new
+code invalidates the previous code for that visitor session. The API limits requests per session
+and IP; it stores keyed hashes rather than the email address or code in the challenge row. Email
+verification permits lookups explicitly bound to that verified address. It does not establish a
+host application's customer ID.
 
 ## Allowed origins
 

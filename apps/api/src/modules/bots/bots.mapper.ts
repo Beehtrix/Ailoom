@@ -9,6 +9,8 @@ export function toBotDto(bot: BotEntity): BotDto {
     id: bot.id,
     name: bot.name,
     publicKey: bot.publicKey,
+    identityIssuer: bot.identityIssuer,
+    identityPublicJwk: bot.identityPublicJwk,
     allowedOrigins: bot.allowedOrigins,
     chatCredentialId: bot.chatCredentialId,
     chatModel: bot.chatModel,

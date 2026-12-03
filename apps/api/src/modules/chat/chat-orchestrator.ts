@@ -30,6 +30,7 @@ import { PromptsService } from '../prompts';
 import { RetrievalService, selectUsedChunks, type RetrievalResult } from '../retrieval';
 import { ToolsService } from '../tools';
 import { validateToolArguments } from '../tools';
+import type { ToolVisitorIdentity } from '../tools/tool-executor';
 import { SpendCapService } from '../usage';
 import type { AnswerSink } from './answer-sink';
 import { AnswerVerifier, type AnswerVerificationResult } from './answer-verifier.service';
@@ -65,7 +66,12 @@ export interface OrchestratorInput {
   workspaceId: WorkspaceId;
   botId: string;
   mode:
-    | { kind: 'widget'; conversationId: string; content: string }
+    | {
+        kind: 'widget';
+        conversationId: string;
+        content: string;
+        identity?: ToolVisitorIdentity | null;
+      }
     | {
         kind: 'playground';
         history: { role: 'visitor' | 'ai'; content: string }[];
@@ -512,6 +518,7 @@ export class ChatOrchestrator {
                   configuredTool.name,
                   configuredTool.version,
                   redactUnknown(toolInput, bot.piiRedactionCategories),
+                  input.mode.kind === 'widget' ? (input.mode.identity ?? null) : null,
                   signal,
                   toolTraceCalls,
                 );

@@ -150,6 +150,14 @@ export function toConversationDetail(
     contact: {
       ...contactOf(row),
       externalId: row.contact_external_id,
+      identityVerifiedEmail: row.contact_identity_verified_email,
+      identityVerifiedAt:
+        row.contact_identity_verified_at === null ? null : iso(row.contact_identity_verified_at),
+      identityVerificationMethod: row.contact_identity_verification_method,
+      identityAssertionExpiresAt:
+        row.contact_identity_assertion_expires_at === null
+          ? null
+          : iso(row.contact_identity_assertion_expires_at),
       attributes: Object.fromEntries(
         Object.entries(row.contact_attributes ?? {})
           .slice(0, 30)

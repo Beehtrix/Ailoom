@@ -59,6 +59,27 @@ export function ContactSidebar({
           </dd>
         </div>
         <div>
+          <dt className="text-muted-foreground">{strings.conversations.identityVerification}</dt>
+          <dd>
+            {contact.identityVerificationMethod === null
+              ? strings.conversations.identityUnverified
+              : `${contact.identityVerificationMethod === 'host_assertion' ? strings.conversations.hostAssertion : strings.conversations.emailCode} · ${contact.identityVerifiedAt === null ? strings.conversations.unknown : new Date(contact.identityVerifiedAt).toLocaleString()}`}
+          </dd>
+          {contact.identityAssertionExpiresAt === null ? null : (
+            <dd className="text-xs text-muted-foreground">
+              {strings.conversations.assertionExpiry(
+                new Date(contact.identityAssertionExpiresAt).toLocaleString(),
+              )}
+            </dd>
+          )}
+        </div>
+        {contact.identityVerifiedEmail === null ? null : (
+          <div>
+            <dt className="text-muted-foreground">{strings.conversations.verifiedEmail}</dt>
+            <dd className="break-all">{contact.identityVerifiedEmail}</dd>
+          </div>
+        )}
+        <div>
           <dt className="text-muted-foreground">{strings.conversations.firstSeen}</dt>
           <dd>{new Date(contact.firstSeenAt).toLocaleString()}</dd>
         </div>

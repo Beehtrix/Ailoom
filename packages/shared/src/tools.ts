@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 import { z } from 'zod';
 
+import { emailSchema } from './auth.js';
+
 /** V1 deliberately exposes only a small input schema admins can understand and review. */
 export const botToolInputFieldSchema = z.object({
   name: z.string().regex(/^[a-z][a-zA-Z0-9_]{0,39}$/),
@@ -25,6 +27,11 @@ export const botToolQueryBindingSchema = z.discriminatedUnion('source', [
     parameter: z.string().regex(/^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$/),
     value: z.string().max(500),
   }),
+  z.object({
+    source: z.literal('identity'),
+    parameter: z.string().regex(/^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$/),
+    field: z.enum(['externalId', 'email']),
+  }),
 ]);
 
 export const botToolResponseFieldSchema = z.object({
@@ -32,6 +39,13 @@ export const botToolResponseFieldSchema = z.object({
   name: z.string().regex(/^[a-z][a-zA-Z0-9_]{0,39}$/),
   description: z.string().trim().min(1).max(300),
   visibleToVisitor: z.boolean().default(true),
+  /** Customer data is returned only for calls bound to a server-verified identity. */
+  classification: z.enum(['public', 'customer']).optional(),
+});
+
+export const botToolResourceOwnerSchema = z.object({
+  path: z.string().regex(/^[a-zA-Z0-9_.$[\]-]{1,160}$/),
+  identityField: z.enum(['externalId', 'email']),
 });
 
 /** Workspace admin configuration. Endpoint and HTTP method never come from model arguments. */
@@ -61,6 +75,8 @@ const botToolConfigSchema = z.object({
   inputs: z.array(botToolInputFieldSchema).max(20),
   query: z.array(botToolQueryBindingSchema).max(30),
   responseFields: z.array(botToolResponseFieldSchema).min(1).max(30),
+  /** The upstream owner field that must equal the server-bound visitor identity. */
+  resourceOwner: botToolResourceOwnerSchema.nullable().optional(),
   /** Development/test fixture: already-projected values; never accepted in production. */
   mockResponse: z
     .record(
@@ -149,6 +165,38 @@ export const createBotToolSchema = botToolConfigSchema.superRefine((tool, ctx) =
     }
     resultNames.add(field.name);
   }
+  const identityBindings = tool.query.filter((binding) => binding.source === 'identity');
+  const hasCustomerFields = tool.responseFields.some(
+    (field) => field.classification === 'customer',
+  );
+  if (hasCustomerFields && identityBindings.length === 0) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['query'],
+      message: 'Customer data requires a server-bound verified identity parameter.',
+    });
+  }
+  if (hasCustomerFields) {
+    const ownerField = tool.resourceOwner?.identityField;
+    if (
+      tool.resourceOwner === undefined ||
+      ownerField === undefined ||
+      !identityBindings.some((binding) => binding.field === ownerField)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['resourceOwner'],
+        message:
+          'Customer data requires an upstream owner field that can be compared with the same verified identity binding.',
+      });
+    }
+  } else if (tool.resourceOwner !== null && tool.resourceOwner !== undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['resourceOwner'],
+      message: 'Configure an owner check only when a response field contains customer data.',
+    });
+  }
   for (const name of Object.keys(tool.mockResponse ?? {})) {
     if (!tool.responseFields.some((field) => field.name === name && field.visibleToVisitor)) {
       ctx.addIssue({
@@ -177,11 +225,17 @@ export const createBotToolSchema = botToolConfigSchema.superRefine((tool, ctx) =
         message: 'Select the tool from a fresh server discovery before saving.',
       });
     }
-    if (tool.query.length > 0 || tool.mockResponse !== null) {
+    if (
+      tool.query.length > 0 ||
+      tool.mockResponse !== null ||
+      identityBindings.length > 0 ||
+      hasCustomerFields ||
+      (tool.resourceOwner !== null && tool.resourceOwner !== undefined)
+    ) {
       ctx.addIssue({
         code: 'custom',
         path: ['transport'],
-        message: 'MCP tools do not use HTTP query bindings or mock responses.',
+        message: 'MCP tools do not support HTTP bindings or customer data classification.',
       });
     }
     if (tool.enabled && (!tool.readOnlyApproved || !tool.schemaApproved)) {
@@ -284,6 +338,21 @@ export const botToolDtoSchema = botToolConfigSchema.extend({
 export type BotToolInputField = z.infer<typeof botToolInputFieldSchema>;
 export type CreateBotToolRequest = z.input<typeof createBotToolRequestSchema>;
 export type BotToolDto = z.output<typeof botToolDtoSchema>;
+
+/** A synthetic identity supplied only while an admin tests a customer-scoped lookup. */
+export const toolTestIdentitySchema = z
+  .object({
+    externalId: z.string().trim().min(1).max(255).nullable(),
+    email: emailSchema.nullable(),
+  })
+  .refine((identity) => identity.externalId !== null || identity.email !== null, {
+    message: 'Provide a synthetic external ID or email.',
+  });
+export const testBotToolRequestSchema = z.object({
+  identity: toolTestIdentitySchema.nullable().optional(),
+});
+export type ToolTestIdentity = z.infer<typeof toolTestIdentitySchema>;
+export type TestBotToolRequest = z.infer<typeof testBotToolRequestSchema>;
 
 /** Safe summary returned from admin-only MCP discovery; schema is normalized before display. */
 export const discoveredMcpToolSchema = z.object({

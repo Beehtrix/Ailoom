@@ -13,7 +13,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-import { NO_ANSWER_BEHAVIORS, type NoAnswerBehavior } from '@app/shared';
+import { NO_ANSWER_BEHAVIORS, type IdentityPublicJwk, type NoAnswerBehavior } from '@app/shared';
 import type { EvalGate, PiiRedactionCategory } from '@app/shared';
 
 import type { WorkspaceId } from '../../db/ids';
@@ -53,6 +53,13 @@ export class BotEntity extends TenantEntity {
   /** `pk_live_…`, embedded in the widget snippet. */
   @Column({ type: 'text' })
   publicKey!: string;
+
+  /** Public host key only; never store the matching private signing key in AiLoom. */
+  @Column({ type: 'text', nullable: true })
+  identityIssuer!: string | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  identityPublicJwk!: IdentityPublicJwk | null;
 
   /** Empty = widget disabled (safe default). */
   @Column({ type: 'text', array: true, default: () => "'{}'" })

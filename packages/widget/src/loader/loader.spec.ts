@@ -17,18 +17,22 @@ function fakeHandle(): {
   handle: WidgetAppHandle;
   open: ReturnType<typeof vi.fn>;
   identify: ReturnType<typeof vi.fn>;
+  requestIdentityCode: ReturnType<typeof vi.fn>;
 } {
   const open = vi.fn();
   const identify = vi.fn(() => Promise.resolve());
+  const requestIdentityCode = vi.fn(() => Promise.resolve());
   return {
     handle: {
       open,
       close: vi.fn(),
       identify,
+      requestIdentityCode,
       on: vi.fn(() => () => undefined),
     },
     open,
     identify,
+    requestIdentityCode,
   };
 }
 
@@ -91,6 +95,16 @@ describe('installLoader', () => {
     await identifying;
 
     expect(identify).toHaveBeenCalledWith({ externalId: 'customer-42' });
+  });
+
+  it('queues identity-code requests until the main bundle is mounted', async () => {
+    const { handle, requestIdentityCode } = fakeHandle();
+    const mountMain = vi.fn(() => Promise.resolve(handle));
+    const installed = installLoader(scriptWith({ key: 'pk_live_a' }), { mountMain });
+
+    await installed?.api.requestIdentityCode('buyer@example.com');
+
+    expect(requestIdentityCode).toHaveBeenCalledWith('buyer@example.com');
   });
 
   it('warns once and does nothing when data-key is missing', () => {

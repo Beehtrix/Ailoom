@@ -17,6 +17,7 @@ export interface AppHandle {
   open(): void;
   close(): void;
   identify(identity: IdentifyContactRequest): Promise<void>;
+  requestIdentityCode(email: string): Promise<void>;
   on(event: WidgetEventName, handler: () => void): () => void;
 }
 
@@ -68,11 +69,22 @@ export function mountApp(shadowRoot: ShadowRoot, options: MountOptions): Promise
     resolve: () => void;
     reject: (error: unknown) => void;
   }[] = [];
+  const pendingIdentityCodes: {
+    email: string;
+    resolve: () => void;
+    reject: (error: unknown) => void;
+  }[] = [];
 
   const identify = (identity: IdentifyContactRequest): Promise<void> => {
     if (identifyClient !== null) return identifyClient.identify(identity);
     return new Promise<void>((resolve, reject) => {
       pendingIdentities.push({ identity, resolve, reject });
+    });
+  };
+  const requestIdentityCode = (email: string): Promise<void> => {
+    if (identifyClient !== null) return identifyClient.requestIdentityCode(email);
+    return new Promise<void>((resolve, reject) => {
+      pendingIdentityCodes.push({ email, resolve, reject });
     });
   };
 
@@ -110,6 +122,9 @@ export function mountApp(shadowRoot: ShadowRoot, options: MountOptions): Promise
           for (const pending of pendingIdentities.splice(0)) {
             void created.identify(pending.identity).then(pending.resolve, pending.reject);
           }
+          for (const pending of pendingIdentityCodes.splice(0)) {
+            void created.requestIdentityCode(pending.email).then(pending.resolve, pending.reject);
+          }
           const config = await created.config();
           options.onAppearance?.(config.themeColor, config.textColor);
           const conversation = await created.currentConversation();
@@ -123,6 +138,7 @@ export function mountApp(shadowRoot: ShadowRoot, options: MountOptions): Promise
           });
         } catch (error: unknown) {
           for (const pending of pendingIdentities.splice(0)) pending.reject(error);
+          for (const pending of pendingIdentityCodes.splice(0)) pending.reject(error);
           if (alive.current) dispatch({ type: 'unavailable' });
         }
       })();
@@ -283,6 +299,7 @@ export function mountApp(shadowRoot: ShadowRoot, options: MountOptions): Promise
       launcher?.focus();
     },
     identify,
+    requestIdentityCode,
     on(event, handler) {
       let set = listeners.get(event);
       if (set === undefined) {

@@ -21,6 +21,9 @@ function contact(overrides: Partial<ContactEntity> = {}): ContactEntity {
     externalId: null,
     email: null,
     name: null,
+    identityVerifiedAt: null,
+    identityVerificationMethod: null,
+    identityAssertionExpiresAt: null,
     attributes: null,
     firstSeenAt: NOW,
     lastSeenAt: NOW,
@@ -53,6 +56,15 @@ function service(row: ContactEntity, claimed: ContactEntity | null = null) {
       callback({}),
     ),
   };
+  const emailIdentity = {
+    request: vi.fn().mockResolvedValue(undefined),
+    verify: vi.fn().mockResolvedValue({
+      externalId: `email:${CONTACT_ID}`,
+      email: 'verified@example.com',
+      expiresAt: null,
+      verificationMethod: 'email_otp',
+    }),
+  };
   const instance = new WidgetService(
     new FixedClock(NOW),
     {} as never,
@@ -63,11 +75,55 @@ function service(row: ContactEntity, claimed: ContactEntity | null = null) {
     {} as never,
     events as never,
     dataSource as never,
+    {
+      verify: vi.fn().mockResolvedValue({
+        externalId: 'verified-42',
+        email: 'verified@example.com',
+        expiresAt: new Date('2026-01-01T00:02:00Z'),
+        verificationMethod: 'host_assertion',
+      }),
+    } as never,
+    emailIdentity as never,
   );
-  return { instance, contacts, events, findByExternalId, updateById };
+  return { instance, contacts, events, findByExternalId, updateById, emailIdentity };
 }
 
 describe('WidgetService.identify', () => {
+  it('does not provide browser-claimed identity as a protected tool binding', async () => {
+    const { instance } = service(contact({ externalId: 'browser-claimed-id' }));
+
+    await expect(instance.toolIdentity(visitor())).resolves.toBeNull();
+  });
+
+  it('only returns identity fields established by the verification method', async () => {
+    const host = service(
+      contact({
+        externalId: 'customer-42',
+        identityVerifiedAt: NOW,
+        identityVerificationMethod: 'host_assertion',
+        identityVerifiedEmail: 'verified@example.com',
+      }),
+    );
+    const email = service(
+      contact({
+        externalId: `email:${CONTACT_ID}`,
+        email: 'someone-else@example.com',
+        identityVerifiedAt: NOW,
+        identityVerificationMethod: 'email_otp',
+        identityVerifiedEmail: 'verified@example.com',
+      }),
+    );
+
+    await expect(host.instance.toolIdentity(visitor())).resolves.toEqual({
+      externalId: 'customer-42',
+      email: 'verified@example.com',
+    });
+    await expect(email.instance.toolIdentity(visitor())).resolves.toEqual({
+      externalId: null,
+      email: 'verified@example.com',
+    });
+  });
+
   it('merges identity attributes without replacing existing contact fields', async () => {
     const { instance, events, updateById } = service(
       contact({ email: 'existing@example.com', name: 'Existing', attributes: { plan: 'free' } }),
@@ -98,6 +154,69 @@ describe('WidgetService.identify', () => {
       workspaceId: WORKSPACE_ID,
       contactId: CONTACT_ID,
     });
+  });
+
+  it('stores identity as verified only after assertion verification', async () => {
+    const { instance, updateById } = service(contact());
+
+    await instance.identify(visitor(), { assertion: 'signed-assertion' });
+
+    expect(updateById).toHaveBeenCalledWith(
+      WORKSPACE_ID,
+      CONTACT_ID,
+      expect.objectContaining({
+        externalId: 'verified-42',
+        email: 'verified@example.com',
+        identityVerifiedAt: NOW,
+        identityVerificationMethod: 'host_assertion',
+        identityAssertionExpiresAt: new Date('2026-01-01T00:02:00Z'),
+      }),
+      expect.anything(),
+    );
+  });
+
+  it('lets a valid assertion replace an unverified browser claimed identity', async () => {
+    const { instance, updateById } = service(contact({ externalId: 'browser-claimed-id' }));
+
+    await instance.identify(visitor(), { assertion: 'signed-assertion' });
+
+    expect(updateById).toHaveBeenCalledWith(
+      WORKSPACE_ID,
+      CONTACT_ID,
+      expect.objectContaining({ externalId: 'verified-42', identityVerifiedAt: NOW }),
+      expect.anything(),
+    );
+  });
+
+  it('verifies an email code and records only that email as verified', async () => {
+    const { instance, updateById } = service(contact());
+
+    await instance.identify(visitor(), { email: 'verified@example.com', code: '123456' });
+
+    expect(updateById).toHaveBeenCalledWith(
+      WORKSPACE_ID,
+      CONTACT_ID,
+      expect.objectContaining({
+        externalId: `email:${CONTACT_ID}`,
+        email: 'verified@example.com',
+        identityVerifiedAt: NOW,
+        identityVerificationMethod: 'email_otp',
+        identityVerifiedEmail: 'verified@example.com',
+        identityAssertionExpiresAt: null,
+      }),
+      expect.anything(),
+    );
+  });
+
+  it('requests email codes through the session-bound verifier', async () => {
+    const { instance, emailIdentity } = service(contact());
+
+    await expect(
+      instance.requestIdentityCode(visitor(), { email: 'visitor@example.com' }),
+    ).resolves.toEqual({
+      sent: true,
+    });
+    expect(emailIdentity.request).toHaveBeenCalledWith(visitor(), 'visitor@example.com');
   });
 
   it('rejects an external id claimed by another contact', async () => {

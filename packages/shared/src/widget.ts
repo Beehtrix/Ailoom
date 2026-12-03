@@ -28,6 +28,19 @@ export const identifyContactSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   attributes: z.record(z.string().trim().min(1).max(64), z.unknown()).optional(),
 });
+export const identifyContactAssertionSchema = z.object({
+  assertion: z.string().min(1).max(4096),
+});
+export const requestIdentityCodeSchema = z.object({ email: emailSchema });
+export const identifyContactCodeSchema = z.object({
+  email: emailSchema,
+  code: z.string().regex(/^\d{6}$/),
+});
+export const identifyContactRequestSchema = z.union([
+  identifyContactSchema,
+  identifyContactAssertionSchema,
+  identifyContactCodeSchema,
+]);
 
 /** The contact identity after a successful identify call. */
 export const identifyContactResponseSchema = z.object({
@@ -106,7 +119,7 @@ export const rateConversationSchema = z.object({
 
 export type CreateSessionRequest = z.infer<typeof createSessionSchema>;
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;
-export type IdentifyContactRequest = z.infer<typeof identifyContactSchema>;
+export type IdentifyContactRequest = z.infer<typeof identifyContactRequestSchema>;
 export type IdentifyContactResponse = z.infer<typeof identifyContactResponseSchema>;
 export type WidgetConfig = z.infer<typeof widgetConfigSchema>;
 export type WidgetMessage = z.infer<typeof widgetMessageSchema>;

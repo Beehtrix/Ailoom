@@ -235,7 +235,7 @@ function widget(
   return {
     workspaceId: seeded.workspaceId,
     botId: seeded.botId,
-    mode: { kind: 'widget', conversationId: seeded.conversationId, content },
+    mode: { kind: 'widget', conversationId: seeded.conversationId, content, identity: null },
     signal,
   };
 }
@@ -336,15 +336,24 @@ function build(
         required: [],
         additionalProperties: false,
       }),
-      executeByName: (...args: unknown[]) => {
+      executeByName: (
+        _workspaceId: unknown,
+        _botId: unknown,
+        _conversationId: unknown,
+        _turnId: unknown,
+        _toolId: unknown,
+        name: string,
+        version: number,
+        input: unknown,
+        _identity: unknown,
+        _signal: unknown,
+        traceCalls: TraceToolCall[],
+      ) => {
         if (failToolExecution) return Promise.reject(new AppError('internal_error'));
-        const traceCalls = args[9] as TraceToolCall[];
-        const name = args[5] as string;
-        const version = args[6] as number;
         traceCalls.push({
           name,
           toolVersion: version,
-          inputFields: Object.keys(args[7] as Record<string, unknown>),
+          inputFields: Object.keys(input as Record<string, unknown>),
           outputFields: ['status'],
           status: 'complete',
           durationMs: 1,

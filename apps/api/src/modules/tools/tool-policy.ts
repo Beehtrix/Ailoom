@@ -70,11 +70,22 @@ export function validateToolArguments(
 }
 
 /** Merge only reviewed fields into the admin-fixed endpoint's query. */
-export function buildToolUrl(tool: BotToolDto, rawArguments: unknown): URL {
+export function buildToolUrl(
+  tool: BotToolDto,
+  rawArguments: unknown,
+  identity: { externalId: string | null; email: string | null } | null = null,
+): URL {
   const args = validateToolArguments(tool, rawArguments);
   const target = new URL(tool.endpoint);
   for (const binding of tool.query) {
-    const value = binding.source === 'input' ? args[binding.input] : binding.value;
+    let value: unknown;
+    if (binding.source === 'input') value = args[binding.input];
+    else if (binding.source === 'fixed') value = binding.value;
+    else {
+      if (identity === null) throw new AppError('unauthorized');
+      value = identity[binding.field];
+      if (value === null) throw new AppError('unauthorized');
+    }
     if (value !== undefined) {
       const encoded =
         typeof value === 'string'
@@ -117,4 +128,25 @@ export function projectToolResponse(tool: BotToolDto, response: unknown): Record
     }
   }
   return projected;
+}
+
+/** Fail closed when an endpoint returns a record owned by someone other than this visitor. */
+export function assertToolResourceOwner(
+  tool: BotToolDto,
+  response: unknown,
+  identity: { externalId: string | null; email: string | null } | null,
+): void {
+  const hasCustomerFields = tool.responseFields.some(
+    (field) => field.classification === 'customer',
+  );
+  if (!hasCustomerFields) return;
+  const owner = tool.resourceOwner;
+  if (owner === undefined || owner === null || identity === null) {
+    throw new AppError('unauthorized');
+  }
+  const expected = identity[owner.identityField];
+  const actual = getPath(response, owner.path);
+  if (expected === null || typeof actual !== 'string' || actual !== expected) {
+    throw new AppError('unauthorized');
+  }
 }

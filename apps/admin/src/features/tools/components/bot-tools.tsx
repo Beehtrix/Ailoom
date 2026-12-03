@@ -13,6 +13,7 @@ import { errorMessage } from '@/lib/error-message';
 import { strings } from '@/strings';
 import {
   createBotToolSchema,
+  toolTestIdentitySchema,
   type BotToolDto,
   type CreateBotToolRequest,
   type McpDiscoveryResult,
@@ -47,6 +48,7 @@ interface Draft {
   inputs: string;
   query: string;
   responseFields: string;
+  resourceOwner: string;
   mockResponse: string;
   timeoutMs: string;
   maxCalls: string;
@@ -74,6 +76,7 @@ const emptyDraft = (): Draft => ({
   inputs: '[]',
   query: '[]',
   responseFields: '[]',
+  resourceOwner: 'null',
   mockResponse: 'null',
   timeoutMs: '5000',
   maxCalls: '1',
@@ -102,6 +105,7 @@ function fromTool(tool: BotToolDto): Draft {
     inputs: JSON.stringify(tool.inputs, null, 2),
     query: JSON.stringify(tool.query, null, 2),
     responseFields: JSON.stringify(tool.responseFields, null, 2),
+    resourceOwner: JSON.stringify(tool.resourceOwner ?? null, null, 2),
     mockResponse: JSON.stringify(tool.mockResponse, null, 2),
     timeoutMs: String(tool.timeoutMs),
     maxCalls: String(tool.maxCalls),
@@ -136,6 +140,7 @@ function toRequest(draft: Draft): CreateBotToolRequest {
     inputs: json(draft.inputs, 'Inputs'),
     query: json(draft.query, 'Query bindings'),
     responseFields: json(draft.responseFields, 'Response fields'),
+    resourceOwner: json(draft.resourceOwner, 'Resource owner'),
     mockResponse: json(draft.mockResponse, 'Mock response'),
     timeoutMs: Number(draft.timeoutMs),
     maxCalls: Number(draft.maxCalls),
@@ -189,6 +194,7 @@ export function BotTools({ workspaceId, botId }: { workspaceId: string; botId: s
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [formError, setFormError] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<Record<string, unknown> | null>(null);
+  const [testIdentity, setTestIdentity] = useState('null');
   const [discovered, setDiscovered] = useState<McpDiscoveryResult | null>(null);
   const selected = useMemo(
     () => tools.data?.find((tool) => tool.id === selectedId),
@@ -209,6 +215,7 @@ export function BotTools({ workspaceId, botId }: { workspaceId: string; botId: s
         inputs: json(draft.inputs, 'Inputs'),
         query: json(draft.query, 'Query bindings'),
         responseFields: json(draft.responseFields, 'Response fields'),
+        resourceOwner: json(draft.resourceOwner, 'Resource owner'),
         mockResponse: json(draft.mockResponse, 'Mock response'),
         timeoutMs: Number(draft.timeoutMs),
         maxCalls: Number(draft.maxCalls),
@@ -229,6 +236,9 @@ export function BotTools({ workspaceId, botId }: { workspaceId: string; botId: s
       'remoteToolName',
       'description',
       'inputs',
+      'query',
+      'responseFields',
+      'resourceOwner',
       'authHeaderName',
       'authToken',
     ].includes(key);
@@ -662,6 +672,18 @@ export function BotTools({ workspaceId, botId }: { workspaceId: string; botId: s
           />
           {draft.transport === 'http' ? (
             <JsonField
+              id="tool-resource-owner"
+              label={strings.tools.resourceOwner}
+              help={strings.tools.resourceOwnerHelp}
+              value={draft.resourceOwner}
+              disabled={!isAdmin}
+              onChange={(v) => {
+                set('resourceOwner', v);
+              }}
+            />
+          ) : null}
+          {draft.transport === 'http' ? (
+            <JsonField
               id="tool-mock-response"
               label={strings.tools.mockResponse}
               help={strings.tools.mockResponseHelp}
@@ -704,6 +726,16 @@ export function BotTools({ workspaceId, botId }: { workspaceId: string; botId: s
               set('testArguments', v);
             }}
           />
+          {draft.transport === 'http' ? (
+            <JsonField
+              id="tool-test-identity"
+              label={strings.tools.testIdentity}
+              help={strings.tools.testIdentityHelp}
+              value={testIdentity}
+              disabled={!isAdmin}
+              onChange={setTestIdentity}
+            />
+          ) : null}
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -796,11 +828,33 @@ export function BotTools({ workspaceId, botId }: { workspaceId: string; botId: s
                 }
                 onClick={() => {
                   setTestResult(null);
-                  test.mutate(selectedId, {
-                    onSuccess: (result) => {
-                      setTestResult(result);
+                  let identity: { externalId: string | null; email: string | null } | null;
+                  try {
+                    const value = json(testIdentity, 'Test identity');
+                    if (value === null) {
+                      identity = null;
+                    } else {
+                      const parsed = toolTestIdentitySchema.safeParse(value);
+                      if (!parsed.success) {
+                        setFormError(strings.tools.invalidSettings);
+                        return;
+                      }
+                      identity = parsed.data;
+                    }
+                  } catch (error) {
+                    setFormError(
+                      error instanceof Error ? error.message : strings.tools.invalidSettings,
+                    );
+                    return;
+                  }
+                  test.mutate(
+                    { toolId: selectedId, identity },
+                    {
+                      onSuccess: (result) => {
+                        setTestResult(result);
+                      },
                     },
-                  });
+                  );
                 }}
               >
                 {test.isPending ? strings.tools.testing : strings.tools.test}

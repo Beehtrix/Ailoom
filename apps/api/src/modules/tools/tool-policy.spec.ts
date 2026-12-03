@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vitest';
 
-import { botToolDtoSchema } from '@app/shared';
+import { botToolDtoSchema, createBotToolSchema } from '@app/shared';
 
-import { buildToolUrl, projectToolResponse, validateToolArguments } from './tool-policy';
+import {
+  assertToolResourceOwner,
+  buildToolUrl,
+  projectToolResponse,
+  validateToolArguments,
+} from './tool-policy';
 
 const tool = botToolDtoSchema.parse({
   id: '0193b502-331d-7b12-8af4-6322e278e3f1',
@@ -75,5 +80,83 @@ describe('tool policy', () => {
         accessToken: 'secret',
       }),
     ).toEqual({ available: true });
+  });
+
+  it('binds customer queries to the verified subject and checks the returned resource owner', () => {
+    const customerTool = botToolDtoSchema.parse({
+      ...tool,
+      query: [
+        { source: 'input', parameter: 'order_id', input: 'sku' },
+        { source: 'identity', parameter: 'customer_id', field: 'externalId' },
+      ],
+      responseFields: [
+        {
+          path: 'order.status',
+          name: 'status',
+          description: 'Order status.',
+          visibleToVisitor: true,
+          classification: 'customer',
+        },
+      ],
+      resourceOwner: { path: 'order.customer_id', identityField: 'externalId' },
+    });
+    const identity = { externalId: 'customer-42', email: null };
+    const url = buildToolUrl(customerTool, { sku: 'order-9' }, identity);
+    expect(url.searchParams.get('customer_id')).toBe('customer-42');
+    expect(() => buildToolUrl(customerTool, { sku: 'order-9' })).toThrow(
+      expect.objectContaining({ code: 'unauthorized' }),
+    );
+    expect(() =>
+      buildToolUrl(customerTool, { sku: 'order-9', customer_id: 'attacker-choice' }, identity),
+    ).toThrow();
+
+    expect(() => {
+      assertToolResourceOwner(
+        customerTool,
+        { order: { customer_id: 'customer-42', status: 'shipped' } },
+        identity,
+      );
+    }).not.toThrow();
+    expect(() => {
+      assertToolResourceOwner(
+        customerTool,
+        { order: { customer_id: 'customer-99', status: 'shipped' } },
+        identity,
+      );
+    }).toThrow(expect.objectContaining({ code: 'unauthorized' }));
+    expect(() => {
+      assertToolResourceOwner(customerTool, { order: { status: 'shipped' } }, identity);
+    }).toThrow(expect.objectContaining({ code: 'unauthorized' }));
+  });
+
+  it('refuses customer data definitions without a matching owner check', () => {
+    const definition = {
+      ...tool,
+      transport: 'http',
+      query: [{ source: 'identity', parameter: 'customer_id', field: 'externalId' }],
+      responseFields: [
+        {
+          path: 'account.balance',
+          name: 'balance',
+          description: 'Account balance.',
+          visibleToVisitor: true,
+          classification: 'customer',
+        },
+      ],
+    };
+
+    expect(createBotToolSchema.safeParse(definition).success).toBe(false);
+    expect(
+      createBotToolSchema.safeParse({
+        ...definition,
+        resourceOwner: { path: 'account.customer_id', identityField: 'externalId' },
+      }).success,
+    ).toBe(true);
+    expect(
+      createBotToolSchema.safeParse({
+        ...definition,
+        resourceOwner: { path: 'account.email', identityField: 'email' },
+      }).success,
+    ).toBe(false);
   });
 });

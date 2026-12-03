@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { createHmac, generateKeyPairSync, randomUUID, sign as signBytes } from 'node:crypto';
+
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestApp, type TestApp } from '../helpers/app';
@@ -178,6 +180,7 @@ describe('widget sessions, config and conversations', () => {
     const bot = await createBot();
     const first = await session(bot);
     const second = await session(bot);
+    expect(second.contactId).not.toBe(first.contactId);
 
     const firstResponse = await t.http
       .post('/api/widget/v1/contacts/identify')
@@ -194,6 +197,164 @@ describe('widget sessions, config and conversations', () => {
 
     expect(secondResponse.status).toBe(409);
     expect(codeOf(secondResponse.body)).toBe('conflict');
+  });
+
+  it('verifies host identity assertions for the current bot and workspace once', async () => {
+    const bot = await createBot();
+    const visitor = await session(bot);
+    const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+    const jwk = publicKey.export({ format: 'jwk' });
+    const issuer = 'https://accounts.example.com';
+    await t.ds.query(
+      `UPDATE bots SET identity_issuer = $3, identity_public_jwk = $4::jsonb
+        WHERE workspace_id = $1 AND id = $2`,
+      [workspaceId, bot.id, issuer, JSON.stringify({ kty: jwk.kty, crv: jwk.crv, x: jwk.x })],
+    );
+
+    const signAssertion = (audience: string | string[], assertionId: string): string => {
+      const issuedAt = Math.floor(Date.now() / 1000);
+      const header = Buffer.from(JSON.stringify({ alg: 'EdDSA', typ: 'JWT' })).toString(
+        'base64url',
+      );
+      const payload = Buffer.from(
+        JSON.stringify({
+          iss: issuer,
+          aud: audience,
+          sub: 'customer-42',
+          email: 'buyer@example.com',
+          iat: issuedAt,
+          exp: issuedAt + 120,
+          jti: assertionId,
+        }),
+      ).toString('base64url');
+      const input = `${header}.${payload}`;
+      const signature = signBytes(null, Buffer.from(input), privateKey).toString('base64url');
+      return `${input}.${signature}`;
+    };
+
+    const wrongAudience = await t.http
+      .post('/api/widget/v1/contacts/identify')
+      .set('Origin', ALLOWED)
+      .set('Authorization', `Bearer ${visitor.token}`)
+      .send({
+        assertion: signAssertion(
+          [bot.publicKey, '0190b000-0000-7000-8000-000000000004'],
+          randomUUID(),
+        ),
+      });
+    expect(wrongAudience.status).toBe(401);
+
+    const assertion = signAssertion([bot.publicKey, workspaceId], randomUUID());
+    const verified = await t.http
+      .post('/api/widget/v1/contacts/identify')
+      .set('Origin', ALLOWED)
+      .set('Authorization', `Bearer ${visitor.token}`)
+      .send({ assertion });
+    expect(verified.status).toBe(201);
+    expect(verified.body).toMatchObject({
+      contactId: visitor.contactId,
+      externalId: 'customer-42',
+      email: 'buyer@example.com',
+    });
+
+    const replay = await t.http
+      .post('/api/widget/v1/contacts/identify')
+      .set('Origin', ALLOWED)
+      .set('Authorization', `Bearer ${visitor.token}`)
+      .send({ assertion });
+    expect(replay.status).toBe(401);
+    const stored = await t.ds.query<
+      { identity_verification_method: string; identity_assertion_expires_at: Date }[]
+    >(
+      `SELECT identity_verification_method, identity_assertion_expires_at
+         FROM contacts WHERE workspace_id = $1 AND id = $2`,
+      [workspaceId, visitor.contactId],
+    );
+    expect(stored[0]).toMatchObject({ identity_verification_method: 'host_assertion' });
+    expect(stored[0]?.identity_assertion_expires_at).toBeInstanceOf(Date);
+  });
+
+  it('verifies an email code only for the visitor session that requested it', async () => {
+    const bot = await createBot();
+    const first = await session(bot);
+    const second = await session(bot);
+    expect(second.contactId).not.toBe(first.contactId);
+    const requested = await t.http
+      .post('/api/widget/v1/contacts/identity-code')
+      .set('Origin', ALLOWED)
+      .set('Authorization', `Bearer ${first.token}`)
+      .send({ email: 'Buyer@Example.com' });
+
+    expect(requested.status).toBe(201);
+    expect(requested.body).toEqual({ sent: true });
+    const jobs = await t.ds.query<{ data: { data: { code: string } } }[]>(
+      `SELECT data FROM pgboss.job
+        WHERE name = 'email.send' AND data->>'template' = 'visitor_identity_code'
+          AND data->>'to' = 'buyer@example.com'
+        ORDER BY created_on DESC LIMIT 1`,
+    );
+    const code = jobs[0]?.data.data.code;
+    if (code === undefined) throw new Error('no visitor identity code was queued');
+
+    const foreignSession = await t.http
+      .post('/api/widget/v1/contacts/identify')
+      .set('Origin', ALLOWED)
+      .set('Authorization', `Bearer ${second.token}`)
+      .send({ email: 'buyer@example.com', code });
+    expect(foreignSession.status).toBe(401);
+    const afterForeign = await t.ds.query<{ attempt_count: number; consumed_at: Date | null }[]>(
+      `SELECT attempt_count, consumed_at FROM visitor_identity_codes WHERE contact_id = $1`,
+      [first.contactId],
+    );
+    expect(afterForeign[0]).toMatchObject({ attempt_count: 0, consumed_at: null });
+
+    const verified = await t.http
+      .post('/api/widget/v1/contacts/identify')
+      .set('Origin', ALLOWED)
+      .set('Authorization', `Bearer ${first.token}`)
+      .send({ email: 'buyer@example.com', code });
+    const challenge = await t.ds.query<
+      { attempt_count: number; consumed_at: Date | null; email_hash: string; code_hash: string }[]
+    >(
+      `SELECT attempt_count, consumed_at, encode(email_hash, 'hex') AS email_hash,
+              encode(code_hash, 'hex') AS code_hash
+         FROM visitor_identity_codes WHERE contact_id = $1`,
+      [first.contactId],
+    );
+    const expectedCodeHash = createHmac('sha256', t.config.widgetSecret)
+      .update(`ailoom:visitor-identity:code:v1:${code}`)
+      .digest('hex');
+    expect(verified.status).toBe(201);
+    expect(challenge[0]?.code_hash).toBe(expectedCodeHash);
+    expect(verified.body).toMatchObject({
+      contactId: first.contactId,
+      email: 'buyer@example.com',
+      externalId: `email:${first.contactId}`,
+    });
+
+    const contact = await t.ds.query<
+      {
+        identity_verification_method: string;
+        identity_verified_email: string;
+        identity_assertion_expires_at: Date | null;
+      }[]
+    >(
+      `SELECT identity_verification_method, identity_verified_email, identity_assertion_expires_at
+         FROM contacts WHERE id = $1`,
+      [first.contactId],
+    );
+    expect(contact[0]).toMatchObject({
+      identity_verification_method: 'email_otp',
+      identity_verified_email: 'buyer@example.com',
+      identity_assertion_expires_at: null,
+    });
+
+    const replay = await t.http
+      .post('/api/widget/v1/contacts/identify')
+      .set('Origin', ALLOWED)
+      .set('Authorization', `Bearer ${first.token}`)
+      .send({ email: 'buyer@example.com', code });
+    expect(replay.status).toBe(401);
   });
 
   it('starts a new contact when a token for another bot is presented', async () => {

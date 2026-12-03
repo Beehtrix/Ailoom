@@ -37,6 +37,10 @@ const inboxContactSchema = z.object({
 
 const conversationContactSchema = inboxContactSchema.extend({
   externalId: z.string().nullable(),
+  identityVerifiedEmail: z.string().nullable(),
+  identityVerifiedAt: z.string().nullable(),
+  identityVerificationMethod: z.enum(['host_assertion', 'email_otp']).nullable(),
+  identityAssertionExpiresAt: z.string().nullable(),
   attributes: z.record(z.string(), z.unknown()),
   firstSeenAt: z.string(),
   lastSeenAt: z.string(),

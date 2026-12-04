@@ -145,6 +145,33 @@ describe('widget handoff and feedback', () => {
       [conversationId],
     );
     expect(system).toEqual([{ content: 'Visitor asked to talk to a person.' }]);
+
+    const outbox = await t.ds.query<{ data: { requester?: unknown } }[]>(
+      `SELECT data FROM integration_events WHERE type = 'handoff.requested' AND aggregate_id = $1`,
+      [conversationId],
+    );
+    expect(outbox[0]?.data).not.toHaveProperty('requester');
+  });
+
+  it('includes only a verified email as the Zendesk handoff requester', async () => {
+    const bot = await createBot();
+    const { token, contactId } = await session(bot);
+    const conversationId = await conversation(token);
+    await t.ds.query(
+      `UPDATE contacts SET email = 'unverified@example.com',
+         identity_verified_email = 'verified@example.com', identity_verified_at = now(),
+         identity_verification_method = 'host_assertion'
+       WHERE id = $1`,
+      [contactId],
+    );
+
+    expect((await handoff(token, conversationId, {})).status).toBe(200);
+
+    const outbox = await t.ds.query<{ data: { requester: { email: string } } }[]>(
+      `SELECT data FROM integration_events WHERE type = 'handoff.requested' AND aggregate_id = $1`,
+      [conversationId],
+    );
+    expect(outbox[0]?.data.requester).toEqual({ email: 'verified@example.com', name: 'Customer' });
   });
 
   it('is idempotent: a repeated handoff writes one system message', async () => {

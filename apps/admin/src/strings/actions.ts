@@ -15,6 +15,11 @@ export const actions = {
   config: 'Action definition',
   configHelp:
     'Edit the reviewed JSON contract. The endpoint, method, query/body bindings, eligibility check, owner check, and read-back are fixed in the saved version.',
+  starterTemplate: 'Starter template',
+  templates: {
+    ecommerceOrderChange: 'Ecommerce order change',
+    saasAccountChange: 'SaaS account change',
+  },
   testData: 'Sandbox test input',
   testHelp:
     'Use a synthetic sandbox record. Testing performs only the eligibility and read-back GET requests; it never calls the write endpoint.',
@@ -88,6 +93,60 @@ export const actions = {
   },
   sampleTest: {
     arguments: { orderId: 'sandbox-order-123', address: '12 River Road' },
+    identity: { externalId: 'sandbox-customer-456', email: null },
+  },
+  saasAccountConfig: {
+    name: 'update_account_profile',
+    description: 'Change an eligible customer account profile field.',
+    enabled: false,
+    endpoint: 'https://api.example.com/accounts/profile',
+    method: 'PATCH',
+    authHeaderName: 'Authorization',
+    inputs: [
+      {
+        name: 'accountId',
+        description: 'Account reference supplied by the visitor.',
+        type: 'string',
+        required: true,
+        maxLength: 80,
+      },
+      {
+        name: 'displayName',
+        description: 'New account display name.',
+        type: 'string',
+        required: true,
+        maxLength: 120,
+      },
+    ],
+    query: [{ source: 'identity', parameter: 'customer_id', field: 'externalId' }],
+    body: [{ path: 'account.display_name', binding: { source: 'input', input: 'displayName' } }],
+    resourceOwner: { path: 'account.customer_id', identityField: 'externalId' },
+    precondition: {
+      endpoint: 'https://api.example.com/accounts/eligibility',
+      query: [{ source: 'input', parameter: 'account_id', input: 'accountId' }],
+      resourceOwner: { path: 'account.customer_id', identityField: 'externalId' },
+      eligiblePath: 'account.status',
+      eligibleValue: 'active',
+    },
+    verification: {
+      endpoint: 'https://api.example.com/accounts/status',
+      query: [{ source: 'input', parameter: 'account_id', input: 'accountId' }],
+      resourceOwner: { path: 'account.customer_id', identityField: 'externalId' },
+      statusPath: 'account.profile_status',
+      succeededValues: ['updated'],
+      notAppliedValues: ['unchanged'],
+      receiptFields: [{ path: 'account.reference', name: 'account_reference' }],
+    },
+    riskTier: 'low',
+    requiresCustomerConfirmation: true,
+    requiresAgentApproval: false,
+    callsPerHour: 3,
+    valueInput: null,
+    maxValue: null,
+    timeoutMs: 5000,
+  },
+  saasAccountTest: {
+    arguments: { accountId: 'sandbox-account-123', displayName: 'Ada Lovelace' },
     identity: { externalId: 'sandbox-customer-456', email: null },
   },
 } as const;

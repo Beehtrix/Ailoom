@@ -29,6 +29,7 @@ export function ConnectIntegrationForm({ workspaceId }: { workspaceId: string })
   const [accessToken, setAccessToken] = useState('');
   const [externalAccountId, setExternalAccountId] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
+  const [caseSyncSecret, setCaseSyncSecret] = useState('');
   const [scopes, setScopes] = useState('');
   const [crmContextFields, setCrmContextFields] = useState({
     summary: '',
@@ -76,6 +77,9 @@ export function ConnectIntegrationForm({ workspaceId }: { workspaceId: string })
                   ? { externalAccountId: externalAccountId.trim() }
                   : {}),
                 ...(baseUrl.trim() ? { baseUrl: baseUrl.trim() } : {}),
+                ...(provider === 'zendesk' && caseSyncSecret.trim() !== ''
+                  ? { caseSyncSecret: caseSyncSecret.trim() }
+                  : {}),
                 scopes: scopes
                   .split(',')
                   .map((scope) => scope.trim())
@@ -93,6 +97,7 @@ export function ConnectIntegrationForm({ workspaceId }: { workspaceId: string })
                   setAuthUser('');
                   setExternalAccountId('');
                   setBaseUrl('');
+                  setCaseSyncSecret('');
                   setScopes('');
                   setCrmContextFields({
                     summary: '',
@@ -147,6 +152,7 @@ export function ConnectIntegrationForm({ workspaceId }: { workspaceId: string })
             <span>{strings.integrations.accessToken}</span>
             <Input
               type="password"
+              aria-label={strings.integrations.accessToken}
               autoComplete="off"
               value={accessToken}
               onChange={(event) => {
@@ -212,6 +218,25 @@ export function ConnectIntegrationForm({ workspaceId }: { workspaceId: string })
               />
             </label>
           ) : null}
+          {provider === 'zendesk' ? (
+            <label className="space-y-1 text-sm md:col-span-2">
+              <span>{strings.integrations.caseSyncSecret}</span>
+              <Input
+                type="password"
+                aria-label={strings.integrations.caseSyncSecret}
+                autoComplete="new-password"
+                minLength={32}
+                maxLength={256}
+                value={caseSyncSecret}
+                onChange={(event) => {
+                  setCaseSyncSecret(event.target.value);
+                }}
+              />
+              <span className="block text-xs text-muted-foreground">
+                {strings.integrations.caseSyncSecretHelp}
+              </span>
+            </label>
+          ) : null}
           <label className="space-y-1 text-sm md:col-span-2">
             <span>{strings.integrations.scopes}</span>
             <Input
@@ -265,7 +290,8 @@ export function ConnectIntegrationForm({ workspaceId }: { workspaceId: string })
             <FormAlert message={connect.isError ? errorMessage(connect.error) : null} />
             <FormAlert message={oauth.isError ? errorMessage(oauth.error) : null} />
             <div className="mt-3 flex flex-wrap gap-2">
-              {provider !== 'freshdesk' ? (
+              {provider !== 'freshdesk' &&
+              !(provider === 'zendesk' && caseSyncSecret.trim() !== '') ? (
                 <Button
                   type="button"
                   variant="outline"

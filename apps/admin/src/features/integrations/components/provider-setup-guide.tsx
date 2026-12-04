@@ -43,7 +43,7 @@ export function ProviderSetupGuide({ provider }: { provider: IntegrationProvider
         </section>
         <section className="space-y-2">
           <h4 className="font-medium">{strings.integrations.whatSyncsTitle}</h4>
-          <p className="text-muted-foreground">{strings.integrations.whatSyncs}</p>
+          <p className="text-muted-foreground">{strings.integrations.whatSyncs(provider)}</p>
         </section>
       </div>
       <section className="space-y-2">

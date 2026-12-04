@@ -27,6 +27,7 @@ function row(overrides: Partial<IntegrationEntity> = {}): IntegrationEntity {
     externalAccountId: 'portal-1',
     transcriptSharing: false,
     crmContextFields: null,
+    caseSyncEnabled: false,
     lastError: null,
     createdAt: NOW,
     updatedAt: NOW,
@@ -42,6 +43,9 @@ function makeService(existing = row(), registry = new ConnectorRegistry()) {
     finishAttempt: vi.fn().mockResolvedValue(undefined),
     skip: vi.fn().mockResolvedValue(undefined),
     listForIntegration: vi.fn().mockResolvedValue([]),
+    updateExternalCaseStatus: vi
+      .fn()
+      .mockResolvedValue({ deliveryId: 'delivery-1', changed: true }),
   };
   const links = { upsert: vi.fn().mockResolvedValue({}) };
   const integrations = {
@@ -159,6 +163,151 @@ describe('IntegrationsService', () => {
     };
     expect(sealed.ciphertext.toString('utf8')).not.toContain('oauth-secret');
     expect(secrets.open(sealed)).toContain('oauth-secret');
+  });
+
+  it('encrypts Zendesk callback credentials and returns only whether case sync is enabled', async () => {
+    const { service, integrations, secrets } = makeService();
+    const zendesk = row({ provider: 'zendesk', caseSyncEnabled: true });
+    integrations.insertIntegration.mockResolvedValue(zendesk);
+
+    const created = await service.connect(WORKSPACE_ID, USER_ID, {
+      provider: 'zendesk',
+      name: 'Support Zendesk',
+      scopes: ['users:read', 'users:write', 'tickets:write'],
+      authMode: 'bearer',
+      accessToken: 'zendesk-token',
+      baseUrl: 'https://acme.zendesk.com',
+      caseSyncSecret: `  ${'c'.repeat(40)}  `,
+      settings: { transcriptSharing: false },
+    });
+
+    expect(created.caseSyncEnabled).toBe(true);
+    expect(created).not.toHaveProperty('caseSyncSecret');
+    const sealed = integrations.insertCredential.mock.calls[0]?.[2] as {
+      ciphertext: Buffer;
+      iv: Buffer;
+      tag: Buffer;
+      keyVersion: number;
+    };
+    const opened = secrets.open(sealed);
+    expect(opened).toContain('c'.repeat(40));
+    expect(sealed.ciphertext.toString('utf8')).not.toContain('c'.repeat(40));
+  });
+
+  it('rejects short case callback secrets before storing a connection', async () => {
+    const { service, integrations } = makeService();
+    await expect(
+      service.connect(WORKSPACE_ID, USER_ID, {
+        provider: 'zendesk',
+        name: 'Zendesk',
+        scopes: [],
+        authMode: 'bearer',
+        accessToken: 'token',
+        baseUrl: 'https://acme.zendesk.com',
+        caseSyncSecret: 'too-short',
+        settings: { transcriptSharing: false },
+      }),
+    ).rejects.toMatchObject({ code: 'validation_failed' });
+    expect(integrations.insertIntegration).not.toHaveBeenCalled();
+  });
+
+  it('accepts an authenticated Zendesk case status and audits only the linked delivery', async () => {
+    const zendesk = row({ provider: 'zendesk', caseSyncEnabled: true });
+    const { service, integrations, deliveries, secrets, audit } = makeService(zendesk);
+    integrations.getCredential.mockResolvedValue(
+      secrets.seal(
+        JSON.stringify({ accessToken: 'provider-secret', caseSyncSecret: 'x'.repeat(40) }),
+      ),
+    );
+
+    await expect(
+      service.receiveZendeskCaseStatus(WORKSPACE_ID, INTEGRATION_ID, 'x'.repeat(40), {
+        caseId: '12345',
+        status: 'open',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      }),
+    ).resolves.toEqual({ accepted: true });
+
+    expect(deliveries.updateExternalCaseStatus).toHaveBeenCalledWith(
+      WORKSPACE_ID,
+      INTEGRATION_ID,
+      '12345',
+      'open',
+      new Date('2026-01-01T00:00:00.000Z'),
+      expect.anything(),
+    );
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actorUserId: null,
+        action: 'integration.case_status_updated',
+        targetType: 'integration_delivery',
+        targetId: 'delivery-1',
+        metadata: {
+          integrationId: INTEGRATION_ID,
+          status: 'open',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+      }),
+      expect.anything(),
+    );
+  });
+
+  it('rejects a missing or incorrect Zendesk callback secret before looking up a case', async () => {
+    const zendesk = row({ provider: 'zendesk', caseSyncEnabled: true });
+    const { service, integrations, deliveries, secrets } = makeService(zendesk);
+    integrations.getCredential.mockResolvedValue(
+      secrets.seal(
+        JSON.stringify({ accessToken: 'provider-secret', caseSyncSecret: 'x'.repeat(40) }),
+      ),
+    );
+    const input = {
+      caseId: '12345',
+      status: 'open' as const,
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+
+    await expect(
+      service.receiveZendeskCaseStatus(WORKSPACE_ID, INTEGRATION_ID, undefined, input),
+    ).rejects.toMatchObject({ code: 'unauthorized' });
+    await expect(
+      service.receiveZendeskCaseStatus(WORKSPACE_ID, INTEGRATION_ID, 'wrong-secret', input),
+    ).rejects.toMatchObject({ code: 'unauthorized' });
+    expect(deliveries.updateExternalCaseStatus).not.toHaveBeenCalled();
+  });
+
+  it('does not expose or update another provider connection through the case callback', async () => {
+    const { service, integrations, deliveries } = makeService(row());
+
+    await expect(
+      service.receiveZendeskCaseStatus(WORKSPACE_ID, INTEGRATION_ID, 'x'.repeat(40), {
+        caseId: '12345',
+        status: 'open',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      }),
+    ).rejects.toMatchObject({ code: 'not_found' });
+    expect(integrations.getCredential).not.toHaveBeenCalled();
+    expect(deliveries.updateExternalCaseStatus).not.toHaveBeenCalled();
+  });
+
+  it('treats duplicate or stale Zendesk callbacks as accepted without a duplicate audit entry', async () => {
+    const zendesk = row({ provider: 'zendesk', caseSyncEnabled: true });
+    const { service, integrations, deliveries, secrets, audit } = makeService(zendesk);
+    integrations.getCredential.mockResolvedValue(
+      secrets.seal(JSON.stringify({ caseSyncSecret: 'x'.repeat(40) })),
+    );
+    deliveries.updateExternalCaseStatus.mockResolvedValue({
+      deliveryId: 'delivery-1',
+      changed: false,
+    });
+
+    await expect(
+      service.receiveZendeskCaseStatus(WORKSPACE_ID, INTEGRATION_ID, 'x'.repeat(40), {
+        caseId: '12345',
+        status: 'open',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      }),
+    ).resolves.toEqual({ accepted: true });
+    expect(audit.record).not.toHaveBeenCalled();
   });
 
   it('disconnects idempotently and deletes encrypted credentials', async () => {

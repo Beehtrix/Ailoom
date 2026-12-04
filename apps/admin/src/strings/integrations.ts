@@ -15,8 +15,10 @@ export const integrations = {
   credentialStepsTitle: 'Create and authorize the credential',
   requiredAccess: 'Minimum access to grant',
   whatSyncsTitle: 'What AiLoom syncs today',
-  whatSyncs:
-    'Only contact records: email and name. Contact created/updated events create or update a person in the selected provider. Other CRM objects and conversation/ticket activity are not currently sent by native connectors.',
+  whatSyncs: (provider: string) =>
+    provider === 'zendesk'
+      ? 'Contact events sync email and name. When case sync is enabled, a handoff creates one private ticket with a bounded summary and AiLoom conversation reference. Zendesk status callbacks update delivery history; the AiLoom conversation remains authoritative.'
+      : 'Only contact records: email and name. Contact created/updated events create or update a person in the selected provider. Other CRM objects and conversation/ticket activity are not sent by this connector.',
   verifyTitle: 'After you connect',
   verifySteps: [
     'Use Test connection to check that the saved credential can reach the provider. This is a read/health check and does not create a CRM record.',
@@ -38,6 +40,13 @@ export const integrations = {
   authUser: 'Zendesk account email',
   externalAccountId: 'External account ID (optional)',
   baseUrl: 'Provider or tenant URL',
+  caseSyncSecret: 'Zendesk case status callback secret (optional)',
+  caseSyncSecretHelp:
+    'When set with manual Connect, handoffs create a private Zendesk ticket and AiLoom accepts status callbacks. Use a token with users:read, users:write, tickets:read, and tickets:write. Put the same random value (32–256 characters) in the Zendesk webhook x-ailoom-case-secret header. The secret is encrypted and cannot be viewed after connection.',
+  caseSyncTitle: 'Zendesk case status callback',
+  caseSyncHelp:
+    'Configure a Zendesk webhook to POST caseId, status, and updatedAt to this URL with the x-ailoom-case-secret header. Follow the case-sync runbook before enabling the trigger.',
+  externalStatus: (status: string) => `Zendesk status: ${status}`,
   scopes: 'Granted scopes (optional)',
   scopesHint: 'For example: crm.objects.contacts.read, crm.objects.contacts.write',
   crmContextTitle: 'AI conversation context (optional)',
@@ -107,11 +116,12 @@ export const integrations = {
     },
     zendesk: {
       permissions:
-        'Users: read and write. For OAuth, grant users:read and users:write. API-token auth uses the account email and an enabled Zendesk API token.',
+        'Contacts: users:read and users:write. Case sync also needs tickets:read and tickets:write so AiLoom can reconcile an existing handoff ticket before retrying creation. API-token auth uses the account email and an enabled Zendesk API token.',
       steps: [
         'Use a Zendesk Support test instance. Register an OAuth client and add the exact AiLoom callback URL.',
-        'Grant users:read and users:write, enter the tenant origin, and choose Continue with OAuth.',
+        'Grant users:read and users:write for contact sync. Case sync currently uses manual Connect with a token that also has tickets:read and tickets:write; OAuth connection state does not carry the callback secret.',
         'For a self-hosted account using an API token, choose API key authentication and enter the account email and token below.',
+        'For case sync, enter a random secret here with the manual Connect credentials, then configure a Zendesk webhook to send ticket id, status, and updated_at to the callback URL shown after connection.',
       ],
       url: 'https://developer.zendesk.com/api-reference/introduction/security-and-auth/',
     },

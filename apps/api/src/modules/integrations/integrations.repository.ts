@@ -34,6 +34,7 @@ export class IntegrationsRepository extends TenantRepository<IntegrationEntity> 
       externalAccountId: string | null;
       transcriptSharing: boolean;
       crmContextFields: IntegrationEntity['crmContextFields'];
+      caseSyncEnabled: boolean;
       lastError: string | null;
       disconnectedAt: Date | null;
     },

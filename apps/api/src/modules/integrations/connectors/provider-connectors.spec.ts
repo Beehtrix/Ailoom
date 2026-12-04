@@ -310,6 +310,104 @@ describe('provider CRM contact contracts', () => {
     });
   });
 
+  it('creates an idempotent private Zendesk handoff ticket with projected case data', async () => {
+    const { fetcher, requests } = fakeFetch(
+      Response.json({ tickets: [] }),
+      Response.json({ ticket: { id: 987 } }, { status: 201 }),
+    );
+    const connector = new ZendeskConnector(config, fetcher);
+    const handoff: IntegrationEvent = {
+      ...event,
+      type: 'handoff.requested',
+      aggregateId: 'conversation-1',
+      data: {
+        conversationId: 'conversation-1',
+        taskStatus: 'task_failed',
+        summary: 'Refund request needs a policy review.',
+        requester: { name: 'Ada Lovelace', email: 'ADA@example.com' },
+        transcript: 'must not be sent',
+        hiddenPrompt: 'must not be sent',
+      },
+    };
+
+    await expect(connector.handle(handoff, connection('zendesk'))).resolves.toMatchObject({
+      externalObjectId: '987',
+      externalObjectType: 'ticket',
+      idempotencyKey: handoff.id,
+    });
+    expect(requests[0]?.url).toBe(
+      'https://tenant.crm.test/api/v2/tickets.json?external_id=conversation-1&per_page=100',
+    );
+    expect(requests[0]?.init.method).toBe('GET');
+    expect(requests[1]?.url).toBe('https://tenant.crm.test/api/v2/tickets.json');
+    expect(requests[1]?.init.headers).toMatchObject({ 'idempotency-key': handoff.id });
+    expect(bodyAt(requests[1]!)).toEqual({
+      ticket: {
+        subject: 'AiLoom handoff conversation-1',
+        comment: {
+          body: [
+            'A customer requested a teammate.',
+            'AiLoom task status: task_failed',
+            'Summary: Refund request needs a policy review.',
+            'Review conversation conversation-1 in AiLoom.',
+          ].join('\n'),
+          public: false,
+        },
+        external_id: 'conversation-1',
+        tags: ['ailoom', 'handoff'],
+        requester: { name: 'Ada Lovelace', email: 'ada@example.com' },
+      },
+    });
+    expect(JSON.stringify(bodyAt(requests[1]!))).not.toContain('must not be sent');
+  });
+
+  it('reconciles an existing Zendesk ticket by conversation external ID before retrying creation', async () => {
+    const { fetcher, requests } = fakeFetch(
+      Response.json({ tickets: [{ id: 987, external_id: 'conversation-1' }] }),
+    );
+    const connector = new ZendeskConnector(config, fetcher);
+
+    await expect(
+      connector.handle(
+        { ...event, type: 'handoff.requested', aggregateId: 'conversation-1', data: {} },
+        connection('zendesk'),
+      ),
+    ).resolves.toMatchObject({ externalObjectId: '987', externalObjectType: 'ticket' });
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.init.method).toBe('GET');
+  });
+
+  it('fails closed when Zendesk already has ambiguous duplicate conversation tickets', async () => {
+    const { fetcher, requests } = fakeFetch(Response.json({ tickets: [{ id: 987 }, { id: 988 }] }));
+    const connector = new ZendeskConnector(config, fetcher);
+
+    await expect(
+      connector.handle(
+        { ...event, type: 'handoff.requested', aggregateId: 'conversation-1', data: {} },
+        connection('zendesk'),
+      ),
+    ).rejects.toThrow(/multiple tickets/u);
+    expect(requests).toHaveLength(1);
+  });
+
+  it('fails closed if Zendesk signals another page of matching tickets', async () => {
+    const { fetcher, requests } = fakeFetch(
+      Response.json({
+        tickets: [{ id: 987, external_id: 'conversation-1' }],
+        next_page: 'https://tenant.crm.test/api/v2/tickets?page=2',
+      }),
+    );
+    const connector = new ZendeskConnector(config, fetcher);
+
+    await expect(
+      connector.handle(
+        { ...event, type: 'handoff.requested', aggregateId: 'conversation-1', data: {} },
+        connection('zendesk'),
+      ),
+    ).rejects.toThrow(/paginated result/u);
+    expect(requests).toHaveLength(1);
+  });
+
   it('pins Intercom API version and updates an identity after a duplicate create response', async () => {
     const { fetcher, requests } = fakeFetch(
       Response.json(

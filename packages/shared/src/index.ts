@@ -108,6 +108,7 @@ export {
   integrationProviderSchema,
   integrationSchema,
   integrationStatusSchema,
+  zendeskCaseStatusSchema,
   type ConnectIntegrationRequest,
   type CrmContextFieldMap,
   type CrmConversationContext,
@@ -119,6 +120,7 @@ export {
   type IntegrationLinkDto,
   type IntegrationProvider,
   type IntegrationStatus,
+  type ZendeskCaseStatus,
   BETA_INTEGRATION_PROVIDERS,
   isBetaIntegrationProvider,
 } from './integrations.js';

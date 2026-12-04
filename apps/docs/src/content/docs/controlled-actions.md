@@ -14,6 +14,12 @@ off by default and blocks every action when disabled. An action definition is no
 tool; a controlled task flow must explicitly select and call it. Never enable an action until the
 task has the required identity, eligibility, confirmation, approval, and evaluation gates.
 
+New actions have two starter templates: **SaaS account change** and **Ecommerce order change**.
+They are examples for customer-owned APIs, not provider integrations. Replace the example HTTPS
+origin, endpoint paths, request bindings, owner fields, eligibility response, and read-back status
+with the contract from your own sandbox. The template remains disabled and must pass its read-only
+sandbox test before it can be enabled.
+
 ## Configure an action
 
 1. Define a stable action name, a description, and bounded typed inputs. The schema rejects unknown

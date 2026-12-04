@@ -34,6 +34,10 @@ import { WorkspaceEntity } from '../workspaces/entities/workspace.entity';
   'integrations_status_check',
   `"status" IN ('active','paused','reauth_required','error','disconnected')`,
 )
+@Check(
+  'integrations_case_sync_provider_check',
+  'NOT "case_sync_enabled" OR "provider" = \'zendesk\'',
+)
 export class IntegrationEntity extends TenantEntity {
   @PrimaryColumn({ type: 'uuid', default: () => 'uuidv7()' })
   override id!: string;
@@ -65,6 +69,9 @@ export class IntegrationEntity extends TenantEntity {
 
   @Column({ type: 'jsonb', nullable: true })
   crmContextFields!: CrmContextFieldMap | null;
+
+  @Column({ type: 'boolean', default: false })
+  caseSyncEnabled!: boolean;
 
   @Column({ type: 'text', nullable: true })
   lastError!: string | null;

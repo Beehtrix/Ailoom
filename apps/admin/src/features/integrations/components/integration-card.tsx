@@ -58,6 +58,15 @@ export function IntegrationCard({
             <dd>{integration.scopes.length ? integration.scopes.join(', ') : '—'}</dd>
           </div>
         </dl>
+        {integration.provider === 'zendesk' && integration.caseSyncEnabled ? (
+          <section className="space-y-1 text-sm" aria-label={strings.integrations.caseSyncTitle}>
+            <h3 className="font-medium">{strings.integrations.caseSyncTitle}</h3>
+            <p className="text-xs text-muted-foreground">{strings.integrations.caseSyncHelp}</p>
+            <code className="block break-all rounded bg-muted p-2 text-xs">
+              {`${window.location.origin}/api/v1/workspaces/${encodeURIComponent(workspaceId)}/integrations/${encodeURIComponent(integration.id)}/zendesk/case-status`}
+            </code>
+          </section>
+        ) : null}
         {integration.lastError ? (
           <p className="text-sm text-destructive">{integration.lastError}</p>
         ) : null}
@@ -162,6 +171,14 @@ export function IntegrationDeliveryRow({ delivery }: { delivery: IntegrationDeli
             delivery.externalObjectType,
             delivery.externalObjectId,
           )}
+        </p>
+      ) : null}
+      {delivery.externalStatus ? (
+        <p className="text-xs text-muted-foreground">
+          {strings.integrations.externalStatus(delivery.externalStatus)}
+          {delivery.externalStatusUpdatedAt === null
+            ? ''
+            : ` · ${new Date(delivery.externalStatusUpdatedAt).toLocaleString()}`}
         </p>
       ) : null}
       {delivery.lastError ? <p className="text-xs text-destructive">{delivery.lastError}</p> : null}

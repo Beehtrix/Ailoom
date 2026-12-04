@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import type { EntityManager } from 'typeorm';
 
 import type { IntegrationDeliveryStatus, IntegrationEventType } from '@app/shared';
 
@@ -93,6 +94,38 @@ export class IntegrationDeliveriesRepository extends TenantRepository<Integratio
        WHERE integration_deliveries.status IN ('pending', 'sending', 'retrying')`,
       [workspaceId, integrationId, eventId, eventType, reason],
     );
+  }
+
+  async updateExternalCaseStatus(
+    workspaceId: WorkspaceId,
+    integrationId: string,
+    externalCaseId: string,
+    externalStatus: string,
+    externalUpdatedAt: Date,
+    manager?: EntityManager,
+  ): Promise<{ deliveryId: string; changed: boolean } | null> {
+    const executor = manager ?? this.ds;
+    const [rows] = await executor.query<[{ id: string }[], number]>(
+      `UPDATE integration_deliveries
+          SET external_status = $4, external_status_updated_at = $5, updated_at = now()
+        WHERE workspace_id = $1 AND integration_id = $2
+          AND external_object_type = 'ticket' AND external_object_id = $3
+          AND (external_status_updated_at IS NULL OR external_status_updated_at < $5)
+        RETURNING id`,
+      [workspaceId, integrationId, externalCaseId, externalStatus, externalUpdatedAt],
+    );
+    const updated = rows[0];
+    if (updated !== undefined) return { deliveryId: updated.id, changed: true };
+
+    const existing = await executor.query<{ id: string }[]>(
+      `SELECT id FROM integration_deliveries
+        WHERE workspace_id = $1 AND integration_id = $2
+          AND external_object_type = 'ticket' AND external_object_id = $3
+        LIMIT 1`,
+      [workspaceId, integrationId, externalCaseId],
+    );
+    const row = existing[0];
+    return row === undefined ? null : { deliveryId: row.id, changed: false };
   }
 
   listForIntegration(

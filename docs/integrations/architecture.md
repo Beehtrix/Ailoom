@@ -1,10 +1,10 @@
 # CRM connections: setup and data flow
 
 AiLoom's native CRM connectors send **contact identity updates** and, when explicitly configured,
-limited AI-generated conversation context to HubSpot, Pipedrive, and Intercom. They do not import
-CRM records, create tickets or cases, attach handoffs, or send conversation transcripts. AiLoom
-remains the source of truth for its contacts and conversations. For other event types, use the
-separate signed-webhook feature and build the CRM-specific action in your receiver.
+limited AI-generated conversation context to HubSpot, Pipedrive, and Intercom. Zendesk can also
+create a private ticket for a handoff and receive an authenticated shared-secret status callback when case sync is
+enabled. AiLoom remains the source of truth for its contacts, conversations, and task outcomes.
+Other event types still use the separate signed-webhook feature and customer-built receiver.
 
 The provider matrix distinguishes offline contract coverage from live verification. HubSpot,
 Pipedrive, and Intercom each have a recorded live contact delivery through AiLoom using a manual
@@ -96,6 +96,10 @@ flowchart LR
   Processor --> Scope{Active connection in this workspace?}
   Scope -->|No| Skip[Skip or hold delivery]
   Scope -->|Yes, contact event| Adapter[Provider-specific contact connector]
+  Scope -->|Zendesk handoff with case sync| Handoff[Reconcile or create private ticket]
+  Handoff --> Case[Store external ticket ID]
+  Case --> Callback[Authenticated Zendesk status callback]
+  Callback --> History[Update delivery history only]
   Adapter --> Safe[safeFetch outbound URL and response limits]
   Safe --> CRM[CRM contact API]
   CRM --> Result[Store status, HTTP code, timing, external ID]
@@ -143,7 +147,28 @@ sequenceDiagram
   Queue->>CRM: Send configured custom fields
 ```
 
-## 3. Native CRM versus outbound webhooks
+## 3. Zendesk handoff case sync
+
+Zendesk case sync is opt-in when a connection is created. It requires a separate random callback
+secret and manual credentials with `users:read`, `users:write`, `tickets:read`, and `tickets:write`.
+The form encrypts this secret with the provider credentials and exposes only a callback URL after
+the connection is saved. The callback is a public machine endpoint authenticated by the secret in
+`x-ailoom-case-secret`; it is exempt from browser CSRF checks only because the callback verifies
+that credential before updating a delivery.
+
+For each `handoff.requested` event, the Zendesk adapter first looks up tickets by the AiLoom
+conversation ID stored in Zendesk's `external_id`. If one match exists, it reuses the ticket. If no
+match exists, it creates one private ticket with an internal-only note, an optional requester
+identified by a verified email, a bounded summary, and a link back to AiLoom. Multiple matches stop delivery for manual
+reconciliation. The outbox event ID is also sent as Zendesk's idempotency key; the lookup protects
+retries after Zendesk's idempotency cache expires. Configure the status webhook using the
+[Zendesk case-sync runbook](zendesk-case-sync.md).
+
+The callback updates only the linked integration delivery's external status and timestamp. It
+does not close, reopen, or otherwise mutate the AiLoom conversation. Staff continue to work from
+AiLoom's inbox until a later reconciliation design proves which system may own conversation state.
+
+## 4. Native CRM versus outbound webhooks
 
 Native CRM delivery and signed webhooks consume the same transactional event stream, but they
 are separate integrations. Native CRM adapters currently accept `contact.created` and
@@ -163,10 +188,10 @@ flowchart TD
   Receiver --> Ticket[Optional customer-built CRM ticket/action]
 ```
 
-The native CRM adapter does not receive a handoff event today, even though that event exists in
-AiLoom's outbox. A configured webhook can receive `handoff.requested`; your receiver can then
-create a ticket or case through its own CRM integration. Webhook signatures must be verified
-against the exact raw request body and timestamp.
+Native CRM adapters receive contact events, and Zendesk additionally receives handoff events only
+when case sync is enabled. A configured customer webhook can also receive `handoff.requested`; your
+receiver can create a separate ticket or case through its own integration. Webhook signatures must
+be verified against the exact raw request body and timestamp.
 
 ## Delivery checks and limitations
 
@@ -191,5 +216,6 @@ against the exact raw request body and timestamp.
 - [Outbox polling and leasing](../../apps/api/src/modules/integrations/outbox-polling.service.ts)
 - [Provider contract and registry](../../apps/api/src/modules/integrations/connectors/connector.ts)
 - [Provider verification matrix](./crm-provider-matrix.md)
+- [Zendesk case-sync runbook](./zendesk-case-sync.md)
 - [CRM live verification record](./crm-verification.md)
 - [Widget identity API](../../apps/docs/src/content/docs/widget.md)

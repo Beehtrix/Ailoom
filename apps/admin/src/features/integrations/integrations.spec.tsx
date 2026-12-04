@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -26,6 +26,7 @@ const INTEGRATION: IntegrationDto = {
   externalAccountId: 'portal-1',
   transcriptSharing: false,
   crmContextFields: null,
+  caseSyncEnabled: false,
   lastError: 'reauth_required',
   createdAt: '2026-01-01T00:00:00Z',
   updatedAt: '2026-01-01T00:00:00Z',
@@ -69,6 +70,8 @@ const CRM_DELIVERY: IntegrationDeliveryDto = {
   lastError: null,
   externalObjectType: 'contact',
   externalObjectId: 'crm-contact-1',
+  externalStatus: null,
+  externalStatusUpdatedAt: null,
   deliveredAt: '2026-01-01T00:00:00Z',
   createdAt: '2026-01-01T00:00:00Z',
   updatedAt: '2026-01-01T00:00:00Z',
@@ -90,7 +93,7 @@ describe('IntegrationsSettings', () => {
     );
 
     await userEvent.selectOptions(
-      screen.getByRole('combobox', { name: strings.integrations.provider }),
+      await screen.findByRole('combobox', { name: strings.integrations.provider }),
       'zendesk',
     );
     expect(await screen.findByText(/Zendesk Support test instance/u)).toBeInTheDocument();
@@ -103,6 +106,51 @@ describe('IntegrationsSettings', () => {
       'api_key',
     );
     expect(await screen.findByText(/Settings > Personal preferences > API/u)).toBeInTheDocument();
+  });
+
+  it('sends a Zendesk callback secret only through manual connect', async () => {
+    const connectedZendesk = {
+      ...INTEGRATION,
+      provider: 'zendesk' as const,
+      status: 'active' as const,
+      caseSyncEnabled: true,
+      lastError: null,
+    };
+    const calls = mockApi({
+      [`GET /api/v1/workspaces/${WS}/integrations`]: [200, []],
+      [`GET /api/v1/workspaces/${WS}/webhooks`]: [200, []],
+      [`POST /api/v1/workspaces/${WS}/integrations`]: [201, connectedZendesk],
+    });
+    renderWithQuery(<IntegrationsSettings workspaceId={WS} />);
+
+    await userEvent.selectOptions(
+      await screen.findByRole('combobox', { name: strings.integrations.provider }),
+      'zendesk',
+    );
+    await userEvent.type(screen.getByLabelText(strings.integrations.name), 'Zendesk support');
+    await userEvent.type(
+      await screen.findByLabelText(strings.integrations.accessToken),
+      'zd-token',
+    );
+    await userEvent.type(
+      screen.getByLabelText(strings.integrations.baseUrl),
+      'https://acme.zendesk.com',
+    );
+    await userEvent.type(
+      await screen.findByLabelText(strings.integrations.caseSyncSecret),
+      'c'.repeat(40),
+    );
+    expect(screen.queryByRole('button', { name: strings.integrations.oauthConnect })).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: strings.integrations.connect }));
+
+    await waitFor(() => {
+      expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+        provider: 'zendesk',
+        baseUrl: 'https://acme.zendesk.com',
+        caseSyncSecret: 'c'.repeat(40),
+      });
+    });
   });
 
   it('labels connectors without live verification as beta', async () => {
@@ -128,6 +176,38 @@ describe('IntegrationsSettings', () => {
     );
     expect(screen.getByText(strings.integrations.betaNote)).toBeInTheDocument();
     expect(screen.getAllByText(strings.integrations.beta)).toHaveLength(2);
+  });
+
+  it('shows the Zendesk callback URL and latest case status without exposing the secret', async () => {
+    const zendesk = {
+      ...INTEGRATION,
+      provider: 'zendesk' as const,
+      caseSyncEnabled: true,
+      lastError: null,
+    };
+    const zendeskDelivery = {
+      ...CRM_DELIVERY,
+      eventType: 'handoff.requested' as const,
+      externalObjectType: 'ticket',
+      externalObjectId: '98765',
+      externalStatus: 'open',
+      externalStatusUpdatedAt: '2026-01-02T00:00:00Z',
+    };
+    mockApi({
+      [`GET /api/v1/workspaces/${WS}/integrations`]: [200, [zendesk]],
+      [`GET /api/v1/workspaces/${WS}/integrations/${zendesk.id}/deliveries`]: [
+        200,
+        [zendeskDelivery],
+      ],
+      [`GET /api/v1/workspaces/${WS}/webhooks`]: [200, []],
+    });
+
+    renderWithQuery(<IntegrationsSettings workspaceId={WS} />);
+
+    const callbackUrl = `${window.location.origin}/api/v1/workspaces/${WS}/integrations/${zendesk.id}/zendesk/case-status`;
+    expect(await screen.findByText(callbackUrl)).toBeInTheDocument();
+    expect(await screen.findByText(/^Zendesk status: open/u)).toBeInTheDocument();
+    expect(screen.queryByText(/caseSyncSecret|callback-secret/u)).not.toBeInTheDocument();
   });
 
   it('shows reauthentication and transcript privacy state, and replays failed deliveries', async () => {

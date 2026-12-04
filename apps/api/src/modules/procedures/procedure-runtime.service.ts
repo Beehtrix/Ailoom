@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Inject, Injectable } from '@nestjs/common';
+import type { EntityManager } from 'typeorm';
 
 import {
   type BotActionDto,
@@ -221,6 +222,18 @@ export class ProcedureRuntimeService {
         return this.toDtoWithEvidence(workspaceId, run, version.config);
       }),
     );
+  }
+
+  recordCustomerResolutionFeedback(input: {
+    workspaceId: WorkspaceId;
+    botId: string;
+    contactId: string;
+    conversationId: string;
+    messageId: string;
+    rating: -1 | 1;
+    manager: EntityManager;
+  }): Promise<boolean> {
+    return this.repository.recordCustomerResolutionFeedback(input);
   }
 
   async cancelRun(
@@ -827,6 +840,7 @@ export class ProcedureRuntimeService {
             conversationId: asConversationId(input.conversationId),
             idempotencyKey: `procedure:${run.id}:${String(run.current_step)}`,
             arguments: this.resolveBindings(step.arguments, variables.values),
+            procedureRunId: run.id,
           });
         } catch {
           input.signal.throwIfAborted();

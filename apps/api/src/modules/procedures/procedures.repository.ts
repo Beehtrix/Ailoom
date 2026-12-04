@@ -48,6 +48,9 @@ export interface ProcedureRunRow extends Sealed {
   pending_action_run_id: string | null;
   deadline: Date;
   outcome: string | null;
+  finished_at?: Date | null;
+  customer_resolution_feedback?: -1 | 1 | null;
+  customer_confirmed_at?: Date | null;
   version: number;
   lease_expires_at: Date | null;
   created_at: Date;
@@ -82,6 +85,91 @@ export class ProceduresRepository {
 
   transaction<T>(work: (manager: EntityManager) => Promise<T>): Promise<T> {
     return this.ds.transaction(work);
+  }
+
+  async recordSimulationRun(input: {
+    workspaceId: WorkspaceId;
+    botId: string;
+    procedureId: string;
+    procedureVersion: number;
+    passed: boolean;
+    casesTotal: number;
+    casesPassed: number;
+    createdBy: string | null;
+  }): Promise<void> {
+    await this.ds.query(
+      `INSERT INTO bot_procedure_simulation_runs
+         (workspace_id, bot_id, procedure_id, procedure_version, passed,
+          cases_total, cases_passed, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        input.workspaceId,
+        input.botId,
+        input.procedureId,
+        input.procedureVersion,
+        input.passed,
+        input.casesTotal,
+        input.casesPassed,
+        input.createdBy,
+      ],
+    );
+  }
+
+  async recordCustomerResolutionFeedback(input: {
+    workspaceId: WorkspaceId;
+    botId: string;
+    contactId: string;
+    conversationId: string;
+    messageId: string;
+    rating: -1 | 1;
+    manager: EntityManager;
+  }): Promise<boolean> {
+    const rows = await input.manager.query<
+      { id: string; version: number; customer_resolution_feedback: -1 | 1 | null }[]
+    >(
+      `SELECT r.id, r.version, r.customer_resolution_feedback
+         FROM generation_traces t
+         JOIN bot_procedure_runs r
+          ON r.id::text = t.request_snapshot #>> '{procedure,runId}'
+          AND r.workspace_id = t.workspace_id
+        WHERE t.workspace_id = $1 AND t.message_id = $2 AND t.conversation_id = $3
+          AND t.request_snapshot #>> '{procedure,status}' = 'completed'
+          AND r.bot_id = $4 AND r.contact_id = $5
+          AND r.conversation_id = $3 AND r.status = 'completed'
+          AND r.verification_status = 'verified'
+        FOR UPDATE OF r`,
+      [input.workspaceId, input.messageId, input.conversationId, input.botId, input.contactId],
+    );
+    const run = rows[0];
+    if (run === undefined) return false;
+    if (run.customer_resolution_feedback === input.rating) return true;
+
+    const updated = queryRows<{ id: string; version: number }>(
+      await input.manager.query(
+        `UPDATE bot_procedure_runs
+          SET customer_resolution_feedback = $3::smallint,
+              customer_confirmed_at = CASE WHEN $3::smallint = 1 THEN coalesce(customer_confirmed_at, now()) ELSE NULL END,
+              version = version + 1, updated_at = now()
+        WHERE workspace_id = $1 AND id = $2
+        RETURNING id, version`,
+        [input.workspaceId, run.id, input.rating],
+      ),
+    );
+    const changed = updated[0];
+    if (changed === undefined) return false;
+    await input.manager.query(
+      `INSERT INTO bot_procedure_run_events
+         (workspace_id, run_id, run_version, event, step_index, actor_user_id, metadata)
+       SELECT $1, $2, $3, $4, current_step, NULL, '{}'::jsonb
+         FROM bot_procedure_runs WHERE workspace_id = $1 AND id = $2`,
+      [
+        input.workspaceId,
+        run.id,
+        changed.version,
+        input.rating === 1 ? 'customer_confirmed' : 'customer_resolution_rejected',
+      ],
+    );
+    return true;
   }
 
   async listForBot(workspaceId: WorkspaceId, botId: string): Promise<ProcedureRow[]> {
@@ -490,7 +578,10 @@ export class ProceduresRepository {
               SET current_step = $4, variables_ciphertext = $5, variables_iv = $6,
                   variables_tag = $7, variables_key_version = $8, status = $9,
                   verification_status = $10, pending_action_run_id = $11,
-                  outcome = $12, lease_expires_at = $13, version = version + 1, updated_at = now()
+                  outcome = $12, lease_expires_at = $13,
+                  finished_at = CASE WHEN $9 IN ('completed', 'failed', 'cancelled', 'handed_off')
+                                     THEN coalesce(finished_at, now()) ELSE finished_at END,
+                  version = version + 1, updated_at = now()
             WHERE workspace_id = $1 AND id = $2 AND version = $3
             RETURNING *`,
           [

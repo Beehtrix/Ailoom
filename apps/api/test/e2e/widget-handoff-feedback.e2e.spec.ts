@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { newId } from '../../src/common/ids';
 import { createTestApp, type TestApp } from '../helpers/app';
 import { resetDatabase } from '../helpers/db';
 import {
@@ -18,6 +19,7 @@ let emailSeq = 0;
 describe('widget handoff and feedback', () => {
   let t: TestApp;
   let owner: AuthedClient;
+  let ownerId: string;
   let workspaceId: string;
   let chatCredentialId: string;
 
@@ -36,6 +38,7 @@ describe('widget handoff and feedback', () => {
       { ds: t.ds },
       { email: `h${String(emailSeq)}@example.com` },
     );
+    ownerId = user.id;
     workspaceId = (await createWorkspace(t, user, 'Acme')).id;
     owner = authed(t, await loginAs(t, user, password));
     await t.ds.query(
@@ -233,6 +236,92 @@ describe('widget handoff and feedback', () => {
     );
     expect(row[0]?.feedback).toBe(-1);
     expect(row[0]?.feedback_at).not.toBeNull();
+  });
+
+  it('uses visitor feedback on the completed verified procedure answer as task confirmation', async () => {
+    const bot = await createBot();
+    const botRows = await t.ds.query<{ id: string }[]>(
+      'SELECT id FROM bots WHERE public_key = $1',
+      [bot.publicKey],
+    );
+    const botId = botRows[0]?.id;
+    if (botId === undefined) throw new Error('bot lookup failed');
+    const { token, contactId } = await session(bot);
+    const conversationId = await conversation(token);
+    const messageId = await insertMessage(conversationId, 'ai');
+    const procedureId = newId();
+    const runId = newId();
+    const config = {
+      name: 'verified_task',
+      description: 'A verified task for feedback attribution.',
+      deadlineMinutes: 1_440,
+      triggerPhrases: ['check my order'],
+      variables: [],
+      knowledgeSourceIds: [],
+      steps: [{ type: 'finish', message: 'The order status is verified.' }],
+    };
+    await t.ds.query(
+      `INSERT INTO bot_procedures (id, workspace_id, bot_id, name, published_version, enabled)
+       VALUES ($1, $2, $3, $4, 1, true)`,
+      [procedureId, workspaceId, botId, config.name],
+    );
+    await t.ds.query(
+      `INSERT INTO bot_procedure_versions
+         (workspace_id, bot_id, procedure_id, version, state, config, created_by)
+       VALUES ($1, $2, $3, 1, 'published', $4::jsonb, $5)`,
+      [workspaceId, botId, procedureId, JSON.stringify(config), ownerId],
+    );
+    await t.ds.query(
+      `INSERT INTO bot_procedure_runs
+         (id, workspace_id, bot_id, procedure_id, procedure_version, conversation_id, contact_id,
+          variables_ciphertext, variables_iv, variables_tag, variables_key_version,
+          status, verification_status, deadline, outcome, finished_at)
+       VALUES ($1, $2, $3, $4, 1, $5, $6, $7, $8, $9, 1,
+               'completed', 'verified', now() + interval '1 day', 'completed', now())`,
+      [
+        runId,
+        workspaceId,
+        botId,
+        procedureId,
+        conversationId,
+        contactId,
+        Buffer.from('sealed task variables'),
+        Buffer.alloc(12),
+        Buffer.alloc(16),
+      ],
+    );
+    await t.ds.query(
+      `INSERT INTO generation_traces
+         (workspace_id, bot_id, conversation_id, message_id, origin, decision, request_snapshot)
+       VALUES ($1, $2, $3, $4, 'widget', 'answered', $5::jsonb)`,
+      [
+        workspaceId,
+        botId,
+        conversationId,
+        messageId,
+        JSON.stringify({ procedure: { runId, status: 'completed' } }),
+      ],
+    );
+
+    expect((await feedback(token, messageId, { rating: 1 })).status).toBe(204);
+    const [positiveFeedbackRun] = await t.ds.query<
+      { customer_resolution_feedback: number; customer_confirmed_at: Date | null }[]
+    >(
+      `SELECT customer_resolution_feedback, customer_confirmed_at
+         FROM bot_procedure_runs WHERE workspace_id = $1 AND id = $2`,
+      [workspaceId, runId],
+    );
+    expect(positiveFeedbackRun?.customer_resolution_feedback).toBe(1);
+    expect(positiveFeedbackRun?.customer_confirmed_at).toBeInstanceOf(Date);
+
+    expect((await feedback(token, messageId, { rating: -1 })).status).toBe(204);
+    await expect(
+      t.ds.query<{ customer_resolution_feedback: number; customer_confirmed_at: Date | null }[]>(
+        `SELECT customer_resolution_feedback, customer_confirmed_at
+           FROM bot_procedure_runs WHERE workspace_id = $1 AND id = $2`,
+        [workspaceId, runId],
+      ),
+    ).resolves.toMatchObject([{ customer_resolution_feedback: -1, customer_confirmed_at: null }]);
   });
 
   it('404s feedback on a visitor message', async () => {

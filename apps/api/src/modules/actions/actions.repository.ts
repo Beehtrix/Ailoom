@@ -321,6 +321,7 @@ export class ActionsRepository {
       callsPerHour: number;
       requiresConfirmation: boolean;
       requiresApproval: boolean;
+      procedureRunId?: string | null;
     },
   ): Promise<{ row: ActionRunRow; inserted: boolean }> {
     return this.ds.transaction(async (manager) => {
@@ -344,12 +345,12 @@ export class ActionsRepository {
       const rows = queryRows<ActionRunRow>(
         await manager.query(
           'INSERT INTO bot_action_runs\n' +
-            '(id, workspace_id, bot_id, action_id, action_version, conversation_id, contact_id,\n' +
+            '(id, workspace_id, bot_id, action_id, action_version, conversation_id, contact_id, procedure_run_id,\n' +
             ' idempotency_key, request_hash, payload_ciphertext, payload_iv, payload_tag,\n' +
             ' payload_key_version, status, confirmation_expires_at, approval_expires_at)\n' +
-            'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,\n' +
-            " CASE WHEN $15 THEN now() + interval '10 minutes' ELSE NULL END,\n" +
-            " CASE WHEN $16 THEN now() + interval '30 minutes' ELSE NULL END)\n" +
+            'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,\n' +
+            " CASE WHEN $16 THEN now() + interval '10 minutes' ELSE NULL END,\n" +
+            " CASE WHEN $17 THEN now() + interval '30 minutes' ELSE NULL END)\n" +
             'RETURNING *',
           [
             values.id,
@@ -359,6 +360,7 @@ export class ActionsRepository {
             values.actionVersion,
             values.conversationId,
             values.contactId,
+            values.procedureRunId ?? null,
             values.idempotencyKey,
             values.requestHash,
             values.payload.ciphertext,

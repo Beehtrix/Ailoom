@@ -46,6 +46,7 @@ import {
   MessagesRepository,
 } from '../conversations';
 import { OutboxService } from '../integrations';
+import { ProcedureRuntimeService } from '../procedures';
 import { notifyWorkspace } from '../realtime';
 import { UsageRepository, utcDay } from '../usage';
 import { ChallengeService } from './challenge.service';
@@ -89,6 +90,7 @@ export class WidgetService {
     private readonly identityAssertions: IdentityAssertionService,
     private readonly emailIdentity: EmailIdentityService,
     @Optional() private readonly outbox?: OutboxService,
+    @Optional() private readonly procedureRuntime?: ProcedureRuntimeService,
   ) {}
 
   /**
@@ -610,6 +612,15 @@ export class WidgetService {
         },
         manager,
       );
+      await this.procedureRuntime?.recordCustomerResolutionFeedback({
+        workspaceId: claims.workspaceId,
+        botId: claims.botId,
+        contactId: claims.contactId,
+        conversationId: message.conversationId,
+        messageId: message.id,
+        rating: parsed.data.rating,
+        manager,
+      });
       if (this.outbox !== undefined) {
         await this.outbox.record(
           claims.workspaceId,

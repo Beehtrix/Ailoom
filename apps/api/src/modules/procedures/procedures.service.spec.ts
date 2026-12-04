@@ -82,6 +82,7 @@ function harness(draftConfig: ProcedureConfig, publishedConfig: ProcedureConfig 
       Promise.resolve(version === 2 ? draft : published),
     ),
     listPublishedForBot: vi.fn(() => Promise.resolve([])),
+    recordSimulationRun: vi.fn(() => Promise.resolve()),
     transaction: vi.fn((work: (manager: { query: ReturnType<typeof vi.fn> }) => unknown) =>
       Promise.resolve(work({ query: vi.fn() })),
     ),
@@ -184,5 +185,16 @@ describe('ProceduresService simulation gate', () => {
         },
       ],
     });
+    expect(h.repository.recordSimulationRun).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId,
+        botId,
+        procedureId,
+        procedureVersion: 2,
+        passed: true,
+        casesTotal: 1,
+        casesPassed: 1,
+      }),
+    );
   });
 });

@@ -8,6 +8,8 @@ import { OutcomesRepository } from './outcomes.repository';
 import { OutcomesService } from './outcomes.service';
 import { PricingService } from './pricing.service';
 import { SpendCapService } from './spend-cap.service';
+import { TaskQualityRepository } from './task-quality.repository';
+import { TaskQualityService } from './task-quality.service';
 import { UsageController } from './usage.controller';
 import { UsageRepository } from './usage.repository';
 import { UsageService } from './usage.service';
@@ -24,6 +26,8 @@ import { UsageService } from './usage.service';
     OutcomesService,
     PricingService,
     SpendCapService,
+    TaskQualityRepository,
+    TaskQualityService,
     UsageRepository,
     UsageService,
     { provide: Clock, useClass: SystemClock },
@@ -34,6 +38,8 @@ import { UsageService } from './usage.service';
     OutcomesService,
     PricingService,
     SpendCapService,
+    TaskQualityRepository,
+    TaskQualityService,
     UsageRepository,
     UsageService,
   ],

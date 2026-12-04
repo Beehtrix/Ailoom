@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { createProcedureConfigSchema } from './procedures.js';
 
-const procedure = {
+const procedure: z.input<typeof createProcedureConfigSchema> = {
   name: 'change_order_address',
   description: 'Update an eligible order address after visitor confirmation.',
   triggerPhrases: ['change my order address'],
@@ -45,25 +46,40 @@ describe('procedure config schema', () => {
   });
 
   it('rejects undeclared variable references rather than allowing guessed arguments', () => {
-    const invalid = structuredClone(procedure);
-    invalid.steps[4] = {
-      type: 'act',
-      actionId: '44444444-4444-4444-8444-444444444444',
-      actionVersion: 2,
-      arguments: { address: { source: 'variable', variable: 'uncollectedAddress' } },
+    const invalid = {
+      ...procedure,
+      steps: procedure.steps.map((step, index) =>
+        index === 4
+          ? {
+              type: 'act' as const,
+              actionId: '44444444-4444-4444-8444-444444444444',
+              actionVersion: 2,
+              arguments: {
+                orderId: { source: 'variable' as const, variable: 'orderId' },
+                address: { source: 'variable' as const, variable: 'uncollectedAddress' },
+              },
+            }
+          : step,
+      ),
     };
     expect(createProcedureConfigSchema.safeParse(invalid).success).toBe(false);
   });
 
   it('rejects backward or out-of-range condition branches', () => {
-    const invalid = structuredClone(procedure);
-    invalid.steps[2] = {
-      type: 'condition',
-      variable: 'orderStatus',
-      operator: 'equals',
-      value: 'eligible',
-      thenStep: 1,
-      elseStep: 9,
+    const invalid = {
+      ...procedure,
+      steps: procedure.steps.map((step, index) =>
+        index === 2
+          ? {
+              type: 'condition' as const,
+              variable: 'orderStatus',
+              operator: 'equals' as const,
+              value: 'eligible',
+              thenStep: 1,
+              elseStep: 9,
+            }
+          : step,
+      ),
     };
     expect(createProcedureConfigSchema.safeParse(invalid).success).toBe(false);
   });
@@ -121,15 +137,23 @@ describe('procedure config schema', () => {
   });
 
   it('rejects condition comparisons whose value type differs from the variable', () => {
-    const invalid = structuredClone(procedure);
-    invalid.variables[0] = { name: 'orderId', type: 'number' };
-    invalid.steps[0] = {
-      type: 'condition',
-      variable: 'orderId',
-      operator: 'equals',
-      value: 'eligible',
-      thenStep: 1,
-      elseStep: 2,
+    const invalid = {
+      ...procedure,
+      variables: procedure.variables.map((variable) =>
+        variable.name === 'orderId' ? { name: 'orderId', type: 'number' as const } : variable,
+      ),
+      steps: procedure.steps.map((step, index) =>
+        index === 0
+          ? {
+              type: 'condition' as const,
+              variable: 'orderId',
+              operator: 'equals' as const,
+              value: 'eligible',
+              thenStep: 1,
+              elseStep: 2,
+            }
+          : step,
+      ),
     };
     expect(createProcedureConfigSchema.safeParse(invalid).success).toBe(false);
   });

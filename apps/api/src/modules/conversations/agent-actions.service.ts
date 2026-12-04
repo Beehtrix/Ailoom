@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Injectable, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DataSource } from 'typeorm';
 import type { EntityManager } from 'typeorm';
 
@@ -58,6 +59,7 @@ export class AgentActionsService {
     @Optional() private readonly outbox?: OutboxService,
     @Optional() private readonly notifications?: NotificationsService,
     @Optional() private readonly bots?: BotsRepository,
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
 
   async assign(
@@ -408,6 +410,9 @@ export class AgentActionsService {
     });
 
     this.activeStreams.abort(conversationId);
+    if (status === 'human') {
+      this.events?.emit('conversation.taken_over', { workspaceId, conversationId, actorUserId });
+    }
     return status;
   }
 
@@ -429,6 +434,9 @@ export class AgentActionsService {
     });
 
     this.activeStreams.abort(conversationId);
+    if (status === 'ai') {
+      this.events?.emit('conversation.handed_back', { workspaceId, conversationId, actorUserId });
+    }
     return status;
   }
 

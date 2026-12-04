@@ -588,3 +588,22 @@ export {
   type UpdateBotActionRequest,
   type WorkspaceActionControl,
 } from './actions.js';
+export {
+  createProcedureConfigSchema,
+  createProcedureRequestSchema,
+  procedureBindingSchema,
+  procedureControlSchema,
+  procedureDetailSchema,
+  procedureDtoSchema,
+  procedureRunDtoSchema,
+  procedureStatusSchema,
+  procedureStepSchema,
+  procedureStepTypeSchema,
+  procedureVariableSchema,
+  type ProcedureBinding,
+  type ProcedureConfig,
+  type ProcedureRunDto,
+  type ProcedureStatus,
+  type ProcedureStep,
+  type ProcedureVariable,
+} from './procedures.js';

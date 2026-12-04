@@ -10,12 +10,14 @@ import { RecordingSink } from '../../../test/helpers/recording-sink';
 import { ActiveStreams } from '../../common/active-streams';
 import { FixedClock } from '../../common/clock';
 import { AppError } from '../../common/errors';
+import { newId } from '../../common/ids';
 import { asWorkspaceId, type WorkspaceId } from '../../db/ids';
 import { type JobsService } from '../../jobs';
 import type { Llm, StreamChatRequest } from '../../providers';
 import { ProviderError } from '../../providers';
 import { BotsRepository } from '../bots';
 import { ConversationsRepository, MessagesRepository } from '../conversations';
+import type { ProcedureTurnResult } from '../procedures/procedure-runtime.service';
 import type { PromptsService } from '../prompts';
 import { RetrievalRepository, RetrievalService } from '../retrieval';
 import { TracesRepository } from '../traces';
@@ -143,10 +145,12 @@ let llm: StubLlm;
 let orchestrator: ChatOrchestrator;
 let persistence: ChatPersistence;
 let spendCap: SpendCapService;
+let procedureResult: ProcedureTurnResult | null = null;
 
 interface Seeded {
   workspaceId: WorkspaceId;
   botId: string;
+  contactId: string;
   conversationId: string;
 }
 
@@ -179,7 +183,12 @@ async function seed(status: 'ai' | 'human' = 'ai', cap: string | null = null): P
      VALUES ($1, $2, $3, $4) RETURNING id`,
     [workspaceId, botId, contact[0]?.id, status],
   );
-  return { workspaceId, botId, conversationId: conversation[0]?.id ?? '' };
+  return {
+    workspaceId,
+    botId,
+    contactId: contact[0]?.id ?? '',
+    conversationId: conversation[0]?.id ?? '',
+  };
 }
 
 async function configureFallback(seeded: Seeded, model = 'mock-backup'): Promise<string> {
@@ -235,7 +244,13 @@ function widget(
   return {
     workspaceId: seeded.workspaceId,
     botId: seeded.botId,
-    mode: { kind: 'widget', conversationId: seeded.conversationId, content, identity: null },
+    mode: {
+      kind: 'widget',
+      conversationId: seeded.conversationId,
+      contactId: seeded.contactId,
+      content,
+      identity: null,
+    },
     signal,
   };
 }
@@ -361,6 +376,12 @@ function build(
         return Promise.resolve({ status: 'available' });
       },
     } as never,
+    {
+      handleVisitorTurn: (input: { onStarted?: () => void }) => {
+        if (procedureResult !== null) input.onStarted?.();
+        return Promise.resolve(procedureResult);
+      },
+    } as never,
     new QueryRewriter(llm as unknown as Llm, clock),
     new AnswerVerifier(llm as unknown as Llm, clock),
   );
@@ -377,10 +398,51 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDatabase(ds);
   clock.set(new Date('2026-02-01T12:00:00Z'));
+  procedureResult = null;
   build();
 });
 
 describe('ChatOrchestrator', () => {
+  it('persists and streams a procedure answer without calling the language model', async () => {
+    const seeded = await seed();
+    procedureResult = {
+      message: 'The requested change has been verified.',
+      runId: newId(),
+      procedureId: newId(),
+      procedureVersion: 4,
+      status: 'completed',
+      handoff: false,
+      toolCalls: [],
+      toolTurnId: null,
+    };
+    const sink = new RecordingSink();
+
+    await orchestrator.handle(widget(seeded, 'change my delivery address'), sink);
+
+    expect(sink.kinds()).toEqual(['accepted', 'started', 'delta', 'completed']);
+    expect(sink.last('completed').content).toBe('The requested change has been verified.');
+    expect(llm.requests).toHaveLength(0);
+    const persisted = await ds.query<{ content: string; role: string }[]>(
+      'SELECT content, role FROM messages WHERE workspace_id = $1 ORDER BY created_at, id',
+      [seeded.workspaceId],
+    );
+    expect(persisted.at(-1)).toMatchObject({
+      role: 'ai',
+      content: 'The requested change has been verified.',
+    });
+    const trace = await ds.query<
+      { decision: string; decision_reason: string; request_snapshot: unknown }[]
+    >(
+      'SELECT decision, decision_reason, request_snapshot FROM generation_traces WHERE workspace_id = $1',
+      [seeded.workspaceId],
+    );
+    expect(trace[0]).toMatchObject({
+      decision: 'answered',
+      decision_reason: 'procedure_completed',
+    });
+    expect(JSON.stringify(trace[0]?.request_snapshot)).toContain(procedureResult.runId);
+  });
+
   it('redacts selected PII from model requests, streamed answers, and stored messages', async () => {
     const seeded = await seed();
     const email = 'person@example.com';

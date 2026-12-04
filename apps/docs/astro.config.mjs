@@ -49,6 +49,7 @@ export default defineConfig({
             { label: 'Evaluation suite', link: '/eval-suite/' },
             { label: 'Answer verification', link: '/answer-verification/' },
             { label: 'Controlled actions', link: '/controlled-actions/' },
+            { label: 'Resumable procedures', link: '/procedures/' },
             { label: 'Data handling', link: '/data-handling/' },
             { label: 'FAQ', link: '/faq/' },
           ],

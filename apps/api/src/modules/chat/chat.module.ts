@@ -6,6 +6,7 @@ import { ActiveStreamsModule } from '../../common/active-streams';
 import { Clock, SystemClock } from '../../common/clock';
 import { BotsModule } from '../bots';
 import { ConversationsModule } from '../conversations';
+import { ProceduresModule } from '../procedures';
 import { PromptsModule } from '../prompts';
 import { RetrievalModule } from '../retrieval';
 import { ToolsModule } from '../tools';
@@ -25,6 +26,7 @@ import { QueryRewriter } from './query-rewriter.service';
     BotsModule,
     ConversationsModule,
     PromptsModule,
+    ProceduresModule,
     RetrievalModule,
     TracesModule,
     ToolsModule,

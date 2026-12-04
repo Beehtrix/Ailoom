@@ -102,18 +102,21 @@ export class ActionRunsController {
 
   @Patch(':runId/approval')
   @RequireRole('agent')
-  approve(
+  async approve(
     @CurrentPrincipal() principal: Principal,
     @Param('workspaceId') workspaceId: string,
     @Param('runId') runId: string,
     @Body() body: { approved: boolean },
   ) {
-    return this.runtime.decideApproval(
+    const decided = await this.runtime.decideApproval(
       asWorkspaceId(workspaceId),
       runId,
       principal.userId,
       body.approved,
     );
+    return body.approved && decided.status === 'ready'
+      ? this.runtime.executeRun(asWorkspaceId(workspaceId), runId)
+      : decided;
   }
 }
 

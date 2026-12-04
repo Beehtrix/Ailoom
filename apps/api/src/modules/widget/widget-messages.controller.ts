@@ -78,6 +78,7 @@ export class WidgetMessagesController {
           mode: {
             kind: 'widget',
             conversationId,
+            contactId: claims.contactId,
             content: parsed.data.content,
             identity,
           },

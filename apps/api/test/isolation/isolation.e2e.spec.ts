@@ -56,10 +56,12 @@ afterAll(async () => {
 function call(route: Route, workspaceId: string): Test {
   const client = authed(t, ctx.cookiesB);
   let path = fill(route.path, { ...idsA, ...ISOLATION_STATIC_PARAMS, workspaceId });
-  if (QUERY_REFERENCES.has(`${route.method} ${route.path}`)) {
+  const key = `${route.method} ${route.path}`;
+  if (key === 'GET /api/v1/workspaces/:workspaceId/bots/:botId/procedures/:procedureId/diff') {
+    path += '?from=1&to=1';
+  } else if (QUERY_REFERENCES.has(key)) {
     path += `?from=2026-11-01&to=2026-11-02&botId=${idsA['botId'] ?? ''}`;
   }
-  const key = `${route.method} ${route.path}`;
   const body = ISOLATION_BODIES[key]?.(idsA);
   let request: Test;
   switch (route.method) {

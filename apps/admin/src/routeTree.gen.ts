@@ -60,6 +60,7 @@ import { Route as AppWWorkspaceIdBotsBotIdInstructionsRouteImport } from './rout
 import { Route as AppWWorkspaceIdBotsBotIdInteractionsRouteImport } from './routes/_app/w/$workspaceId/bots/$botId/interactions'
 import { Route as AppWWorkspaceIdBotsBotIdModelRouteImport } from './routes/_app/w/$workspaceId/bots/$botId/model'
 import { Route as AppWWorkspaceIdBotsBotIdPlaygroundRouteImport } from './routes/_app/w/$workspaceId/bots/$botId/playground'
+import { Route as AppWWorkspaceIdBotsBotIdProceduresRouteImport } from './routes/_app/w/$workspaceId/bots/$botId/procedures'
 import { Route as AppWWorkspaceIdBotsBotIdToolsRouteImport } from './routes/_app/w/$workspaceId/bots/$botId/tools'
 import { Route as AppWWorkspaceIdBotsBotIdKnowledgeIndexRouteImport } from './routes/_app/w/$workspaceId/bots/$botId/knowledge/index'
 import { Route as AppWWorkspaceIdBotsBotIdKnowledgeSourceIdRouteImport } from './routes/_app/w/$workspaceId/bots/$botId/knowledge/$sourceId'
@@ -354,6 +355,12 @@ const AppWWorkspaceIdBotsBotIdPlaygroundRoute =
     path: '/playground',
     getParentRoute: () => AppWWorkspaceIdBotsBotIdRouteRoute,
   } as any)
+const AppWWorkspaceIdBotsBotIdProceduresRoute =
+  AppWWorkspaceIdBotsBotIdProceduresRouteImport.update({
+    id: '/procedures',
+    path: '/procedures',
+    getParentRoute: () => AppWWorkspaceIdBotsBotIdRouteRoute,
+  } as any)
 const AppWWorkspaceIdBotsBotIdToolsRoute =
   AppWWorkspaceIdBotsBotIdToolsRouteImport.update({
     id: '/tools',
@@ -436,6 +443,7 @@ export interface FileRoutesByFullPath {
   '/w/$workspaceId/bots/$botId/interactions': typeof AppWWorkspaceIdBotsBotIdInteractionsRoute
   '/w/$workspaceId/bots/$botId/model': typeof AppWWorkspaceIdBotsBotIdModelRoute
   '/w/$workspaceId/bots/$botId/playground': typeof AppWWorkspaceIdBotsBotIdPlaygroundRoute
+  '/w/$workspaceId/bots/$botId/procedures': typeof AppWWorkspaceIdBotsBotIdProceduresRoute
   '/w/$workspaceId/bots/$botId/tools': typeof AppWWorkspaceIdBotsBotIdToolsRoute
   '/w/$workspaceId/bots/$botId/knowledge/$sourceId': typeof AppWWorkspaceIdBotsBotIdKnowledgeSourceIdRoute
   '/w/$workspaceId/bots/$botId/knowledge/test': typeof AppWWorkspaceIdBotsBotIdKnowledgeTestRoute
@@ -488,6 +496,7 @@ export interface FileRoutesByTo {
   '/w/$workspaceId/bots/$botId/interactions': typeof AppWWorkspaceIdBotsBotIdInteractionsRoute
   '/w/$workspaceId/bots/$botId/model': typeof AppWWorkspaceIdBotsBotIdModelRoute
   '/w/$workspaceId/bots/$botId/playground': typeof AppWWorkspaceIdBotsBotIdPlaygroundRoute
+  '/w/$workspaceId/bots/$botId/procedures': typeof AppWWorkspaceIdBotsBotIdProceduresRoute
   '/w/$workspaceId/bots/$botId/tools': typeof AppWWorkspaceIdBotsBotIdToolsRoute
   '/w/$workspaceId/bots/$botId/knowledge/$sourceId': typeof AppWWorkspaceIdBotsBotIdKnowledgeSourceIdRoute
   '/w/$workspaceId/bots/$botId/knowledge/test': typeof AppWWorkspaceIdBotsBotIdKnowledgeTestRoute
@@ -547,6 +556,7 @@ export interface FileRoutesById {
   '/_app/w/$workspaceId/bots/$botId/interactions': typeof AppWWorkspaceIdBotsBotIdInteractionsRoute
   '/_app/w/$workspaceId/bots/$botId/model': typeof AppWWorkspaceIdBotsBotIdModelRoute
   '/_app/w/$workspaceId/bots/$botId/playground': typeof AppWWorkspaceIdBotsBotIdPlaygroundRoute
+  '/_app/w/$workspaceId/bots/$botId/procedures': typeof AppWWorkspaceIdBotsBotIdProceduresRoute
   '/_app/w/$workspaceId/bots/$botId/tools': typeof AppWWorkspaceIdBotsBotIdToolsRoute
   '/_app/w/$workspaceId/bots/$botId/knowledge/$sourceId': typeof AppWWorkspaceIdBotsBotIdKnowledgeSourceIdRoute
   '/_app/w/$workspaceId/bots/$botId/knowledge/test': typeof AppWWorkspaceIdBotsBotIdKnowledgeTestRoute
@@ -606,6 +616,7 @@ export interface FileRouteTypes {
     | '/w/$workspaceId/bots/$botId/interactions'
     | '/w/$workspaceId/bots/$botId/model'
     | '/w/$workspaceId/bots/$botId/playground'
+    | '/w/$workspaceId/bots/$botId/procedures'
     | '/w/$workspaceId/bots/$botId/tools'
     | '/w/$workspaceId/bots/$botId/knowledge/$sourceId'
     | '/w/$workspaceId/bots/$botId/knowledge/test'
@@ -658,6 +669,7 @@ export interface FileRouteTypes {
     | '/w/$workspaceId/bots/$botId/interactions'
     | '/w/$workspaceId/bots/$botId/model'
     | '/w/$workspaceId/bots/$botId/playground'
+    | '/w/$workspaceId/bots/$botId/procedures'
     | '/w/$workspaceId/bots/$botId/tools'
     | '/w/$workspaceId/bots/$botId/knowledge/$sourceId'
     | '/w/$workspaceId/bots/$botId/knowledge/test'
@@ -716,6 +728,7 @@ export interface FileRouteTypes {
     | '/_app/w/$workspaceId/bots/$botId/interactions'
     | '/_app/w/$workspaceId/bots/$botId/model'
     | '/_app/w/$workspaceId/bots/$botId/playground'
+    | '/_app/w/$workspaceId/bots/$botId/procedures'
     | '/_app/w/$workspaceId/bots/$botId/tools'
     | '/_app/w/$workspaceId/bots/$botId/knowledge/$sourceId'
     | '/_app/w/$workspaceId/bots/$botId/knowledge/test'
@@ -1092,6 +1105,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWWorkspaceIdBotsBotIdPlaygroundRouteImport
       parentRoute: typeof AppWWorkspaceIdBotsBotIdRouteRoute
     }
+    '/_app/w/$workspaceId/bots/$botId/procedures': {
+      id: '/_app/w/$workspaceId/bots/$botId/procedures'
+      path: '/procedures'
+      fullPath: '/w/$workspaceId/bots/$botId/procedures'
+      preLoaderRoute: typeof AppWWorkspaceIdBotsBotIdProceduresRouteImport
+      parentRoute: typeof AppWWorkspaceIdBotsBotIdRouteRoute
+    }
     '/_app/w/$workspaceId/bots/$botId/tools': {
       id: '/_app/w/$workspaceId/bots/$botId/tools'
       path: '/tools'
@@ -1179,6 +1199,7 @@ interface AppWWorkspaceIdBotsBotIdRouteRouteChildren {
   AppWWorkspaceIdBotsBotIdInteractionsRoute: typeof AppWWorkspaceIdBotsBotIdInteractionsRoute
   AppWWorkspaceIdBotsBotIdModelRoute: typeof AppWWorkspaceIdBotsBotIdModelRoute
   AppWWorkspaceIdBotsBotIdPlaygroundRoute: typeof AppWWorkspaceIdBotsBotIdPlaygroundRoute
+  AppWWorkspaceIdBotsBotIdProceduresRoute: typeof AppWWorkspaceIdBotsBotIdProceduresRoute
   AppWWorkspaceIdBotsBotIdToolsRoute: typeof AppWWorkspaceIdBotsBotIdToolsRoute
   AppWWorkspaceIdBotsBotIdKnowledgeSourceIdRoute: typeof AppWWorkspaceIdBotsBotIdKnowledgeSourceIdRoute
   AppWWorkspaceIdBotsBotIdKnowledgeTestRoute: typeof AppWWorkspaceIdBotsBotIdKnowledgeTestRoute
@@ -1204,6 +1225,8 @@ const AppWWorkspaceIdBotsBotIdRouteRouteChildren: AppWWorkspaceIdBotsBotIdRouteR
     AppWWorkspaceIdBotsBotIdModelRoute: AppWWorkspaceIdBotsBotIdModelRoute,
     AppWWorkspaceIdBotsBotIdPlaygroundRoute:
       AppWWorkspaceIdBotsBotIdPlaygroundRoute,
+    AppWWorkspaceIdBotsBotIdProceduresRoute:
+      AppWWorkspaceIdBotsBotIdProceduresRoute,
     AppWWorkspaceIdBotsBotIdToolsRoute: AppWWorkspaceIdBotsBotIdToolsRoute,
     AppWWorkspaceIdBotsBotIdKnowledgeSourceIdRoute:
       AppWWorkspaceIdBotsBotIdKnowledgeSourceIdRoute,

@@ -161,6 +161,7 @@ function routes(detail: Detail = DETAIL): Record<string, [number, unknown?]> {
       ],
     ],
     [`GET /api/v1/workspaces/${WS}/conversations/${CID}/internal-notes`]: [200, []],
+    [`GET /api/v1/workspaces/${WS}/procedure-runs`]: [200, []],
     [`POST /api/v1/workspaces/${WS}/conversations/${CID}/messages`]: [
       200,
       {

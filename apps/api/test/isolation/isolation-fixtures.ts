@@ -70,6 +70,34 @@ export const ISOLATION_FIXTURES: Record<string, (ctx: IsolationContext) => Promi
   },
   /** A bot of workspace A, with its own chat and embedding credentials in that workspace. */
   botId: async ({ t, wsA }) => insertBot(t, wsA),
+  /** A published procedure owned by the workspace A bot. */
+  procedureId: async ({ t, wsA, userA, ids }) => {
+    const botId = ids['botId'];
+    if (botId === undefined) throw new Error('procedureId fixture: botId fixture must run first');
+    const config = {
+      name: 'Isolation procedure',
+      description: 'A procedure used to verify workspace isolation.',
+      deadlineMinutes: 1_440,
+      triggerPhrases: ['isolation procedure'],
+      variables: [],
+      knowledgeSourceIds: [],
+      steps: [{ type: 'finish', message: 'Isolation procedure complete.' }],
+    };
+    const procedureRows = await t.ds.query<{ id: string }[]>(
+      `INSERT INTO bot_procedures (workspace_id, bot_id, name, published_version, enabled)
+       VALUES ($1, $2, $3, 1, true) RETURNING id`,
+      [wsA, botId, config.name],
+    );
+    const procedureId = procedureRows[0]?.id;
+    if (procedureId === undefined) throw new Error('procedureId fixture: insert failed');
+    await t.ds.query(
+      `INSERT INTO bot_procedure_versions
+         (workspace_id, bot_id, procedure_id, version, state, config, created_by)
+       VALUES ($1, $2, $3, 1, 'published', $4::jsonb, $5)`,
+      [wsA, botId, procedureId, JSON.stringify(config), userA.id],
+    );
+    return procedureId;
+  },
   /** A disabled tool attached to the workspace A bot. */
   toolId: async ({ t, wsA, ids }) => {
     const botId = ids['botId'];
@@ -208,8 +236,9 @@ export const ISOLATION_FIXTURES: Record<string, (ctx: IsolationContext) => Promi
   runId: async ({ t, wsA, userA, ids }) => {
     const botId = ids['botId'];
     const actionId = ids['actionId'];
-    if (botId === undefined || actionId === undefined) {
-      throw new Error('runId fixture: botId and actionId fixtures must run first');
+    const procedureId = ids['procedureId'];
+    if (botId === undefined || actionId === undefined || procedureId === undefined) {
+      throw new Error('runId fixture: botId, actionId, and procedureId fixtures must run first');
     }
     const datasets = await t.ds.query<{ id: string }[]>(
       `INSERT INTO eval_datasets (workspace_id, bot_id, name) VALUES ($1, $2, 'Isolation run eval') RETURNING id`,
@@ -224,6 +253,13 @@ export const ISOLATION_FIXTURES: Record<string, (ctx: IsolationContext) => Promi
     if (datasetId === undefined || contactId === undefined) {
       throw new Error('runId fixture: dataset or contact insert failed');
     }
+    const conversations = await t.ds.query<{ id: string }[]>(
+      `INSERT INTO conversations (workspace_id, bot_id, contact_id, status)
+       VALUES ($1, $2, $3, 'needs_human') RETURNING id`,
+      [wsA, botId, contactId],
+    );
+    const conversationId = conversations[0]?.id;
+    if (conversationId === undefined) throw new Error('runId fixture: conversation insert failed');
     const id = newId();
     const rows = await t.ds.query<{ id: string }[]>(
       `INSERT INTO eval_runs (id, workspace_id, bot_id, dataset_id, status, config, cases_snapshot,
@@ -248,6 +284,23 @@ export const ISOLATION_FIXTURES: Record<string, (ctx: IsolationContext) => Promi
         contactId,
         `isolation-workspace-${id}`,
         Buffer.from('sealed-test-payload'),
+        Buffer.alloc(12),
+        Buffer.alloc(16),
+      ],
+    );
+    await t.ds.query(
+      `INSERT INTO bot_procedure_runs
+         (id, workspace_id, bot_id, procedure_id, procedure_version, conversation_id, contact_id,
+          variables_ciphertext, variables_iv, variables_tag, variables_key_version, status, deadline)
+       VALUES ($1, $2, $3, $4, 1, $5, $6, $7, $8, $9, 1, 'paused', now() + interval '1 day')`,
+      [
+        id,
+        wsA,
+        botId,
+        procedureId,
+        conversationId,
+        contactId,
+        Buffer.from('sealed-test-variables'),
         Buffer.alloc(12),
         Buffer.alloc(16),
       ],
@@ -593,6 +646,30 @@ export const ISOLATION_BODIES: Record<string, (ids: Record<string, string>) => u
     arguments: { recordId: 'isolation-record' },
     identity: { externalId: 'isolation-customer' },
   }),
+  'PATCH /api/v1/workspaces/:workspaceId/bots/:botId/procedures/:procedureId/draft': () => ({
+    name: 'Isolation procedure',
+    description: 'A procedure used to verify workspace isolation.',
+    deadlineMinutes: 1_440,
+    triggerPhrases: ['isolation procedure'],
+    variables: [],
+    knowledgeSourceIds: [],
+    steps: [{ type: 'finish', message: 'Isolation procedure complete.' }],
+  }),
+  'POST /api/v1/workspaces/:workspaceId/bots/:botId/procedures/:procedureId/restore': () => ({
+    version: 1,
+  }),
+  'PATCH /api/v1/workspaces/:workspaceId/bots/:botId/procedures/:procedureId/enabled': () => ({
+    enabled: true,
+  }),
+  'PATCH /api/v1/workspaces/:workspaceId/bots/:botId/procedures/control': () => ({
+    enabled: true,
+  }),
+  'POST /api/v1/workspaces/:workspaceId/procedure-runs/:runId/cancel': () => ({
+    reason: 'Isolation test',
+  }),
+  'PATCH /api/v1/workspaces/:workspaceId/procedure-runs/:runId/approval': () => ({
+    approved: false,
+  }),
   'PATCH /api/v1/workspaces/:workspaceId/action-runs/:runId/approval': () => ({
     approved: false,
   }),
@@ -654,4 +731,7 @@ export const BODY_REFERENCES = new Set([
 ]);
 
 /** Routes whose query names a workspace-owned resource of workspace A. */
-export const QUERY_REFERENCES = new Set(['GET /api/v1/workspaces/:workspaceId/usage/outcomes']);
+export const QUERY_REFERENCES = new Set([
+  'GET /api/v1/workspaces/:workspaceId/usage/outcomes',
+  'GET /api/v1/workspaces/:workspaceId/bots/:botId/procedures/:procedureId/diff',
+]);

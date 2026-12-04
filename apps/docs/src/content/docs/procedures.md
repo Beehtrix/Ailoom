@@ -1,0 +1,63 @@
+---
+title: Resumable support procedures
+description: Configure versioned support tasks with deterministic checks and controlled actions.
+---
+
+Procedures let a bot complete a configured customer task across multiple widget messages. A
+procedure is a bounded, versioned sequence; the model does not select steps, decide eligibility,
+or invent write arguments. Use [read-only tools](/tool-calling/) for lookups and
+[controlled actions](/controlled-actions/) for writes.
+
+## Before enabling a procedure
+
+- Verify visitors with a host-server assertion or email one-time code before using customer data.
+- Create and test each referenced read tool and action. Actions need a fixed HTTPS endpoint,
+  resource-owner check, precondition, read-back verification, and a passing sandbox test.
+- Add explicit customer confirmation immediately before an action that requires it. High-risk and
+  irreversible actions also need the configured agent approval.
+- Keep the bot-level procedure emergency stop off until the draft is reviewed and published.
+
+## Authoring and publication
+
+Open the bot's **Procedures** tab. A definition contains a name, description, trigger phrases,
+typed variables, optional ready knowledge sources, and up to 20 steps. Variables are private by
+default; set `sensitive: false` only when staff should see the collected value. Supported steps are:
+
+| Step        | Purpose                                                                     |
+| ----------- | --------------------------------------------------------------------------- |
+| `collect`   | Ask for one declared variable and validate its type.                        |
+| `read`      | Call a pinned, enabled read-only tool and store one projected scalar field. |
+| `condition` | Branch on a declared value using forward-only step references.              |
+| `confirm`   | Ask the visitor to approve the exact next change.                           |
+| `approve`   | Pause until an agent makes a decision in the inbox.                         |
+| `act`       | Call a pinned, enabled controlled action with declared bindings.            |
+| `verify`    | Require the action's independent read-back receipt.                         |
+| `handoff`   | End automation and route the conversation to a teammate.                    |
+| `finish`    | End with a fixed completion message.                                        |
+
+Save edits as drafts. Publishing validates tool/action versions, enabled state, argument bindings,
+ready knowledge references, and trigger phrase conflicts. New runs use the published version;
+existing runs keep their pinned version. Restoring an older version creates a new draft. The bot
+emergency stop pauses active runs; a teammate can resume a run after the procedure is enabled
+again.
+
+## Visitor and agent behavior
+
+Only an explicit published trigger starts a procedure. One conversation can have one active task.
+The task survives API restarts because its step and encrypted variable state are stored separately
+from the message transcript. A visitor can ask a side question by starting it with `?` or `help:`;
+the normal bot answers it, and the next task response resumes the saved step. `cancel`, `stop`, or
+`I changed my mind` ends the task without performing the next action.
+
+An agent takeover pauses the task. The inbox shows its procedure version, current step, status,
+deadline, masked variables, and safe action read-back evidence. Agents can approve, reject, pause,
+resume, or cancel a run. A deadline or an unverified external result hands the task to a teammate;
+AiLoom does not treat an HTTP success response by itself as a completed task.
+
+## Privacy and safety
+
+Run variables are encrypted at rest. Mark personal or sensitive values with `sensitive: true` so
+they appear as `[hidden]` in the inbox. Tool output stored in a run is limited to the configured
+visitor-visible response field. Action results shown to agents contain only the action's configured
+receipt fields. Run transitions use compare-and-swap, and action calls use a stable per-run,
+per-step idempotency key.

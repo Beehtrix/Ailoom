@@ -18,6 +18,7 @@ import {
   useProcedureControl,
   useProcedureDiff,
   usePublishProcedure,
+  useSimulateProcedure,
   useRestoreProcedureVersion,
   useSaveProcedureDraft,
   useSetProcedureControl,
@@ -45,6 +46,7 @@ export function BotProcedures({ workspaceId, botId }: { workspaceId: string; bot
   const create = useCreateProcedure(workspaceId, botId);
   const saveDraft = useSaveProcedureDraft(workspaceId, botId);
   const publish = usePublishProcedure(workspaceId, botId);
+  const simulate = useSimulateProcedure(workspaceId, botId);
   const restore = useRestoreProcedureVersion(workspaceId, botId);
   const setEnabled = useSetProcedureEnabled(workspaceId, botId);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -110,12 +112,18 @@ export function BotProcedures({ workspaceId, botId }: { workspaceId: string; bot
             });
       setSelectedId(result.id);
       setDefinitionOverride(format(parsed.data));
+      simulate.reset();
     } catch (error) {
       setFormError(error instanceof Error ? error.message : procedureStrings.saveFailure);
     }
   };
   const detailData = detail.data;
-  const busy = create.isPending || saveDraft.isPending || publish.isPending || restore.isPending;
+  const busy =
+    create.isPending ||
+    saveDraft.isPending ||
+    publish.isPending ||
+    restore.isPending ||
+    simulate.isPending;
 
   return (
     <div className="grid items-start gap-8 2xl:grid-cols-[minmax(14rem,0.65fr)_minmax(0,1.65fr)]">
@@ -185,6 +193,7 @@ export function BotProcedures({ workspaceId, botId }: { workspaceId: string; bot
         <FormAlert message={create.error === null ? null : errorMessage(create.error)} />
         <FormAlert message={saveDraft.error === null ? null : errorMessage(saveDraft.error)} />
         <FormAlert message={publish.error === null ? null : errorMessage(publish.error)} />
+        <FormAlert message={simulate.error === null ? null : errorMessage(simulate.error)} />
         {selectedId !== null && detail.isPending ? <Skeleton className="h-40 w-full" /> : null}
         <section className="space-y-3">
           <h3 className="form-section-heading">{procedureStrings.definition}</h3>
@@ -244,6 +253,18 @@ export function BotProcedures({ workspaceId, botId }: { workspaceId: string; bot
             {procedureStrings.save}
           </Button>
           {detailData?.draft === null || detailData === undefined ? null : (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!isAdmin || busy || dirty}
+              onClick={() => {
+                simulate.mutate(detailData.id);
+              }}
+            >
+              {simulate.isPending ? procedureStrings.simulating : procedureStrings.runSimulations}
+            </Button>
+          )}
+          {detailData?.draft === null || detailData === undefined ? null : (
             <ConfirmDialog
               trigger={
                 <Button type="button" variant="outline" disabled={!isAdmin || busy || dirty}>
@@ -261,6 +282,20 @@ export function BotProcedures({ workspaceId, botId }: { workspaceId: string; bot
             />
           )}
         </div>
+
+        {simulate.data === undefined ? null : (
+          <section aria-live="polite" className="space-y-2 border-t pt-6">
+            <h3 className="form-section-heading">{procedureStrings.simulationReport}</h3>
+            <p className="text-sm text-muted-foreground">
+              {simulate.data.passed
+                ? procedureStrings.simulationPassed
+                : procedureStrings.simulationFailed}
+            </p>
+            <pre className="max-h-96 overflow-auto rounded-md border bg-muted/30 p-3 text-xs">
+              {format(simulate.data)}
+            </pre>
+          </section>
+        )}
 
         {detailData === undefined || detailData.versions.length === 0 ? null : (
           <section className="space-y-4 border-t pt-6">

@@ -91,4 +91,63 @@ describe('BotProcedures', () => {
 
     expect(screen.getByRole('button', { name: strings.procedures.save })).toBeDisabled();
   });
+
+  it('runs draft simulations and displays the baseline comparison before publication', async () => {
+    const report = {
+      version: 1,
+      passed: true,
+      cases: [
+        {
+          name: 'invoice request completes',
+          passed: true,
+          failures: [],
+          actual: {
+            selected: true,
+            status: 'completed',
+            actionIds: [],
+            verificationStatus: 'not_started',
+            finalMessage: 'I have received your invoice request.',
+          },
+          baseline: {
+            selected: false,
+            status: null,
+            actionIds: [],
+            verificationStatus: 'not_started',
+            finalMessage: '',
+          },
+        },
+      ],
+    };
+    const calls = mockApi({
+      [`GET /api/v1/workspaces/${WS}/bots/${BOT}/procedures`]: [200, [dto]],
+      [`GET /api/v1/workspaces/${WS}/bots/${BOT}/procedures/control`]: [
+        200,
+        { enabled: false, updatedAt: null },
+      ],
+      [`GET /api/v1/workspaces/${WS}/bots/${BOT}/procedures/${PROCEDURE}`]: [
+        200,
+        {
+          ...dto,
+          draft: { version: 1, config: strings.procedures.configSample },
+          versions: [],
+        },
+      ],
+      [`POST /api/v1/workspaces/${WS}/bots/${BOT}/procedures/${PROCEDURE}/simulate`]: [200, report],
+    });
+    renderWithQuery(
+      <WorkspaceRoleProvider role={ADMIN}>
+        <BotProcedures workspaceId={WS} botId={BOT} />
+      </WorkspaceRoleProvider>,
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: /resend_invoice/ }));
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: strings.procedures.runSimulations }),
+    );
+
+    expect(await screen.findByText(strings.procedures.simulationPassed)).toBeInTheDocument();
+    expect(calls.some((call) => call.method === 'POST')).toBe(true);
+    expect(screen.getByText(/invoice request completes/)).toBeInTheDocument();
+  });
 });

@@ -8,9 +8,12 @@ import {
   procedureControlSchema,
   procedureDetailSchema,
   procedureDtoSchema,
+  procedureSimulationReportSchema,
   type ProcedureConfig,
+  type ProcedureSimulationReport,
 } from '@app/shared';
 
+import { SecretBox } from '../../common/crypto';
 import { AppError } from '../../common/errors';
 import { newId } from '../../common/ids';
 import { AUDIT_LOG, type AuditWriter } from '../../common/ports/audit';
@@ -19,6 +22,7 @@ import { isUniqueViolation } from '../../db/postgres-errors';
 import { ActionsService } from '../actions';
 import { BotsService } from '../bots';
 import { ToolsService } from '../tools';
+import { simulateProcedureScenario } from './procedure-simulator';
 import {
   ProceduresRepository,
   ProcedureDraftConflictError,
@@ -108,6 +112,7 @@ export class ProceduresService {
     private readonly actions: ActionsService,
     private readonly repository: ProceduresRepository,
     @Inject(AUDIT_LOG) private readonly audit: AuditWriter,
+    private readonly secrets: SecretBox,
   ) {}
 
   async list(workspaceId: WorkspaceId, botId: string) {
@@ -230,6 +235,23 @@ export class ProceduresService {
     if (draft?.state !== 'draft') throw new AppError('conflict');
     await this.validateReferences(workspaceId, botId, draft.config);
     await this.assertTriggerPhrasesAvailable(workspaceId, botId, procedureId, draft.config);
+    const report = await this.simulationReport(
+      workspaceId,
+      procedureId,
+      draft.version,
+      draft.config,
+      current,
+    );
+    if (!report.passed) {
+      throw new AppError('validation_failed', {
+        details: report.cases.flatMap((scenario) =>
+          scenario.failures.map((message) => ({
+            path: `testScenarios.${scenario.name}`,
+            message,
+          })),
+        ),
+      });
+    }
     let published: ProcedureRow;
     try {
       published = await this.repository.transaction(async (manager) => {
@@ -238,7 +260,13 @@ export class ProceduresService {
           workspaceId,
           botId,
         ]);
-        const result = await this.repository.publishDraft(manager, workspaceId, botId, procedureId);
+        const result = await this.repository.publishDraft(
+          manager,
+          workspaceId,
+          botId,
+          procedureId,
+          draft.version,
+        );
         await this.audit.record(
           {
             workspaceId,
@@ -260,6 +288,20 @@ export class ProceduresService {
       throw error;
     }
     return toDto(published);
+  }
+
+  async simulateDraft(workspaceId: WorkspaceId, botId: string, procedureId: string) {
+    await this.bots.get(workspaceId, botId);
+    const procedure = await this.repository.findForBot(workspaceId, botId, procedureId);
+    if (procedure === null) throw new AppError('not_found');
+    if (procedure.draft_version === null) throw new AppError('not_found');
+    const draft = await this.repository.findVersion(
+      workspaceId,
+      procedureId,
+      procedure.draft_version,
+    );
+    if (draft?.state !== 'draft') throw new AppError('conflict');
+    return this.simulationReport(workspaceId, procedureId, draft.version, draft.config, procedure);
   }
 
   async restore(
@@ -491,5 +533,68 @@ export class ProceduresService {
         });
       }
     }
+  }
+
+  private async simulationReport(
+    workspaceId: WorkspaceId,
+    procedureId: string,
+    draftVersion: number,
+    draftConfig: ProcedureConfig,
+    procedure: ProcedureRow,
+  ): Promise<ProcedureSimulationReport> {
+    const scenarios = draftConfig.testScenarios ?? [];
+    const baselineVersion = procedure.published_version;
+    const baseline =
+      baselineVersion === null
+        ? null
+        : await this.repository.findVersion(workspaceId, procedureId, baselineVersion);
+    const cases = await Promise.all(
+      scenarios.map(async (scenario) => {
+        const result = await simulateProcedureScenario(draftConfig, scenario, this.secrets);
+        const baselineResult =
+          baseline === null
+            ? null
+            : (await simulateProcedureScenario(baseline.config, scenario, this.secrets)).actual;
+        return { ...result, baseline: baselineResult };
+      }),
+    );
+    if (cases.length === 0) {
+      cases.push({
+        name: 'scenario suite',
+        passed: false,
+        failures: ['Add at least one synthetic scenario before publishing.'],
+        actual: {
+          selected: false,
+          status: null,
+          actionIds: [],
+          verificationStatus: 'not_started',
+          finalMessage: '',
+        },
+        baseline: null,
+      });
+    }
+    const actionIds = new Set(
+      draftConfig.steps.flatMap((step) => (step.type === 'act' ? [step.actionId] : [])),
+    );
+    for (const actionId of actionIds) {
+      const verified = cases.some(
+        (scenario) =>
+          scenario.passed &&
+          scenario.actual.actionIds.includes(actionId) &&
+          scenario.actual.verificationStatus === 'verified',
+      );
+      if (!verified) {
+        const first = cases[0];
+        if (first !== undefined) {
+          first.passed = false;
+          first.failures.push(`Add a passing scenario that verifies action ${actionId}.`);
+        }
+      }
+    }
+    return procedureSimulationReportSchema.parse({
+      version: draftVersion,
+      passed: cases.every((scenario) => scenario.passed),
+      cases,
+    });
   }
 }

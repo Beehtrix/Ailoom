@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { createProcedureConfigSchema } from './procedures.js';
+import { createProcedureConfigSchema, procedureSimulationScenarioSchema } from './procedures.js';
 
 const procedure: z.input<typeof createProcedureConfigSchema> = {
   name: 'change_order_address',
@@ -171,5 +171,40 @@ describe('procedure config schema', () => {
       ],
     };
     expect(createProcedureConfigSchema.safeParse(invalid).success).toBe(false);
+  });
+
+  it('validates bounded simulation turns and requires a status assertion for selected procedures', () => {
+    const valid = {
+      name: 'verified order update',
+      identityVerified: true,
+      turns: [{ role: 'visitor', content: 'change my order address' }],
+      actionFixtures: [
+        {
+          actionId: '44444444-4444-4444-8444-444444444444',
+          version: 2,
+          ownerMatches: true,
+          eligible: true,
+          outcome: 'verified',
+        },
+      ],
+      expected: {
+        selected: true,
+        status: 'completed',
+        actionIds: ['44444444-4444-4444-8444-444444444444'],
+      },
+    };
+    expect(procedureSimulationScenarioSchema.safeParse(valid).success).toBe(true);
+    expect(
+      procedureSimulationScenarioSchema.safeParse({
+        ...valid,
+        expected: { selected: true },
+      }).success,
+    ).toBe(false);
+    expect(
+      procedureSimulationScenarioSchema.safeParse({
+        ...valid,
+        turns: Array.from({ length: 21 }, () => ({ role: 'visitor', content: 'hello' })),
+      }).success,
+    ).toBe(false);
   });
 });

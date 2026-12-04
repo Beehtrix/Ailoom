@@ -109,6 +109,103 @@ export const procedureStepSchema = z.discriminatedUnion('type', [
   finishStepSchema,
 ]);
 
+const procedureSimulationTurnSchema = z.discriminatedUnion('role', [
+  z.object({ role: z.literal('visitor'), content: z.string().trim().min(1).max(2_000) }),
+  z.object({ role: z.literal('agent'), approved: z.boolean() }),
+]);
+
+const procedureSimulationToolFixtureSchema = z.object({
+  toolId: z.uuid(),
+  version: z.number().int().positive(),
+  ownerMatches: z.boolean().default(true),
+  result: z
+    .record(z.string().max(40), procedureScalarSchema)
+    .refine((result) => Object.keys(result).length <= 30),
+});
+
+const procedureSimulationActionFixtureSchema = z.object({
+  actionId: z.uuid(),
+  version: z.number().int().positive(),
+  ownerMatches: z.boolean().default(true),
+  eligible: z.boolean().default(true),
+  requiresCustomerConfirmation: z.boolean().default(false),
+  requiresAgentApproval: z.boolean().default(false),
+  outcome: z.enum(['verified', 'failed', 'unknown']).default('verified'),
+});
+
+export const procedureSimulationScenarioSchema = z
+  .object({
+    name: z.string().trim().min(1).max(100),
+    identityVerified: z.boolean(),
+    turns: z.array(procedureSimulationTurnSchema).min(1).max(20),
+    toolFixtures: z.array(procedureSimulationToolFixtureSchema).max(20).default([]),
+    actionFixtures: z.array(procedureSimulationActionFixtureSchema).max(20).default([]),
+    expected: z.object({
+      selected: z.boolean(),
+      status: z
+        .enum([
+          'running',
+          'waiting_input',
+          'waiting_confirmation',
+          'waiting_approval',
+          'paused',
+          'completed',
+          'failed',
+          'cancelled',
+          'handed_off',
+        ])
+        .optional(),
+      actionIds: z.array(z.uuid()).max(20).default([]),
+      verificationStatus: z
+        .enum(['not_started', 'pending', 'verified', 'failed', 'unknown'])
+        .optional(),
+      finalMessageIncludes: z.string().trim().min(1).max(200).optional(),
+    }),
+  })
+  .superRefine((scenario, ctx) => {
+    if (JSON.stringify(scenario).length > 100_000) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['toolFixtures'],
+        message: 'A simulation scenario must stay under 100 KB.',
+      });
+    }
+    if (
+      new Set(scenario.toolFixtures.map((fixture) => fixture.toolId)).size !==
+      scenario.toolFixtures.length
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['toolFixtures'],
+        message: 'A tool can have only one fixture in a scenario.',
+      });
+    }
+    if (
+      new Set(scenario.actionFixtures.map((fixture) => fixture.actionId)).size !==
+      scenario.actionFixtures.length
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['actionFixtures'],
+        message: 'An action can have only one fixture in a scenario.',
+      });
+    }
+    if (scenario.expected.selected && scenario.expected.status === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['expected', 'status'],
+        message: 'Selected procedures need an expected terminal or waiting status.',
+      });
+    }
+    if (!scenario.expected.selected && scenario.expected.status !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['expected', 'status'],
+        message: 'An unselected procedure cannot have an expected run status.',
+      });
+    }
+  });
+
 const procedureConfigSchema = z.object({
   name: procedureNameSchema,
   description: z.string().trim().min(1).max(500),
@@ -117,6 +214,7 @@ const procedureConfigSchema = z.object({
   variables: z.array(procedureVariableSchema).max(30),
   knowledgeSourceIds: z.array(z.uuid()).max(50),
   steps: z.array(procedureStepSchema).min(1).max(20),
+  testScenarios: z.array(procedureSimulationScenarioSchema).max(20).optional(),
 });
 
 export const createProcedureConfigSchema = procedureConfigSchema.superRefine((config, ctx) => {
@@ -224,6 +322,24 @@ export const createProcedureConfigSchema = procedureConfigSchema.superRefine((co
       message: 'The final step must finish or hand off the procedure.',
     });
   }
+
+  if (JSON.stringify(config.testScenarios ?? []).length > 1_000_000) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['testScenarios'],
+      message: 'Simulation scenarios must stay under 1 MB per procedure version.',
+    });
+  }
+  const scenarioNames = (config.testScenarios ?? []).map((scenario) =>
+    scenario.name.toLocaleLowerCase(),
+  );
+  if (new Set(scenarioNames).size !== scenarioNames.length) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['testScenarios'],
+      message: 'Simulation scenario names must be unique.',
+    });
+  }
 });
 
 function comparableValueType(
@@ -253,6 +369,28 @@ export const procedureVerificationStatusSchema = z.enum([
   'failed',
   'unknown',
 ]);
+
+const procedureSimulationActualSchema = z.object({
+  selected: z.boolean(),
+  status: procedureStatusSchema.nullable(),
+  actionIds: z.array(z.uuid()),
+  verificationStatus: procedureVerificationStatusSchema,
+  finalMessage: z.string(),
+});
+
+export const procedureSimulationReportSchema = z.object({
+  version: z.number().int().positive(),
+  passed: z.boolean(),
+  cases: z.array(
+    z.object({
+      name: z.string(),
+      passed: z.boolean(),
+      failures: z.array(z.string()),
+      actual: procedureSimulationActualSchema,
+      baseline: procedureSimulationActualSchema.nullable(),
+    }),
+  ),
+});
 
 export const procedureDtoSchema = z.object({
   id: z.uuid(),
@@ -315,6 +453,8 @@ export const procedureRunDtoSchema = z.object({
 export type ProcedureVariable = z.infer<typeof procedureVariableSchema>;
 export type ProcedureBinding = z.infer<typeof procedureBindingSchema>;
 export type ProcedureStep = z.infer<typeof procedureStepSchema>;
+export type ProcedureSimulationScenario = z.infer<typeof procedureSimulationScenarioSchema>;
 export type ProcedureConfig = z.infer<typeof createProcedureConfigSchema>;
 export type ProcedureStatus = z.infer<typeof procedureStatusSchema>;
 export type ProcedureRunDto = z.infer<typeof procedureRunDtoSchema>;
+export type ProcedureSimulationReport = z.infer<typeof procedureSimulationReportSchema>;

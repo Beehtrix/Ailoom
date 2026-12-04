@@ -17,6 +17,7 @@ import { Clock } from '../../common/clock';
 import { AppError } from '../../common/errors';
 import { newId } from '../../common/ids';
 import { redactPii, redactUnknown } from '../../common/pii-redaction';
+import { asContactId } from '../../db/ids';
 import type { WorkspaceId } from '../../db/ids';
 import {
   Llm,
@@ -26,6 +27,7 @@ import {
 } from '../../providers';
 import { BotEntity, BotsRepository } from '../bots';
 import { MessagesRepository } from '../conversations';
+import { ProcedureRuntimeService } from '../procedures';
 import { PromptsService } from '../prompts';
 import { RetrievalService, selectUsedChunks, type RetrievalResult } from '../retrieval';
 import { ToolsService, validateToolArguments, type ToolVisitorIdentity } from '../tools';
@@ -67,6 +69,7 @@ export interface OrchestratorInput {
     | {
         kind: 'widget';
         conversationId: string;
+        contactId: string;
         content: string;
         identity?: ToolVisitorIdentity | null;
       }
@@ -118,6 +121,7 @@ export class ChatOrchestrator {
     private readonly clock: Clock,
     private readonly activeStreams: ActiveStreams,
     private readonly tools: ToolsService,
+    private readonly procedures: ProcedureRuntimeService,
     private readonly queryRewriter: QueryRewriter,
     private readonly answerVerifier: AnswerVerifier,
   ) {}
@@ -268,6 +272,71 @@ export class ChatOrchestrator {
           reason: 'handoff_intent',
         });
         return;
+      }
+
+      if (input.mode.kind === 'widget' && turn !== null) {
+        const procedure = await this.procedures.handleVisitorTurn({
+          workspaceId: input.workspaceId,
+          botId: input.botId,
+          conversationId: input.mode.conversationId,
+          contactId: asContactId(input.mode.contactId),
+          message: input.mode.content,
+          identity: input.mode.identity ?? null,
+          signal,
+          onStarted: () => {
+            sink.started({ messageId });
+          },
+        });
+        if (procedure !== null) {
+          const content = redactPii(procedure.message, bot.piiRedactionCategories);
+          sink.delta(content);
+          const handoff = procedure.handoff;
+          await this.persistence.finalize({
+            workspaceId: input.workspaceId,
+            botId: input.botId,
+            conversationId: turn.conversation.id,
+            aiMessageId: turn.aiMessageId,
+            triggerMessageId: turn.visitorMessage.id,
+            origin: 'widget',
+            content,
+            status: 'complete',
+            citations: [],
+            decision: handoff ? 'escalated' : 'answered',
+            decisionReason: `procedure_${procedure.status}`,
+            retrieval: [],
+            retrievalMode: bot.retrievalMode,
+            topScore: null,
+            promptVersionId: null,
+            platformPromptVersion: PLATFORM_PROMPT_VERSION,
+            chat: null,
+            embedding: null,
+            requestSnapshot: {
+              procedure: {
+                runId: procedure.runId,
+                procedureId: procedure.procedureId,
+                version: procedure.procedureVersion,
+                status: procedure.status,
+              },
+            },
+            toolCalls: procedure.toolCalls,
+            ...(procedure.toolTurnId === null ? {} : { toolTurnId: procedure.toolTurnId }),
+            latencyMs: this.elapsed(startedAt),
+            ttftMs: this.elapsed(startedAt),
+            error: null,
+            escalation: handoff ? { setsNeedsHuman: true, reason: 'visitor_request' } : null,
+          });
+          if (handoff) {
+            sink.escalated({
+              messageId,
+              reason: 'visitor_request',
+              behavior: 'auto_handoff',
+              content,
+            });
+          } else {
+            sink.completed({ messageId, content, citations: [] });
+          }
+          return;
+        }
       }
 
       // Credential metadata is needed for pricing and traces, but not for retrieval. Start the

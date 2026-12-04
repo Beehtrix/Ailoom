@@ -23,6 +23,7 @@ import { ConversationActions } from './conversation-actions';
 import { ConversationQueue } from './conversation-queue';
 import { InternalNotes } from './internal-notes';
 import { MessageTimeline } from './message-timeline';
+import { ProcedureRunsPanel } from './procedure-runs-panel';
 import { ReplyComposer } from './reply-composer';
 import { SlaIndicator } from './sla-indicator';
 import { StatusBadge } from './status-badge';
@@ -178,6 +179,16 @@ export function ConversationDetail({
           {ownedByOther ? (
             <FormAlert message={strings.conversations.detail.alreadyAssigned(owner.name)} />
           ) : null}
+
+          <ProcedureRunsPanel
+            workspaceId={workspaceId}
+            conversationId={conversationId}
+            enabled={
+              header.status === 'needs_human' ||
+              header.status === 'human' ||
+              header.status === 'closed'
+            }
+          />
 
           {conversation.data.handoffSummaryEnabled || conversation.data.handoffSummary !== null ? (
             <section className="handoff-summary space-y-3 border-l-2 border-primary py-2 pl-5">

@@ -22,6 +22,8 @@ import {
   internalNoteSchema,
   type ReviewAnswerRequest,
   reviewAnswerResponseSchema,
+  procedureRunDtoSchema,
+  type ProcedureRunDto,
 } from '@app/shared';
 
 export interface InboxFilters {
@@ -91,6 +93,48 @@ export function useConversation(workspaceId: string, conversationId: string, ena
     refetchInterval: (query) => {
       const state = query.state.data?.handoffSummary?.state;
       return state === 'queued' || state === 'running' ? 1500 : false;
+    },
+  });
+}
+
+const procedureRunsKey = (workspaceId: string, conversationId: string) =>
+  ['workspaces', workspaceId, 'procedure-runs', conversationId] as const;
+
+export function useProcedureRuns(workspaceId: string, conversationId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: procedureRunsKey(workspaceId, conversationId),
+    enabled,
+    queryFn: () =>
+      api(
+        `/v1/workspaces/${workspaceId}/procedure-runs?conversationId=${encodeURIComponent(conversationId)}`,
+        { schema: z.array(procedureRunDtoSchema) },
+      ),
+  });
+}
+
+export function useProcedureRunAction(workspaceId: string, conversationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      runId: string;
+      action: 'pause' | 'resume' | 'cancel' | 'approval';
+      approved?: boolean;
+    }): Promise<ProcedureRunDto> =>
+      api(`/v1/workspaces/${workspaceId}/procedure-runs/${input.runId}/${input.action}`, {
+        method: input.action === 'approval' ? 'PATCH' : 'POST',
+        ...(input.action === 'approval'
+          ? { body: { approved: input.approved === true } }
+          : input.action === 'cancel'
+            ? { body: { reason: 'agent_cancelled' } }
+            : {}),
+        schema: procedureRunDtoSchema,
+      }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: procedureRunsKey(workspaceId, conversationId) }),
+        queryClient.invalidateQueries({ queryKey: conversationKey(workspaceId, conversationId) }),
+        queryClient.invalidateQueries({ queryKey: ['workspaces', workspaceId, 'conversations'] }),
+      ]);
     },
   });
 }

@@ -14,12 +14,14 @@ export class WidgetActionsController {
 
   @Post(':runId/confirm')
   @HttpCode(HttpStatus.OK)
-  confirm(@CurrentVisitor() visitor: CurrentVisitorData, @Param('runId') runId: string) {
-    return this.actions.confirmRun(
-      asWorkspaceId(visitor.claims.workspaceId),
+  async confirm(@CurrentVisitor() visitor: CurrentVisitorData, @Param('runId') runId: string) {
+    const workspaceId = asWorkspaceId(visitor.claims.workspaceId);
+    const confirmed = await this.actions.confirmRun(
+      workspaceId,
       runId,
       asContactId(visitor.claims.contactId),
       asBotId(visitor.claims.botId),
     );
+    return confirmed.status === 'ready' ? this.actions.executeRun(workspaceId, runId) : confirmed;
   }
 }

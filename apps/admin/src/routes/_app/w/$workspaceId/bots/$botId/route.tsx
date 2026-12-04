@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Zap,
+  Workflow,
 } from 'lucide-react';
 
 import { useBot } from '@/features/bots/api';
@@ -28,6 +29,7 @@ export const Route = createFileRoute('/_app/w/$workspaceId/bots/$botId')({
       ['/w/$workspaceId/bots/$botId/knowledge', strings.bots.tabs.knowledge],
       ['/w/$workspaceId/bots/$botId/tools', strings.bots.tabs.tools],
       ['/w/$workspaceId/bots/$botId/actions', strings.actions.title],
+      ['/w/$workspaceId/bots/$botId/procedures', strings.procedures.title],
       ['/w/$workspaceId/bots/$botId/playground', strings.bots.tabs.playground],
       ['/w/$workspaceId/bots/$botId/evaluate', strings.bots.tabs.evaluate],
       ['/w/$workspaceId/bots/$botId/appearance', strings.bots.tabs.appearance],
@@ -43,6 +45,7 @@ export const Route = createFileRoute('/_app/w/$workspaceId/bots/$botId')({
       BookOpen,
       Braces,
       Zap,
+      Workflow,
       MessageSquare,
       FlaskConical,
       Palette,

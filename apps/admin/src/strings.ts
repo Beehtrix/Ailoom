@@ -21,6 +21,7 @@ import { members } from './strings/members';
 import { nav } from './strings/nav';
 import { notifications } from './strings/notifications';
 import { playground } from './strings/playground';
+import { procedures } from './strings/procedures';
 import { roles } from './strings/roles';
 import { savedReplies } from './strings/savedReplies';
 import { tools } from './strings/tools';
@@ -51,6 +52,7 @@ export const strings = {
   account,
   agentOperations,
   actions,
+  procedures,
   instance,
   audit,
 } as const;

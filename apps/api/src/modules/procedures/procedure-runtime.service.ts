@@ -286,7 +286,7 @@ export class ProcedureRuntimeService {
 
   async resumeRun(workspaceId: WorkspaceId, runId: string, actor: UserId) {
     const run = await this.repository.findRun(workspaceId, runId);
-    if (run === null) throw new AppError('conflict');
+    if (run === null) throw new AppError('not_found');
     if (run.status !== 'paused') throw new AppError('conflict');
     const version = await this.repository.findVersion(
       workspaceId,
@@ -313,7 +313,7 @@ export class ProcedureRuntimeService {
 
   async decideApproval(workspaceId: WorkspaceId, runId: string, actor: UserId, approved: boolean) {
     const run = await this.repository.findRun(workspaceId, runId);
-    if (run === null) throw new AppError('conflict');
+    if (run === null) throw new AppError('not_found');
     if (run.status !== 'waiting_approval') throw new AppError('conflict');
     const version = await this.repository.findVersion(
       workspaceId,

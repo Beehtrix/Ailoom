@@ -7,7 +7,7 @@ import type { ProcedureConfig, ProcedureStatus } from '@app/shared';
 
 import { SecretBox } from '../../common/crypto';
 import { newId } from '../../common/ids';
-import { asContactId, asWorkspaceId } from '../../db/ids';
+import { asContactId, asUserId, asWorkspaceId } from '../../db/ids';
 import { ProcedureRuntimeService } from './procedure-runtime.service';
 import type { ProcedureRunRow, ProcedureVersionRow } from './procedures.repository';
 
@@ -148,6 +148,19 @@ function harness(procedureConfig: ProcedureConfig) {
 describe('ProcedureRuntimeService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('returns not found for run mutations when the run is outside the workspace', async () => {
+    const h = harness(config([{ type: 'finish', message: 'Done.' }]));
+    const actor = asUserId(newId());
+    const foreignRunId = newId();
+
+    await expect(h.service.resumeRun(workspaceId, foreignRunId, actor)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    await expect(
+      h.service.decideApproval(workspaceId, foreignRunId, actor, false),
+    ).rejects.toMatchObject({ code: 'not_found' });
   });
 
   it('persists sensitive inputs encrypted, lets a side question use normal chat, then resumes the pinned run', async () => {

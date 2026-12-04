@@ -58,6 +58,12 @@ export const integrationDeliveryStatusSchema = z.enum(INTEGRATION_DELIVERY_STATU
 export const integrationCapabilitySchema = z.enum(INTEGRATION_CAPABILITIES);
 export const integrationEventTypeSchema = z.enum(INTEGRATION_EVENT_TYPES);
 
+export const zendeskCaseStatusSchema = z.object({
+  caseId: z.string().trim().min(1).max(100),
+  status: z.enum(['new', 'open', 'pending', 'hold', 'solved', 'closed']),
+  updatedAt: z.iso.datetime(),
+});
+
 const integrationSettingsSchema = z.object({
   transcriptSharing: z.boolean().default(false),
 });
@@ -118,6 +124,7 @@ export const connectIntegrationRequestSchema = z
       .max(2048)
       .optional(),
     accessToken: z.string().min(1).max(10000),
+    caseSyncSecret: z.string().trim().min(32).max(256).optional(),
     crmContextFields: crmContextFieldMapSchema.optional(),
     refreshToken: z.string().min(1).max(10000).optional(),
     tokenExpiresAt: z.iso.datetime().optional(),
@@ -177,6 +184,13 @@ export const connectIntegrationRequestSchema = z
           'Conversation context sync is currently available for HubSpot, Pipedrive, and Intercom.',
       });
     }
+    if (input.caseSyncSecret !== undefined && input.provider !== 'zendesk') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['caseSyncSecret'],
+        message: 'Helpdesk case status callbacks are currently available for Zendesk.',
+      });
+    }
   });
 
 export const integrationSchema = z.object({
@@ -189,6 +203,7 @@ export const integrationSchema = z.object({
   externalAccountId: z.string().nullable(),
   transcriptSharing: z.boolean(),
   crmContextFields: crmContextFieldMapSchema.nullable(),
+  caseSyncEnabled: z.boolean(),
   lastError: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -219,6 +234,8 @@ export const integrationDeliverySchema = z.object({
   lastError: z.string().nullable(),
   externalObjectType: z.string().nullable(),
   externalObjectId: z.string().nullable(),
+  externalStatus: z.string().nullable(),
+  externalStatusUpdatedAt: z.string().nullable(),
   deliveredAt: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -251,3 +268,4 @@ export type CrmConversationContext = z.infer<typeof crmConversationContextSchema
 export type IntegrationDto = z.infer<typeof integrationSchema>;
 export type IntegrationLinkDto = z.infer<typeof integrationLinkSchema>;
 export type IntegrationDeliveryDto = z.infer<typeof integrationDeliverySchema>;
+export type ZendeskCaseStatus = z.infer<typeof zendeskCaseStatusSchema>;

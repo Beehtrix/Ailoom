@@ -90,4 +90,69 @@ describe('native CRM deliveries', () => {
       lastError: null,
     });
   });
+
+  it('accepts only newer case statuses for the matching workspace ticket delivery', async () => {
+    const { user } = await createUser({ ds }, { email: 'zendesk-status@example.com' });
+    const workspace = await createWorkspace({ ds }, user, 'Zendesk status');
+    const workspaceId = asWorkspaceId(workspace.id);
+    const integrationId = await one(
+      `INSERT INTO integrations (workspace_id, provider, name, status, scopes, transcript_sharing, case_sync_enabled)
+       VALUES ($1, 'zendesk', 'Test Zendesk', 'active', '{}', false, true)`,
+      [workspaceId],
+    );
+    const eventId = newId();
+    await ds.query(
+      `INSERT INTO integration_events
+         (id, workspace_id, type, aggregate_id, idempotency_key, data, occurred_at)
+       VALUES ($1, $2, 'handoff.requested', $3, $4, '{}'::jsonb, now())`,
+      [eventId, workspaceId, newId(), `zendesk-handoff-${eventId}`],
+    );
+    const deliveryId = await one(
+      `INSERT INTO integration_deliveries
+         (workspace_id, integration_id, event_id, event_type, status, attempt_count,
+          external_object_type, external_object_id)
+       VALUES ($1, $2, $3, 'handoff.requested', 'delivered', 1, 'ticket', 'ticket-123')`,
+      [workspaceId, integrationId, eventId],
+    );
+
+    const first = await deliveries.updateExternalCaseStatus(
+      workspaceId,
+      integrationId,
+      'ticket-123',
+      'open',
+      new Date('2026-01-01T00:00:00Z'),
+    );
+    const duplicate = await deliveries.updateExternalCaseStatus(
+      workspaceId,
+      integrationId,
+      'ticket-123',
+      'open',
+      new Date('2026-01-01T00:00:00Z'),
+    );
+    const stale = await deliveries.updateExternalCaseStatus(
+      workspaceId,
+      integrationId,
+      'ticket-123',
+      'pending',
+      new Date('2025-12-31T23:59:59Z'),
+    );
+    const wrongCase = await deliveries.updateExternalCaseStatus(
+      workspaceId,
+      integrationId,
+      'other-ticket',
+      'open',
+      new Date('2026-01-02T00:00:00Z'),
+    );
+    const saved = await ds.query<{ external_status: string; external_status_updated_at: Date }[]>(
+      `SELECT external_status, external_status_updated_at FROM integration_deliveries WHERE id = $1`,
+      [deliveryId],
+    );
+
+    expect(first).toEqual({ deliveryId, changed: true });
+    expect(duplicate).toEqual({ deliveryId, changed: false });
+    expect(stale).toEqual({ deliveryId, changed: false });
+    expect(wrongCase).toBeNull();
+    expect(saved[0]).toMatchObject({ external_status: 'open' });
+    expect(saved[0]?.external_status_updated_at.toISOString()).toBe('2026-01-01T00:00:00.000Z');
+  });
 });

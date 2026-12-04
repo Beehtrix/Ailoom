@@ -27,6 +27,19 @@ import {
 } from '../api';
 
 const actionStrings = strings.actions;
+const ACTION_TEMPLATES = {
+  ecommerce_order_change: {
+    label: actionStrings.templates.ecommerceOrderChange,
+    config: actionStrings.sampleConfig,
+    test: actionStrings.sampleTest,
+  },
+  saas_account_change: {
+    label: actionStrings.templates.saasAccountChange,
+    config: actionStrings.saasAccountConfig,
+    test: actionStrings.saasAccountTest,
+  },
+} as const;
+type ActionTemplate = keyof typeof ACTION_TEMPLATES;
 const actionMetadata = new Set([
   'id',
   'botId',
@@ -56,6 +69,7 @@ export function BotActions({ workspaceId, botId }: { workspaceId: string; botId:
   const test = useTestBotAction(workspaceId, botId);
   const setControl = useSetWorkspaceActionControl(workspaceId);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [template, setTemplate] = useState<ActionTemplate>('ecommerce_order_change');
   const [definitionText, setDefinitionText] = useState(() =>
     formatDefinition(actionStrings.sampleConfig),
   );
@@ -89,6 +103,7 @@ export function BotActions({ workspaceId, botId }: { workspaceId: string; botId:
 
   const reset = () => {
     setSelectedId(null);
+    setTemplate('ecommerce_order_change');
     setDefinitionText(formatDefinition(actionStrings.sampleConfig));
     setTestText(formatDefinition(actionStrings.sampleTest));
     setAuthToken('');
@@ -240,6 +255,32 @@ export function BotActions({ workspaceId, botId }: { workspaceId: string; botId:
         <section className="space-y-3">
           <h3 className="form-section-heading">{actionStrings.config}</h3>
           <p className="text-sm text-muted-foreground">{actionStrings.configHelp}</p>
+          {selectedId === null ? (
+            <label className="block max-w-md space-y-1 text-sm">
+              <span>{actionStrings.starterTemplate}</span>
+              <select
+                aria-label={actionStrings.starterTemplate}
+                className="h-10 w-full rounded-md border border-input bg-background px-3"
+                value={template}
+                onChange={(event) => {
+                  const next = event.target.value as ActionTemplate;
+                  const starter = ACTION_TEMPLATES[next];
+                  setTemplate(next);
+                  setDefinitionText(formatDefinition(starter.config));
+                  setTestText(formatDefinition(starter.test));
+                  setAuthToken('');
+                  setTestPassed(false);
+                  setFormError(null);
+                }}
+              >
+                {Object.entries(ACTION_TEMPLATES).map(([key, starter]) => (
+                  <option key={key} value={key}>
+                    {starter.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           <Label htmlFor="action-definition">{actionStrings.config}</Label>
           <textarea
             id="action-definition"

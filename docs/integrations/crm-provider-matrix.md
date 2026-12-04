@@ -4,8 +4,9 @@
 > offline fake-transport contact contract tests. HubSpot passed one direct API contact upsert and one full
 > AiLoom-to-HubSpot contact delivery using a private service token. Pipedrive and Intercom each passed
 > end-to-end AiLoom contact delivery with provider readback and cleanup. Only the
-> `contacts` capability is advertised; handoff, ticket/case, conversation, and timeline writes remain
-> disabled until their provider-specific association and payload contracts are implemented.
+> `contacts` capability is advertised by all providers. Zendesk also supports an opt-in handoff
+> ticket path and status callback, both still awaiting a live sandbox verification. Other ticket,
+> case, conversation, and timeline writes remain disabled.
 > OAuth authorization-code redirects are implemented for seven providers. Fake-fetch tests cover
 > the authorization and code-exchange endpoint for all seven; token refresh has focused coverage
 > for HubSpot. No provider OAuth redirect has a recorded live smoke yet.
@@ -15,16 +16,16 @@ identity and conversation state. A successful offline contract test is not evide
 credentials, tenant permissions, or provider account settings work. A connector never receives
 prompts, hidden instructions, generation traces, credentials, or provider request snapshots.
 
-| Provider               | OAuth redirect | Other connection option  | Tenant URL required | Contact identity and write strategy                | Adapter contract | Live delivery smoke                              | Status   |
-| ---------------------- | -------------- | ------------------------ | ------------------- | -------------------------------------------------- | ---------------- | ------------------------------------------------ | -------- |
-| HubSpot                | Yes            | Private service key      | No                  | Email batch upsert                                 | Yes              | Private-token delivery succeeded                 | Verified |
-| Salesforce             | Yes            | Manually supplied bearer | Yes                 | Exact email lookup, then sObject patch or create   | Yes              | Not run                                          | Beta     |
-| Microsoft Dynamics 365 | Yes            | Manually supplied bearer | Yes                 | Exact email lookup, then Dataverse patch or create | Yes              | Not run                                          | Beta     |
-| Zoho CRM               | Yes            | Manually supplied bearer | Yes                 | v8 upsert with email duplicate check               | Yes              | Not run                                          | Beta     |
-| Pipedrive              | Yes            | API token or bearer      | No                  | v2 exact person search, then update or create      | Yes              | End-to-end delivery passed; test person deleted  | Verified |
-| Zendesk                | Yes            | API token via Basic auth | Yes                 | `create_or_update` user endpoint                   | Yes              | Not run                                          | Beta     |
-| Intercom               | Yes            | Private workspace token  | No                  | Create, then update by ID on duplicate conflict    | Yes              | End-to-end delivery passed; test contact deleted | Verified |
-| Freshdesk              | Not yet        | API key via Basic auth   | Yes                 | Exact email autocomplete, then update or create    | Yes              | Not run                                          | Beta     |
+| Provider               | OAuth redirect | Other connection option  | Tenant URL required | Contact identity and write strategy                | Handoff/case path                           | Live delivery smoke                              | Status   |
+| ---------------------- | -------------- | ------------------------ | ------------------- | -------------------------------------------------- | ------------------------------------------- | ------------------------------------------------ | -------- |
+| HubSpot                | Yes            | Private service key      | No                  | Email batch upsert                                 | None                                        | Private-token delivery succeeded                 | Verified |
+| Salesforce             | Yes            | Manually supplied bearer | Yes                 | Exact email lookup, then sObject patch or create   | None                                        | Not run                                          | Beta     |
+| Microsoft Dynamics 365 | Yes            | Manually supplied bearer | Yes                 | Exact email lookup, then Dataverse patch or create | None                                        | Not run                                          | Beta     |
+| Zoho CRM               | Yes            | Manually supplied bearer | Yes                 | v8 upsert with email duplicate check               | None                                        | Not run                                          | Beta     |
+| Pipedrive              | Yes            | API token or bearer      | No                  | v2 exact person search, then update or create      | None                                        | End-to-end delivery passed; test person deleted  | Verified |
+| Zendesk                | Yes            | API token via Basic auth | Yes                 | `create_or_update` user endpoint                   | Optional private ticket and status callback | Not run                                          | Beta     |
+| Intercom               | Yes            | Private workspace token  | No                  | Create, then update by ID on duplicate conflict    | None                                        | End-to-end delivery passed; test contact deleted | Verified |
+| Freshdesk              | Not yet        | API key via Basic auth   | Yes                 | Exact email autocomplete, then update or create    | None                                        | Not run                                          | Beta     |
 
 **Beta connectors:** Salesforce, Microsoft Dynamics 365, Zoho CRM, Zendesk, and Freshdesk are
 labeled beta in the admin. They have offline contract tests but no recorded live delivery. Test
@@ -59,6 +60,12 @@ did not read the record back from HubSpot and did not use OAuth. See
   retryable. Unsupported event types are not advertised as capabilities.
 - Conversation and transcript sharing are not implemented for native CRM connectors. The legacy
   transcript-sharing preference is ignored by delivery code.
+- Zendesk handoffs are sent only when case sync is enabled with a separate callback secret. AiLoom
+  looks up tickets by the conversation external ID before creating one, uses the outbox event ID
+  as Zendesk's idempotency key, and fails closed if Zendesk returns multiple matches. The comment
+  is private and contains a bounded summary and the AiLoom conversation reference, never a transcript.
+  Status callbacks update delivery history only; they do not change AiLoom's conversation state.
+  See the [Zendesk case-sync runbook](zendesk-case-sync.md).
 
 ## Provider references
 
@@ -68,6 +75,7 @@ did not read the record back from HubSpot and did not use OAuth. See
 - [Zoho CRM v8 upsert](https://www.zoho.com/crm/developer/docs/api/v8/upsert-records.html)
 - [Pipedrive Persons API](https://developers.pipedrive.com/docs/api/v1/Persons)
 - [Zendesk Users API](https://developer.zendesk.com/api-reference/ticketing/users/users/)
+- [Zendesk Tickets API](https://developer.zendesk.com/api-reference/ticketing/tickets/tickets/)
 - [Intercom Contacts API](https://developers.intercom.com/docs/references/rest-api/api.intercom.io/contacts)
 - [Freshdesk API](https://developers.freshdesk.com/api/)
 

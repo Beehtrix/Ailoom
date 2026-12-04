@@ -1,12 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { IncomingMessage } from 'node:http';
 
-import { type CanActivate, type ExecutionContext, Inject, Injectable } from '@nestjs/common';
+import {
+  type CanActivate,
+  type ExecutionContext,
+  Inject,
+  Injectable,
+  SetMetadata,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 
 import { APP_CONFIG, type AppConfig } from '../config';
 import { AppError } from '../errors';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+const CSRF_EXEMPT = 'security:csrf-exempt';
+
+/** Exempt only a machine-to-machine callback that authenticates its own request. */
+export const CsrfExempt = (): MethodDecorator & ClassDecorator => SetMetadata(CSRF_EXEMPT, true);
 
 type CsrfRequest = IncomingMessage;
 
@@ -25,9 +36,20 @@ function originOf(value: string): string | null {
  */
 @Injectable()
 export class CsrfGuard implements CanActivate {
-  constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
+  constructor(
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+    private readonly reflector: Reflector,
+  ) {}
 
   canActivate(context: ExecutionContext): boolean {
+    if (
+      this.reflector.getAllAndOverride<boolean>(CSRF_EXEMPT, [
+        context.getHandler(),
+        context.getClass(),
+      ])
+    ) {
+      return true;
+    }
     const request = context.switchToHttp().getRequest<CsrfRequest>();
     if (SAFE_METHODS.has(request.method ?? 'GET')) return true;
     if (!(request.url ?? '').startsWith('/api/v1/')) return true;

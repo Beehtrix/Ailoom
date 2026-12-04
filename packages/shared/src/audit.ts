@@ -53,6 +53,7 @@ export const AUDIT_ACTIONS = [
   'integration.updated',
   'integration.disconnected',
   'integration.tested',
+  'integration.case_status_updated',
   'webhook.created',
   'webhook.rotated',
   'webhook.paused',

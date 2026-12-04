@@ -481,6 +481,7 @@ export class WidgetService {
     const conversation = await this.ownConversation(visitor, conversationId);
     const now = this.clock.now();
     const firstRequest = conversation.handoffRequestedAt === null;
+    let caseRequester: { name: string; email: string } | null = null;
     let status = conversation.status;
 
     await this.ds.transaction(async (manager) => {
@@ -491,6 +492,13 @@ export class WidgetService {
           { email: parsed.data.email, lastSeenAt: now },
           manager,
         );
+      }
+      const contact = await this.contacts.findById(claims.workspaceId, claims.contactId, manager);
+      if (contact?.identityVerifiedEmail !== null && contact?.identityVerifiedEmail !== undefined) {
+        caseRequester = {
+          email: contact.identityVerifiedEmail,
+          name: contact.name ?? 'Customer',
+        };
       }
 
       // An agent already in the conversation keeps it: the visitor's request is for a person,
@@ -544,7 +552,11 @@ export class WidgetService {
               idempotencyKey: `handoff:${conversation.id}`,
               data: {
                 conversationId: conversation.id,
+                contactId: conversation.contactId,
                 reason: updated.handoffReason ?? 'visitor_request',
+                taskStatus: 'human_requested',
+                summary: 'A visitor requested help from a teammate.',
+                ...(caseRequester === null ? {} : { requester: caseRequester }),
               },
             },
             manager,

@@ -1,15 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+} from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
 
 import type { IntegrationDeliveryDto, IntegrationDto } from '@app/shared';
-import { connectIntegrationRequestSchema } from '@app/shared';
+import { connectIntegrationRequestSchema, zendeskCaseStatusSchema } from '@app/shared';
 
+import { CsrfExempt } from '../../common/security/csrf.guard';
 import { asWorkspaceId } from '../../db/ids';
-import { CurrentPrincipal, RequireApiKeyScope, RequireRole, type Principal } from '../auth';
+import { CurrentPrincipal, Public, RequireApiKeyScope, RequireRole, type Principal } from '../auth';
 import { IntegrationsService } from './integrations.service';
 
 class ConnectIntegrationDto extends createZodDto(connectIntegrationRequestSchema) {}
+class ZendeskCaseStatusDto extends createZodDto(zendeskCaseStatusSchema) {}
 
 @RequireRole('admin')
 @Controller('v1/workspaces/:workspaceId/integrations')
@@ -91,5 +103,28 @@ export class IntegrationsController {
     @Param('integrationId') integrationId: string,
   ): Promise<void> {
     await this.integrations.disconnect(asWorkspaceId(workspaceId), principal.userId, integrationId);
+  }
+}
+
+@Public()
+@CsrfExempt()
+@Controller('v1/workspaces/:workspaceId/integrations/:integrationId/zendesk/case-status')
+export class ZendeskCaseStatusController {
+  constructor(private readonly integrations: IntegrationsService) {}
+
+  @Post()
+  @HttpCode(HttpStatus.ACCEPTED)
+  receive(
+    @Param('workspaceId') workspaceId: string,
+    @Param('integrationId') integrationId: string,
+    @Headers('x-ailoom-case-secret') secret: string | undefined,
+    @Body() body: ZendeskCaseStatusDto,
+  ) {
+    return this.integrations.receiveZendeskCaseStatus(
+      asWorkspaceId(workspaceId),
+      integrationId,
+      secret,
+      body,
+    );
   }
 }

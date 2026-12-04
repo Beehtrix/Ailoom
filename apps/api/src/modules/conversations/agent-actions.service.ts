@@ -554,8 +554,13 @@ export class AgentActionsService {
           {
             type: 'handoff.requested',
             aggregateId: conversationId,
-            idempotencyKey: `handoff:${conversationId}:${system.id}`,
-            data: { conversationId, reason: updated.handoffReason ?? 'agent_takeover' },
+            idempotencyKey: `handoff:${conversationId}`,
+            data: {
+              conversationId,
+              reason: updated.handoffReason ?? 'agent_takeover',
+              taskStatus: 'human_requested',
+              summary: 'A teammate took over the conversation.',
+            },
           },
           manager,
         );

@@ -32,6 +32,10 @@ import { IntegrationEntity } from './integration.entity';
   'integration_deliveries_event_type_check',
   `"event_type" IN ('contact.created','contact.updated','conversation.created','conversation.updated','message.created','handoff.requested','conversation.closed','feedback.created')`,
 )
+@Check(
+  'integration_deliveries_external_status_check',
+  `"external_status" IS NULL OR "external_status" IN ('new','open','pending','hold','solved','closed')`,
+)
 export class IntegrationDeliveryEntity extends TenantEntity {
   @PrimaryColumn({ type: 'uuid', default: () => 'uuidv7()' })
   override id!: string;
@@ -68,6 +72,12 @@ export class IntegrationDeliveryEntity extends TenantEntity {
 
   @Column({ type: 'text', nullable: true })
   externalObjectId!: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  externalStatus!: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  externalStatusUpdatedAt!: Date | null;
 
   @Column({ type: 'timestamptz', nullable: true })
   deliveredAt!: Date | null;

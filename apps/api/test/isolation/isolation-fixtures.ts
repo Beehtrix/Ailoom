@@ -613,6 +613,11 @@ export const ISOLATION_BODIES: Record<string, (ids: Record<string, string>) => u
     label: 'Renamed by B',
   }),
   'POST /api/v1/workspaces/:workspaceId/credentials/:credentialId/test': () => ({}),
+  'POST /api/v1/workspaces/:workspaceId/integrations/:integrationId/zendesk/case-status': () => ({
+    caseId: '12345',
+    status: 'open',
+    updatedAt: '2026-12-04T00:00:00.000Z',
+  }),
   'PUT /api/v1/workspaces/:workspaceId/model-prices': () => ({ prices: [] }),
   'POST /api/v1/workspaces/:workspaceId/bots/:botId/prompt-versions': () => ({
     systemPrompt: 'Isolation prompt',

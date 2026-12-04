@@ -4,9 +4,9 @@ description: Workspace API keys, signed webhooks, and one-way CRM synchronizatio
 ---
 
 Integrations are configured per workspace by an owner or admin. AiLoom remains the source of
-truth for its contacts and conversations. Native CRM connectors send identified contact updates
-outward; they do not import CRM records, create tickets or cases, send handoff work items, or
-share transcripts.
+truth for its contacts, conversations, and task outcomes. Native CRM connectors send identified
+contact updates outward. Zendesk can also create an optional private handoff ticket and report
+status changes to delivery history; it does not synchronize or change AiLoom conversation state.
 
 > **CRM connector status:** All eight connectors have offline fake-transport contract tests. HubSpot,
 > Pipedrive, and Intercom have each passed a recorded live contact delivery through AiLoom. Pipedrive
@@ -55,9 +55,10 @@ identity fields.
   customer webhooks. See the repository README for setup steps and classification definitions.
 - Prompts, hidden instructions, generation traces, provider request snapshots, and credentials are
   never sent to a CRM or webhook endpoint.
-- Native CRM connectors do not send conversation transcripts, agent messages, private notes,
-  handoffs, tickets, or timeline activities. The legacy transcript-sharing preference is not an
-  active delivery feature.
+- Native CRM connectors do not send conversation transcripts, agent messages, private notes, or
+  prompts. Zendesk handoff tickets contain only a bounded summary, task status, and conversation
+  reference, and their notes are private. Other providers do not receive handoff tickets or
+  timeline activities. The legacy transcript-sharing preference is not an active delivery feature.
 - Disconnecting a connection deletes its encrypted credentials and skips queued work. Deleting a
   workspace removes its integrations, mappings, outbox events, webhook deliveries, and secrets.
 
@@ -92,6 +93,10 @@ refresh token is available. Authentication failures request reauthorization; tim
 limits, and provider server errors are retryable. The **Test connection** action is a read/health
 check. A delivered event means the CRM returned a successful HTTP response; verify the record in
 the CRM itself when validating a live setup.
+
+See [Zendesk handoff case sync](/integrations/zendesk-case-sync/) for the optional ticket and
+status-callback setup. Zendesk remains beta until a sandbox account passes the documented release
+checks.
 
 ## Signed webhooks
 

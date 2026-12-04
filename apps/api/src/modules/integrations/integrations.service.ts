@@ -7,11 +7,12 @@ import type {
   IntegrationDeliveryDto,
   IntegrationDto,
   IntegrationStatus,
+  ZendeskCaseStatus,
 } from '@app/shared';
-import { connectIntegrationRequestSchema } from '@app/shared';
+import { connectIntegrationRequestSchema, zendeskCaseStatusSchema } from '@app/shared';
 
 import { Clock } from '../../common/clock';
-import { SecretBox } from '../../common/crypto';
+import { SecretBox, sha256Hex, timingSafeEqualStr } from '../../common/crypto';
 import { AppError } from '../../common/errors';
 import { AUDIT_LOG, type AuditWriter } from '../../common/ports/audit';
 import { asWorkspaceId, type UserId, type WorkspaceId } from '../../db/ids';
@@ -48,6 +49,7 @@ interface StoredCredentials {
   refreshToken?: string;
   tokenExpiresAt?: string;
   baseUrl?: string;
+  caseSyncSecret?: string;
 }
 
 @Injectable()
@@ -92,6 +94,7 @@ export class IntegrationsService {
       ...(data.refreshToken === undefined ? {} : { refreshToken: data.refreshToken }),
       ...(data.tokenExpiresAt === undefined ? {} : { tokenExpiresAt: data.tokenExpiresAt }),
       ...(data.baseUrl === undefined ? {} : { baseUrl: data.baseUrl }),
+      ...(data.caseSyncSecret === undefined ? {} : { caseSyncSecret: data.caseSyncSecret }),
     };
     const sealed = this.secrets.seal(JSON.stringify(credentials));
     const created = await this.ds.transaction(async (manager) => {
@@ -105,6 +108,7 @@ export class IntegrationsService {
           externalAccountId: data.externalAccountId ?? null,
           transcriptSharing: data.settings.transcriptSharing,
           crmContextFields: data.crmContextFields ?? null,
+          caseSyncEnabled: data.caseSyncSecret !== undefined,
           lastError: null,
           disconnectedAt: null,
         },
@@ -124,6 +128,7 @@ export class IntegrationsService {
             scopes: integration.scopes,
             transcriptSharing: integration.transcriptSharing,
             crmContextFields: integration.crmContextFields,
+            caseSyncEnabled: integration.caseSyncEnabled,
           },
         },
         manager,
@@ -216,6 +221,68 @@ export class IntegrationsService {
     return health;
   }
 
+  async receiveZendeskCaseStatus(
+    workspaceId: WorkspaceId,
+    integrationId: string,
+    suppliedSecret: string | undefined,
+    input: ZendeskCaseStatus,
+  ): Promise<{ accepted: true }> {
+    const parsed = zendeskCaseStatusSchema.safeParse(input);
+    if (!parsed.success) throw new AppError('validation_failed');
+    const integration = await this.integrations.getById(workspaceId, integrationId);
+    if (integration.provider !== 'zendesk' || !integration.caseSyncEnabled) {
+      throw new AppError('not_found');
+    }
+    if (suppliedSecret === undefined) throw new AppError('unauthorized');
+    const credential = await this.integrations.getCredential(workspaceId, integrationId);
+    if (credential === null) throw new AppError('not_found');
+    const stored = JSON.parse(
+      this.secrets.open({
+        ciphertext: credential.ciphertext,
+        iv: credential.iv,
+        tag: credential.tag,
+        keyVersion: credential.keyVersion,
+      }),
+    ) as StoredCredentials;
+    if (
+      stored.caseSyncSecret === undefined ||
+      suppliedSecret.length < 32 ||
+      suppliedSecret.length > 256 ||
+      !timingSafeEqualStr(sha256Hex(stored.caseSyncSecret), sha256Hex(suppliedSecret))
+    ) {
+      throw new AppError('unauthorized');
+    }
+    return this.ds.transaction(async (manager) => {
+      const result = await this.deliveries.updateExternalCaseStatus(
+        workspaceId,
+        integrationId,
+        parsed.data.caseId,
+        parsed.data.status,
+        new Date(parsed.data.updatedAt),
+        manager,
+      );
+      if (result === null) throw new AppError('not_found');
+      if (result.changed) {
+        await this.audit.record(
+          {
+            workspaceId,
+            actorUserId: null,
+            action: 'integration.case_status_updated',
+            targetType: 'integration_delivery',
+            targetId: result.deliveryId,
+            metadata: {
+              integrationId,
+              status: parsed.data.status,
+              updatedAt: parsed.data.updatedAt,
+            },
+          },
+          manager,
+        );
+      }
+      return { accepted: true };
+    });
+  }
+
   async listDeliveries(
     workspaceId: WorkspaceId,
     integrationId: string,
@@ -237,6 +304,20 @@ export class IntegrationsService {
     for (const integration of connections) {
       const connector = this.registry.get(integration.provider);
       if (!connector?.supportsEvent(event.type)) continue;
+      if (
+        event.type === 'handoff.requested' &&
+        integration.provider === 'zendesk' &&
+        !integration.caseSyncEnabled
+      ) {
+        await this.deliveries.skip(
+          workspaceId,
+          integration.id,
+          event.id,
+          event.type,
+          'case_sync_not_configured',
+        );
+        continue;
+      }
       if (integration.status !== 'active') {
         await this.deliveries.skip(
           workspaceId,

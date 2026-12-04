@@ -25,7 +25,7 @@ import {
   IntegrationOAuthCallbackController,
   IntegrationOAuthStartController,
 } from './integration-oauth.controller';
-import { IntegrationsController } from './integrations.controller';
+import { IntegrationsController, ZendeskCaseStatusController } from './integrations.controller';
 import { IntegrationsRepository } from './integrations.repository';
 import { IntegrationsService } from './integrations.service';
 import { OAuthFlowService } from './oauth-flow.service';
@@ -42,6 +42,7 @@ import { WebhooksService } from './webhooks/webhooks.service';
   imports: [AuditModule, UsageModule],
   controllers: [
     IntegrationsController,
+    ZendeskCaseStatusController,
     IntegrationOAuthStartController,
     IntegrationOAuthCallbackController,
     WebhooksController,

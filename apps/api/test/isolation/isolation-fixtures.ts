@@ -658,6 +658,7 @@ export const ISOLATION_BODIES: Record<string, (ids: Record<string, string>) => u
   'POST /api/v1/workspaces/:workspaceId/bots/:botId/procedures/:procedureId/restore': () => ({
     version: 1,
   }),
+  'POST /api/v1/workspaces/:workspaceId/bots/:botId/procedures/:procedureId/simulate': () => ({}),
   'PATCH /api/v1/workspaces/:workspaceId/bots/:botId/procedures/:procedureId/enabled': () => ({
     enabled: true,
   }),

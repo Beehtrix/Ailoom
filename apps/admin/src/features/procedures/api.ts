@@ -7,6 +7,7 @@ import {
   procedureControlSchema,
   procedureDetailSchema,
   procedureDtoSchema,
+  procedureSimulationReportSchema,
   type ProcedureConfig,
 } from '@app/shared';
 
@@ -114,6 +115,22 @@ export function usePublishProcedure(workspaceId: string, botId: string) {
       void client.invalidateQueries({ queryKey: proceduresKey(workspaceId, botId) });
       void client.invalidateQueries({ queryKey: procedureKey(workspaceId, botId, procedure.id) });
     },
+  });
+}
+
+export function useSimulateProcedure(workspaceId: string, botId: string) {
+  return useMutation({
+    mutationFn: (procedureId: string) =>
+      api(
+        '/v1/workspaces/' +
+          workspaceId +
+          '/bots/' +
+          botId +
+          '/procedures/' +
+          procedureId +
+          '/simulate',
+        { method: 'POST', schema: procedureSimulationReportSchema },
+      ),
   });
 }
 

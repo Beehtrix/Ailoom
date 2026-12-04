@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import {
   type BotActionDto,
+  type BotActionRunDto,
   type BotToolDto,
   type ProcedureConfig,
   type ProcedureRunDto,
@@ -333,7 +334,7 @@ export class ProcedureRuntimeService {
     const isActionApproval = run.pending_action_run_id !== null;
     const updated = await this.transition(run, variables, {
       currentStep: isActionApproval || !approved ? run.current_step : run.current_step + 1,
-      status: isActionApproval || approved ? 'running' : 'cancelled',
+      status: approved ? 'running' : 'cancelled',
       verificationStatus: run.pending_action_run_id === null ? run.verification_status : 'pending',
       pendingActionRunId: run.pending_action_run_id,
       outcome: approved ? null : 'approval_denied',
@@ -816,15 +817,30 @@ export class ProcedureRuntimeService {
             toolTurnId,
           );
         }
-        const actionRun = await this.actions.prepareRun({
-          workspaceId: input.workspaceId,
-          botId: input.botId,
-          actionId: step.actionId,
-          contactId: input.contactId,
-          conversationId: asConversationId(input.conversationId),
-          idempotencyKey: `procedure:${run.id}:${String(run.current_step)}`,
-          arguments: this.resolveBindings(step.arguments, variables.values),
-        });
+        let actionRun: BotActionRunDto;
+        try {
+          actionRun = await this.actions.prepareRun({
+            workspaceId: input.workspaceId,
+            botId: input.botId,
+            actionId: step.actionId,
+            contactId: input.contactId,
+            conversationId: asConversationId(input.conversationId),
+            idempotencyKey: `procedure:${run.id}:${String(run.current_step)}`,
+            arguments: this.resolveBindings(step.arguments, variables.values),
+          });
+        } catch {
+          input.signal.throwIfAborted();
+          return this.handoff(
+            input,
+            run,
+            version,
+            variables,
+            'I could not verify that this change is allowed, so I have sent it to a teammate.',
+            'action_precondition_failed',
+            calls,
+            toolTurnId,
+          );
+        }
         if (actionRun.actionVersion !== step.actionVersion) {
           return this.handoff(
             input,

@@ -228,11 +228,15 @@ export class ProceduresRepository {
     workspaceId: WorkspaceId,
     botId: string,
     procedureId: string,
+    expectedDraftVersion?: number,
   ): Promise<{ procedure: ProcedureRow; version: ProcedureVersionRow }> {
     const procedure = await this.lockForUpdate(manager, workspaceId, procedureId);
     if (procedure === null) throw new ProcedureNotFoundError();
     if (procedure.bot_id !== botId || procedure.draft_version === null)
       throw new ProcedureNotFoundError();
+    if (expectedDraftVersion !== undefined && procedure.draft_version !== expectedDraftVersion) {
+      throw new ProcedureDraftConflictError();
+    }
     const draft = await this.findVersion(
       workspaceId,
       procedureId,

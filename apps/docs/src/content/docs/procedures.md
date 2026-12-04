@@ -35,11 +35,23 @@ default; set `sensitive: false` only when staff should see the collected value. 
 | `handoff`   | End automation and route the conversation to a teammate.                    |
 | `finish`    | End with a fixed completion message.                                        |
 
-Save edits as drafts. Publishing validates tool/action versions, enabled state, argument bindings,
-ready knowledge references, and trigger phrase conflicts. New runs use the published version;
-existing runs keep their pinned version. Restoring an older version creates a new draft. The bot
-emergency stop pauses active runs; a teammate can resume a run after the procedure is enabled
-again.
+Save edits as drafts. Add synthetic `testScenarios` to the definition, then select **Run
+simulations** to check trigger selection, multi-turn inputs, protected lookup ownership, action
+eligibility, confirmation, approval, verification, and the final status/message. Tool and action
+fixtures are local simulated results; the simulation runner has no network or write-action access.
+The report compares the draft with the currently published version when one exists.
+
+Publishing requires every saved scenario to pass. A procedure with an `act` step also needs at
+least one passing scenario that calls and verifies each configured action. The publish endpoint
+reruns the same gate, so a stale report cannot publish an edited draft. Include negative cases for
+an unverified visitor, wrong resource owner, ineligible record, declined confirmation, approval
+denial, provider failure, unknown result, and explicit handoff. These simulations do not replace
+the separate sandbox test required for each controlled action.
+
+Publishing also validates tool/action versions, enabled state, argument bindings, ready knowledge
+references, and trigger phrase conflicts. New runs use the published version; existing runs keep
+their pinned version. Restoring an older version creates a new draft. The bot emergency stop pauses
+active runs; a teammate can resume a run after the procedure is enabled again.
 
 ## Visitor and agent behavior
 

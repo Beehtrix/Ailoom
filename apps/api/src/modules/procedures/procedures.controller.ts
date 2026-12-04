@@ -84,6 +84,16 @@ export class ProceduresController {
     return this.procedures.get(asWorkspaceId(workspaceId), botId, procedureId);
   }
 
+  @Post(':procedureId/simulate')
+  @RequireRole('admin')
+  simulateDraft(
+    @Param('workspaceId') workspaceId: string,
+    @Param('botId') botId: string,
+    @Param('procedureId') procedureId: string,
+  ) {
+    return this.procedures.simulateDraft(asWorkspaceId(workspaceId), botId, procedureId);
+  }
+
   @Patch(':procedureId/draft')
   @RequireRole('admin')
   saveDraft(

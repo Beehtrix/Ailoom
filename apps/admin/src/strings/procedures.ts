@@ -13,6 +13,11 @@ export const procedures = {
   save: 'Save draft',
   publish: 'Publish draft',
   publishing: 'Publishing…',
+  runSimulations: 'Run simulations',
+  simulating: 'Simulating…',
+  simulationReport: 'Simulation report',
+  simulationPassed: 'All synthetic scenarios passed. Publish is available.',
+  simulationFailed: 'One or more synthetic scenarios failed. Fix them before publishing.',
   enable: 'Enable published procedure',
   disabled: 'Disabled',
   enabled: 'Enabled',
@@ -26,7 +31,7 @@ export const procedures = {
   saveFailure: 'The procedure could not be saved or published.',
   publishTitle: (name: string) => 'Publish ' + (name || 'this procedure') + '?',
   publishDescription:
-    'New visitor tasks will use this version. Active tasks keep the version they started with.',
+    'All saved synthetic scenarios must pass. New visitor tasks will use this version; active tasks keep the version they started with.',
   confirmPublish: 'Publish version',
   runsTitle: 'Procedure progress',
   run: (name: string, version: number) => `${name} · v${String(version)}`,
@@ -50,6 +55,19 @@ export const procedures = {
     triggerPhrases: ['resend my invoice'],
     variables: [],
     knowledgeSourceIds: [],
-    steps: [{ type: 'finish', message: 'I have sent your invoice request to our team.' }],
+    steps: [{ type: 'finish', message: 'I have received your invoice request.' }],
+    testScenarios: [
+      {
+        name: 'invoice request is selected and completed',
+        identityVerified: true,
+        turns: [{ role: 'visitor', content: 'resend my invoice' }],
+        expected: {
+          selected: true,
+          status: 'completed',
+          actionIds: [],
+          finalMessageIncludes: 'received',
+        },
+      },
+    ],
   },
 } as const;

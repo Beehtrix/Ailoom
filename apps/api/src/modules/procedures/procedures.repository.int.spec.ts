@@ -11,7 +11,7 @@ import { createUser, createWorkspace } from '../../../test/helpers/factories';
 import { SecretBox } from '../../common/crypto';
 import { newId } from '../../common/ids';
 import { asWorkspaceId } from '../../db/ids';
-import { ProceduresRepository } from './procedures.repository';
+import { ProcedureDraftConflictError, ProceduresRepository } from './procedures.repository';
 
 let ds: DataSource;
 let repository: ProceduresRepository;
@@ -117,6 +117,39 @@ describe('procedure repository', () => {
     expect(
       (await repository.findForBot(f.workspaceId, f.botId, procedureId))?.published_version,
     ).toBe(2);
+  });
+
+  it('does not publish a draft that changed after its simulation was reviewed', async () => {
+    const f = await fixture('stale-simulation');
+    const procedureId = newId();
+    await repository.transaction((manager) =>
+      repository.createProcedure(manager, {
+        id: procedureId,
+        workspaceId: f.workspaceId,
+        botId: f.botId,
+        name: baseConfig.name,
+        config: baseConfig,
+        actorUserId: f.userId,
+      }),
+    );
+    await repository.transaction((manager) =>
+      repository.saveDraft(manager, {
+        workspaceId: f.workspaceId,
+        botId: f.botId,
+        procedureId,
+        config: { ...baseConfig, description: 'Changed after simulation.' },
+        actorUserId: f.userId,
+      }),
+    );
+
+    await expect(
+      repository.transaction((manager) =>
+        repository.publishDraft(manager, f.workspaceId, f.botId, procedureId, 1),
+      ),
+    ).rejects.toBeInstanceOf(ProcedureDraftConflictError);
+    await expect(repository.findForBot(f.workspaceId, f.botId, procedureId)).resolves.toMatchObject(
+      { draft_version: 2, published_version: null },
+    );
   });
 
   it('enforces one active run per conversation and compare-and-swap transitions across tenants', async () => {

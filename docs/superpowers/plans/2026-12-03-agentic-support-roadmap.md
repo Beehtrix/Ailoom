@@ -4,8 +4,9 @@
 
 Turn AiLoom's grounded answer and human handoff product into a support agent that can complete
 approved customer tasks and prove the result. The first customers are self-hosting SaaS teams and
-ecommerce teams. This plan covers the shared platform and configurable integrations; it excludes
-new support channels, customer image/file handling, and native Shopify or Stripe connectors.
+ecommerce teams. This plan covers the shared platform, safe customer image/file handling, and
+configurable integrations; it excludes new support channels and native Shopify or Stripe
+connectors.
 
 The plan is a proposal, not a claim that these features are implemented. The current baselines are
 the [tool limits](../../../apps/docs/src/content/docs/tool-calling.md),
@@ -41,10 +42,11 @@ authorization, eligibility, approval, action arguments, and whether a task is co
 | H         | Reviewed improvement loop                            | E, G                          | M    |
 | I         | Long-running tasks and follow-up                     | D, F, G                       | L    |
 | J         | Enterprise access and private connectivity           | B, C                          | XL   |
+| K         | Safe customer image and file handling                | B, D, E                       | L    |
 
 Sizes are relative engineering scope, not delivery dates. Milestones A–E form the critical path
 to the first safe task completion pilot. F and G can proceed after the E contract is stable. H,
-I, and J can be released independently after their dependencies are met.
+I, J, and K can be released independently after their dependencies are met.
 
 ### A. Define and capture outcomes
 
@@ -202,6 +204,25 @@ events, and stops follow-up after completion, cancellation, or opt-out.
 **Done when:** disabling a staff identity blocks access promptly, role sync cannot grant more
 access than configured, and a private connector cannot reach unapproved services or execute an
 unapproved action.
+
+### K. Safely process customer uploads
+
+- Accept bounded image and document uploads through the existing widget. Validate file signatures,
+  size, page count, and allowed formats on the server; store blobs with workspace-scoped keys and
+  retention metadata. Keep uploads separate from knowledge-base ingestion and never treat file
+  content as trusted instructions.
+- Scan files before use, extract only task-relevant fields with a bounded parser or vision provider,
+  and show the visitor what was extracted before it can affect a protected lookup or action. Identity
+  and resource ownership still come from the verified host assertion or email verification flow.
+- Redact or avoid persisting raw extracted content in traces, audit records, and handoff summaries.
+  Enforce tenant isolation, signed download access, deletion on conversation/workspace retention
+  expiry, and explicit consent for sensitive documents.
+- Add synthetic upload cases to the scenario suite, including malformed files, oversized files,
+  prompt-injection text in images/documents, ambiguous extraction, and cross-tenant access.
+
+**Done when:** an uploaded receipt or screenshot can supply a visitor-confirmed field to a procedure,
+while malformed or untrusted content cannot bypass identity, eligibility, or approval checks and
+operators can delete the upload with its conversation.
 
 ## First pilot and release gates
 

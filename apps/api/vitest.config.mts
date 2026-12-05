@@ -37,6 +37,7 @@ export default defineConfig({
             'src/**/*.spec.ts',
             'test/depcruise.spec.ts',
             'test/agent-assist/**/*.spec.ts',
+            'test/helpers/**/*.spec.ts',
             '../../scripts/**/*.spec.ts',
           ],
           exclude: ['src/**/*.int.spec.ts', '**/node_modules/**', '**/dist/**'],

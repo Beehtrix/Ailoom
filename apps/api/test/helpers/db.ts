@@ -11,6 +11,31 @@ import { buildDataSourceOptions } from '../../src/db/data-source';
 type Class = abstract new (...args: never[]) => unknown;
 
 const SRC_DIR = join(__dirname, '..', '..', 'src');
+const MAX_DEADLOCK_RETRIES = 3;
+
+function isPostgresDeadlock(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const value = error as { code?: unknown; driverError?: unknown };
+  if (value.code === '40P01') return true;
+  if (typeof value.driverError !== 'object' || value.driverError === null) return false;
+  return (value.driverError as { code?: unknown }).code === '40P01';
+}
+
+/**
+ * A worker can finish a transaction while a test starts a TRUNCATE. PostgreSQL aborts the
+ * deadlocked statement atomically; retrying the reset lets the worker release its locks first.
+ */
+export async function truncateWithRetry(ds: DataSource, statement: string): Promise<void> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await ds.query(statement);
+      return;
+    } catch (error) {
+      if (!isPostgresDeadlock(error) || attempt >= MAX_DEADLOCK_RETRIES) throw error;
+      await new Promise<void>((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+    }
+  }
+}
 
 /**
  * Loads the classes exported by files under `dir` whose name matches `pattern`.
@@ -98,5 +123,5 @@ export async function resetDatabase(ds: DataSource): Promise<void> {
   const list = tables
     .map((t) => `${ds.driver.escape(t.schema)}.${ds.driver.escape(t.name)}`)
     .join(', ');
-  await ds.query(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
+  await truncateWithRetry(ds, `TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
 }

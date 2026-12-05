@@ -9,6 +9,7 @@ export const ERROR_CODES = [
   'invitation_required',
   'email_taken',
   'invalid_credentials',
+  'mfa_required',
   'token_expired',
   'session_expired',
   'session_revoked',

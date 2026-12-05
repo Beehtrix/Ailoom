@@ -17,6 +17,7 @@ import { asUserId } from '../../db/ids';
 import { toMeResponse, toSessionDto } from './auth.mapper';
 import type { SessionTokens } from './cookies';
 import { checkPassword } from './domain/password-policy';
+import { MfaService } from './mfa.service';
 import { PasswordHasher } from './password-hasher';
 import type { Principal } from './principal';
 import type { SessionMeta } from './sessions.service';
@@ -62,6 +63,7 @@ export class AuthService {
     private readonly sessions: SessionsService,
     private readonly tokens: TokenService,
     private readonly signupService: SignupService,
+    private readonly mfa: MfaService,
   ) {}
 
   async signup(input: SignupRequest, meta: SessionMeta): Promise<{ id: string }> {
@@ -76,6 +78,15 @@ export class AuthService {
       throw new AppError('invalid_credentials');
     }
     if (!(await this.hasher.verify(user.passwordHash, input.password))) {
+      throw new AppError('invalid_credentials');
+    }
+    const mfaValid = await this.mfa.verifyLogin(asUserId(user.id), {
+      ...(input.mfaCode === undefined ? {} : { code: input.mfaCode }),
+      ...(input.recoveryCode === undefined ? {} : { recoveryCode: input.recoveryCode }),
+    });
+    if (!mfaValid) {
+      if (input.mfaCode === undefined && input.recoveryCode === undefined)
+        throw new AppError('mfa_required');
       throw new AppError('invalid_credentials');
     }
     if (this.hasher.needsRehash(user.passwordHash)) {
@@ -202,6 +213,29 @@ export class AuthService {
 
   async revokeSession(principal: Principal, sessionId: string): Promise<void> {
     await this.sessions.revokeOne(principal.userId, sessionId);
+  }
+
+  mfaStatus(principal: Principal): Promise<{ enabled: boolean }> {
+    return this.mfa.status(principal.userId);
+  }
+
+  startMfaSetup(principal: Principal, currentPassword: string) {
+    return this.mfa.startEnrollment(principal.userId, currentPassword);
+  }
+
+  enableMfa(principal: Principal, code: string) {
+    return this.mfa.confirmEnrollment(principal.userId, code);
+  }
+
+  disableMfa(
+    principal: Principal,
+    input: {
+      currentPassword: string;
+      code?: string | undefined;
+      recoveryCode?: string | undefined;
+    },
+  ): Promise<void> {
+    return this.mfa.disable(principal.userId, input);
   }
 
   private async memberships(userId: string): Promise<MembershipSummary[]> {

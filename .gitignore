@@ -30,3 +30,6 @@ videos/ailoom-tour/**
 !videos/ailoom-tour/full-demo/renders/**/*.mp4
 !videos/ailoom-tour/full-demo/renders/*.mp4
 !videos/ailoom-tour/full-demo/full-product-demo.en.vtt
+
+# Stray session files from tools given an in-memory SQLite path.
+/:memory:*

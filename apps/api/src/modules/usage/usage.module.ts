@@ -2,6 +2,7 @@
 import { Module } from '@nestjs/common';
 
 import { Clock, SystemClock } from '../../common/clock';
+import { AuditModule } from '../audit';
 import { ModelPricesController } from './model-prices.controller';
 import { ModelPricesRepository } from './model-prices.repository';
 import { OutcomesRepository } from './outcomes.repository';
@@ -19,6 +20,7 @@ import { UsageService } from './usage.service';
  * usage writes of later milestones; nothing here talks to a provider.
  */
 @Module({
+  imports: [AuditModule],
   controllers: [ModelPricesController, UsageController],
   providers: [
     ModelPricesRepository,

@@ -111,10 +111,32 @@ async function seed(workspaceId: string, userId: string): Promise<void> {
      VALUES ($1, $2, $3, 'private purge fixture')`,
     [workspaceId, conversation, userId],
   );
-  await ds.query(
+  const messages = await ds.query<{ id: string }[]>(
     `INSERT INTO messages (workspace_id, conversation_id, role, content)
-     VALUES ($1, $2, 'visitor', 'hello')`,
+     VALUES ($1, $2, 'visitor', 'hello') RETURNING id`,
     [workspaceId, conversation],
+  );
+  const improvementGroup = await one(
+    `INSERT INTO support_improvement_groups (workspace_id, bot_id, issue_type, label)
+     VALUES ($1, $2, 'unanswered_question', 'Related unanswered questions')`,
+    [workspaceId, bot],
+  );
+  await ds.query(
+    `INSERT INTO support_improvement_group_assignments
+       (workspace_id, source_type, source_id, group_id, assigned_by)
+     VALUES ($1, 'message', $2, $3, $4)`,
+    [workspaceId, messages[0]?.id, improvementGroup, userId],
+  );
+  await ds.query(
+    `INSERT INTO support_improvement_group_reviews (workspace_id, group_id, note, reviewed_by)
+     VALUES ($1, $2, 'Purge fixture review', $3)`,
+    [workspaceId, improvementGroup, userId],
+  );
+  await ds.query(
+    `INSERT INTO support_improvement_suggestions
+       (workspace_id, group_id, bot_id, kind, title, detail, created_by)
+     VALUES ($1, $2, $3, 'regression_case', 'Purge fixture test', 'draft', $4)`,
+    [workspaceId, improvementGroup, bot, userId],
   );
   const integration = await one(
     `INSERT INTO integrations

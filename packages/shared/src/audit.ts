@@ -91,6 +91,12 @@ export const AUDIT_ACTIONS = [
   'eval.run_cancelled',
   'eval.gate_updated',
   'eval.gate_overridden',
+  'support.improvement_group_renamed',
+  'support.improvement_group_corrected',
+  'support.improvement_group_reviewed',
+  'support.improvement_suggestion_drafted',
+  'support.improvement_suggestion_reviewed',
+  'support.improvement_change_linked',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

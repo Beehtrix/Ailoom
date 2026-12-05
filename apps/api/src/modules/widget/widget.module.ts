@@ -5,6 +5,7 @@ import { Clock, SystemClock } from '../../common/clock';
 import { ActionsModule } from '../actions';
 import { ChatModule } from '../chat';
 import { ConversationsModule } from '../conversations';
+import { ProceduresModule } from '../procedures';
 import { UsageModule } from '../usage';
 import { ChallengeController } from './challenge.controller';
 import { ChallengeService } from './challenge.service';
@@ -30,7 +31,7 @@ import { WidgetService } from './widget.service';
  * and the message/handoff/events controllers of Tasks 5.5–5.7 extend it here.
  */
 @Module({
-  imports: [ActionsModule, ChatModule, ConversationsModule, UsageModule],
+  imports: [ActionsModule, ChatModule, ConversationsModule, ProceduresModule, UsageModule],
   providers: [
     { provide: Clock, useClass: SystemClock },
     VisitorTokenService,

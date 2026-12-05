@@ -673,6 +673,10 @@ export const ISOLATION_BODIES: Record<string, (ids: Record<string, string>) => u
   'POST /api/v1/workspaces/:workspaceId/procedure-runs/:runId/cancel': () => ({
     reason: 'Isolation test',
   }),
+  'POST /api/v1/workspaces/:workspaceId/usage/task-quality/reviews/:runId': () => ({
+    score: 'poor',
+    reason: 'unsafe_or_unauthorized',
+  }),
   'PATCH /api/v1/workspaces/:workspaceId/procedure-runs/:runId/approval': () => ({
     approved: false,
   }),
@@ -739,5 +743,7 @@ export const BODY_REFERENCES = new Set([
 /** Routes whose query names a workspace-owned resource of workspace A. */
 export const QUERY_REFERENCES = new Set([
   'GET /api/v1/workspaces/:workspaceId/usage/outcomes',
+  'GET /api/v1/workspaces/:workspaceId/usage/task-quality',
+  'GET /api/v1/workspaces/:workspaceId/usage/task-quality/reviews',
   'GET /api/v1/workspaces/:workspaceId/bots/:botId/procedures/:procedureId/diff',
 ]);

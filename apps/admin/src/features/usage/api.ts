@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { z } from 'zod';
 
@@ -7,6 +7,11 @@ import { api } from '@/lib/api-client';
 import {
   feedbackItemSchema,
   knowledgeGapsReportSchema,
+  taskQualityReportSchema,
+  taskQualityRunDetailSchema,
+  taskReviewDtoSchema,
+  taskReviewInputSchema,
+  taskReviewQueueSchema,
   type UsageReport,
   outcomesDtoSchema,
   usageReportSchema,
@@ -72,6 +77,53 @@ export function useOutcomes(workspaceId: string, range: UsageRange) {
     queryFn: () =>
       api(`/v1/workspaces/${workspaceId}/usage/outcomes${query({ ...range })}`, {
         schema: outcomesDtoSchema,
+      }),
+  });
+}
+
+export function useTaskQuality(workspaceId: string, range: UsageRange) {
+  return useQuery({
+    queryKey: ['workspaces', workspaceId, 'usage', 'task-quality', range],
+    queryFn: () =>
+      api(`/v1/workspaces/${workspaceId}/usage/task-quality${query({ ...range })}`, {
+        schema: taskQualityReportSchema,
+      }),
+  });
+}
+
+export function useTaskReviewQueue(workspaceId: string, range: UsageRange & { cursor?: string }) {
+  return useQuery({
+    queryKey: ['workspaces', workspaceId, 'usage', 'task-quality', 'reviews', range],
+    queryFn: () =>
+      api(`/v1/workspaces/${workspaceId}/usage/task-quality/reviews${query({ ...range })}`, {
+        schema: taskReviewQueueSchema,
+      }),
+  });
+}
+
+export function useTaskQualityRunDetail(workspaceId: string, runId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['workspaces', workspaceId, 'usage', 'task-quality', 'run', runId],
+    queryFn: () =>
+      api(`/v1/workspaces/${workspaceId}/usage/task-quality/reviews/${runId}/detail`, {
+        schema: taskQualityRunDetailSchema,
+      }),
+    enabled,
+  });
+}
+
+export function useSaveTaskReview(workspaceId: string, range: UsageRange) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ runId, score, reason }: { runId: string; score: string; reason: string }) =>
+      api(`/v1/workspaces/${workspaceId}/usage/task-quality/reviews/${runId}`, {
+        method: 'POST',
+        body: taskReviewInputSchema.parse({ score, reason }),
+        schema: taskReviewDtoSchema,
+      }),
+    onSuccess: () =>
+      client.invalidateQueries({
+        queryKey: ['workspaces', workspaceId, 'usage', 'task-quality', 'reviews', range],
       }),
   });
 }

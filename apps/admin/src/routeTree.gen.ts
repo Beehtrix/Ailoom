@@ -48,6 +48,7 @@ import { Route as AppWWorkspaceIdSettingsSavedRepliesRouteImport } from './route
 import { Route as AppWWorkspaceIdUsageIndexRouteImport } from './routes/_app/w/$workspaceId/usage/index'
 import { Route as AppWWorkspaceIdUsageFeedbackRouteImport } from './routes/_app/w/$workspaceId/usage/feedback'
 import { Route as AppWWorkspaceIdUsageKnowledgeGapsRouteImport } from './routes/_app/w/$workspaceId/usage/knowledge-gaps'
+import { Route as AppWWorkspaceIdUsageTaskQualityRouteImport } from './routes/_app/w/$workspaceId/usage/task-quality'
 import { Route as AppWWorkspaceIdUsageUnansweredRouteImport } from './routes/_app/w/$workspaceId/usage/unanswered'
 import { Route as AppWWorkspaceIdUsageUsageRouteImport } from './routes/_app/w/$workspaceId/usage/usage'
 import { Route as AppWWorkspaceIdBotsBotIdActionsRouteImport } from './routes/_app/w/$workspaceId/bots/$botId/actions'
@@ -283,6 +284,12 @@ const AppWWorkspaceIdUsageKnowledgeGapsRoute =
     path: '/knowledge-gaps',
     getParentRoute: () => AppWWorkspaceIdUsageRoute,
   } as any)
+const AppWWorkspaceIdUsageTaskQualityRoute =
+  AppWWorkspaceIdUsageTaskQualityRouteImport.update({
+    id: '/task-quality',
+    path: '/task-quality',
+    getParentRoute: () => AppWWorkspaceIdUsageRoute,
+  } as any)
 const AppWWorkspaceIdUsageUnansweredRoute =
   AppWWorkspaceIdUsageUnansweredRouteImport.update({
     id: '/unanswered',
@@ -427,6 +434,7 @@ export interface FileRoutesByFullPath {
   '/w/$workspaceId/settings/saved-replies': typeof AppWWorkspaceIdSettingsSavedRepliesRoute
   '/w/$workspaceId/usage/feedback': typeof AppWWorkspaceIdUsageFeedbackRoute
   '/w/$workspaceId/usage/knowledge-gaps': typeof AppWWorkspaceIdUsageKnowledgeGapsRoute
+  '/w/$workspaceId/usage/task-quality': typeof AppWWorkspaceIdUsageTaskQualityRoute
   '/w/$workspaceId/usage/unanswered': typeof AppWWorkspaceIdUsageUnansweredRoute
   '/w/$workspaceId/usage/usage': typeof AppWWorkspaceIdUsageUsageRoute
   '/w/$workspaceId/bots/': typeof AppWWorkspaceIdBotsIndexRoute
@@ -480,6 +488,7 @@ export interface FileRoutesByTo {
   '/w/$workspaceId/settings/saved-replies': typeof AppWWorkspaceIdSettingsSavedRepliesRoute
   '/w/$workspaceId/usage/feedback': typeof AppWWorkspaceIdUsageFeedbackRoute
   '/w/$workspaceId/usage/knowledge-gaps': typeof AppWWorkspaceIdUsageKnowledgeGapsRoute
+  '/w/$workspaceId/usage/task-quality': typeof AppWWorkspaceIdUsageTaskQualityRoute
   '/w/$workspaceId/usage/unanswered': typeof AppWWorkspaceIdUsageUnansweredRoute
   '/w/$workspaceId/usage/usage': typeof AppWWorkspaceIdUsageUsageRoute
   '/w/$workspaceId/bots': typeof AppWWorkspaceIdBotsIndexRoute
@@ -540,6 +549,7 @@ export interface FileRoutesById {
   '/_app/w/$workspaceId/settings/saved-replies': typeof AppWWorkspaceIdSettingsSavedRepliesRoute
   '/_app/w/$workspaceId/usage/feedback': typeof AppWWorkspaceIdUsageFeedbackRoute
   '/_app/w/$workspaceId/usage/knowledge-gaps': typeof AppWWorkspaceIdUsageKnowledgeGapsRoute
+  '/_app/w/$workspaceId/usage/task-quality': typeof AppWWorkspaceIdUsageTaskQualityRoute
   '/_app/w/$workspaceId/usage/unanswered': typeof AppWWorkspaceIdUsageUnansweredRoute
   '/_app/w/$workspaceId/usage/usage': typeof AppWWorkspaceIdUsageUsageRoute
   '/_app/w/$workspaceId/bots/': typeof AppWWorkspaceIdBotsIndexRoute
@@ -600,6 +610,7 @@ export interface FileRouteTypes {
     | '/w/$workspaceId/settings/saved-replies'
     | '/w/$workspaceId/usage/feedback'
     | '/w/$workspaceId/usage/knowledge-gaps'
+    | '/w/$workspaceId/usage/task-quality'
     | '/w/$workspaceId/usage/unanswered'
     | '/w/$workspaceId/usage/usage'
     | '/w/$workspaceId/bots/'
@@ -653,6 +664,7 @@ export interface FileRouteTypes {
     | '/w/$workspaceId/settings/saved-replies'
     | '/w/$workspaceId/usage/feedback'
     | '/w/$workspaceId/usage/knowledge-gaps'
+    | '/w/$workspaceId/usage/task-quality'
     | '/w/$workspaceId/usage/unanswered'
     | '/w/$workspaceId/usage/usage'
     | '/w/$workspaceId/bots'
@@ -712,6 +724,7 @@ export interface FileRouteTypes {
     | '/_app/w/$workspaceId/settings/saved-replies'
     | '/_app/w/$workspaceId/usage/feedback'
     | '/_app/w/$workspaceId/usage/knowledge-gaps'
+    | '/_app/w/$workspaceId/usage/task-quality'
     | '/_app/w/$workspaceId/usage/unanswered'
     | '/_app/w/$workspaceId/usage/usage'
     | '/_app/w/$workspaceId/bots/'
@@ -1021,6 +1034,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWWorkspaceIdUsageKnowledgeGapsRouteImport
       parentRoute: typeof AppWWorkspaceIdUsageRoute
     }
+    '/_app/w/$workspaceId/usage/task-quality': {
+      id: '/_app/w/$workspaceId/usage/task-quality'
+      path: '/task-quality'
+      fullPath: '/w/$workspaceId/usage/task-quality'
+      preLoaderRoute: typeof AppWWorkspaceIdUsageTaskQualityRouteImport
+      parentRoute: typeof AppWWorkspaceIdUsageRoute
+    }
     '/_app/w/$workspaceId/usage/unanswered': {
       id: '/_app/w/$workspaceId/usage/unanswered'
       path: '/unanswered'
@@ -1298,6 +1318,7 @@ const AppWWorkspaceIdKnowledgeRouteWithChildren =
 interface AppWWorkspaceIdUsageRouteChildren {
   AppWWorkspaceIdUsageFeedbackRoute: typeof AppWWorkspaceIdUsageFeedbackRoute
   AppWWorkspaceIdUsageKnowledgeGapsRoute: typeof AppWWorkspaceIdUsageKnowledgeGapsRoute
+  AppWWorkspaceIdUsageTaskQualityRoute: typeof AppWWorkspaceIdUsageTaskQualityRoute
   AppWWorkspaceIdUsageUnansweredRoute: typeof AppWWorkspaceIdUsageUnansweredRoute
   AppWWorkspaceIdUsageUsageRoute: typeof AppWWorkspaceIdUsageUsageRoute
   AppWWorkspaceIdUsageIndexRoute: typeof AppWWorkspaceIdUsageIndexRoute
@@ -1307,6 +1328,7 @@ const AppWWorkspaceIdUsageRouteChildren: AppWWorkspaceIdUsageRouteChildren = {
   AppWWorkspaceIdUsageFeedbackRoute: AppWWorkspaceIdUsageFeedbackRoute,
   AppWWorkspaceIdUsageKnowledgeGapsRoute:
     AppWWorkspaceIdUsageKnowledgeGapsRoute,
+  AppWWorkspaceIdUsageTaskQualityRoute: AppWWorkspaceIdUsageTaskQualityRoute,
   AppWWorkspaceIdUsageUnansweredRoute: AppWWorkspaceIdUsageUnansweredRoute,
   AppWWorkspaceIdUsageUsageRoute: AppWWorkspaceIdUsageUsageRoute,
   AppWWorkspaceIdUsageIndexRoute: AppWWorkspaceIdUsageIndexRoute,

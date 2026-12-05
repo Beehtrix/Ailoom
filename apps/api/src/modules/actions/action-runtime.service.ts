@@ -44,6 +44,7 @@ interface PrepareActionRun {
   conversationId: ConversationId;
   idempotencyKey: string;
   arguments: unknown;
+  procedureRunId?: string;
 }
 
 function iso(value: Date | string | null): string | null {
@@ -112,6 +113,7 @@ export class ActionRuntimeService {
       .update(
         JSON.stringify({
           actionVersion: row.version,
+          procedureRunId: input.procedureRunId ?? null,
           contactId: input.contactId,
           arguments: Object.fromEntries(
             Object.entries(args).sort(([a], [b]) => a.localeCompare(b)),
@@ -165,6 +167,7 @@ export class ActionRuntimeService {
       callsPerHour: config.callsPerHour,
       requiresConfirmation,
       requiresApproval,
+      procedureRunId: input.procedureRunId ?? null,
     });
     if (result.row.request_hash !== requestHash) throw new AppError('conflict');
     return this.runDto(input.workspaceId, result.row);

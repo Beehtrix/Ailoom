@@ -290,7 +290,12 @@ export class ProceduresService {
     return toDto(published);
   }
 
-  async simulateDraft(workspaceId: WorkspaceId, botId: string, procedureId: string) {
+  async simulateDraft(
+    workspaceId: WorkspaceId,
+    botId: string,
+    procedureId: string,
+    actor: UserId | null = null,
+  ) {
     await this.bots.get(workspaceId, botId);
     const procedure = await this.repository.findForBot(workspaceId, botId, procedureId);
     if (procedure === null) throw new AppError('not_found');
@@ -301,7 +306,24 @@ export class ProceduresService {
       procedure.draft_version,
     );
     if (draft?.state !== 'draft') throw new AppError('conflict');
-    return this.simulationReport(workspaceId, procedureId, draft.version, draft.config, procedure);
+    const report = await this.simulationReport(
+      workspaceId,
+      procedureId,
+      draft.version,
+      draft.config,
+      procedure,
+    );
+    await this.repository.recordSimulationRun({
+      workspaceId,
+      botId,
+      procedureId,
+      procedureVersion: draft.version,
+      passed: report.passed,
+      casesTotal: report.cases.length,
+      casesPassed: report.cases.filter((scenario) => scenario.passed).length,
+      createdBy: actor,
+    });
+    return report;
   }
 
   async restore(

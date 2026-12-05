@@ -69,6 +69,15 @@ const approveStepSchema = z.object({
   type: z.literal('approve'),
   prompt: z.string().trim().min(1).max(500),
 });
+const waitStepSchema = z.object({
+  type: z.literal('wait'),
+  eventType: z
+    .string()
+    .trim()
+    .regex(/^[a-z][a-z0-9_.-]{1,79}$/),
+  timeoutMinutes: z.number().int().min(1).max(10_080),
+  retryBudget: z.number().int().min(0).max(5).default(3),
+});
 const actStepSchema = z.object({
   type: z.literal('act'),
   actionId: z.uuid(),
@@ -91,6 +100,7 @@ export const procedureStepTypeSchema = z.enum([
   'condition',
   'confirm',
   'approve',
+  'wait',
   'act',
   'verify',
   'handoff',
@@ -103,6 +113,7 @@ export const procedureStepSchema = z.discriminatedUnion('type', [
   conditionStepSchema,
   confirmStepSchema,
   approveStepSchema,
+  waitStepSchema,
   actStepSchema,
   verifyStepSchema,
   handoffStepSchema,
@@ -148,6 +159,7 @@ export const procedureSimulationScenarioSchema = z
           'waiting_input',
           'waiting_confirmation',
           'waiting_approval',
+          'waiting_external',
           'paused',
           'completed',
           'failed',
@@ -356,6 +368,7 @@ export const procedureStatusSchema = z.enum([
   'waiting_input',
   'waiting_confirmation',
   'waiting_approval',
+  'waiting_external',
   'paused',
   'completed',
   'failed',
@@ -445,6 +458,10 @@ export const procedureRunDtoSchema = z.object({
     })
     .optional(),
   deadline: z.string(),
+  nextDueAt: z.string().nullable(),
+  retryCount: z.number().int().nonnegative(),
+  retryBudget: z.number().int().nonnegative(),
+  followUpEnabled: z.boolean(),
   outcome: z.string().nullable(),
   version: z.number().int().positive(),
   updatedAt: z.string(),

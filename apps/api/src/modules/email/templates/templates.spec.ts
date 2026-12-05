@@ -53,6 +53,13 @@ const sampleData: TemplateData = {
     status: 'approved',
   },
   visitor_identity_code: { code: '123456' },
+  procedure_followup: {
+    runId: '00000000-0000-4000-8000-000000000003',
+    workspaceId: '00000000-0000-4000-8000-000000000001',
+    conversationId: '00000000-0000-4000-8000-000000000002',
+    taskName: 'order_status_update',
+    followUpNumber: 1,
+  },
 };
 
 describe('renderTemplate', () => {
@@ -72,6 +79,23 @@ describe('renderTemplate', () => {
     );
   });
 
+  it('escapes the task name and includes the email opt-out instruction', () => {
+    const rendered = renderTemplate(
+      'procedure_followup',
+      {
+        runId: '00000000-0000-4000-8000-000000000003',
+        workspaceId: '00000000-0000-4000-8000-000000000001',
+        conversationId: '00000000-0000-4000-8000-000000000002',
+        taskName: '<script>task</script>',
+        followUpNumber: 1,
+      },
+      ctx,
+    );
+    expect(rendered.html).not.toContain('<script>task</script>');
+    expect(rendered.html).toContain('&lt;script&gt;task&lt;/script&gt;');
+    expect(rendered.text).toContain('STOP EMAIL UPDATES');
+  });
+
   it.each([
     'verify_email',
     'reset_password',
@@ -84,6 +108,7 @@ describe('renderTemplate', () => {
     'visitor_replied',
     'suggestion',
     'visitor_identity_code',
+    'procedure_followup',
   ] as const)('%s has subject, text and html', (name) => {
     const rendered = renderTemplate(name, sampleData[name], ctx);
     expect(rendered.subject).not.toBe('');

@@ -70,6 +70,22 @@ export function ProcedureRunsPanel({
                   </dt>
                   <dd>{new Date(run.deadline).toLocaleString()}</dd>
                 </div>
+                {run.nextDueAt === null ? null : (
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      {procedureStrings.nextDueLabel}
+                    </dt>
+                    <dd>{new Date(run.nextDueAt).toLocaleString()}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt className="text-xs text-muted-foreground">{procedureStrings.policyLabel}</dt>
+                  <dd>{procedureStrings.retriesLabel(run.retryCount, run.retryBudget)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">{procedureStrings.policyLabel}</dt>
+                  <dd>{procedureStrings.followUpLabel(run.followUpEnabled)}</dd>
+                </div>
                 {run.outcome === null ? null : (
                   <div className="sm:col-span-2">
                     <dt className="text-xs text-muted-foreground">
@@ -137,7 +153,7 @@ export function ProcedureRunsPanel({
                     </Button>
                   </>
                 ) : null}
-                {run.status === 'paused' ? (
+                {run.status === 'paused' || run.status === 'waiting_external' ? (
                   <Button
                     type="button"
                     size="sm"
@@ -162,17 +178,29 @@ export function ProcedureRunsPanel({
                   </Button>
                 ) : null}
                 {active ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={action.isPending}
-                    onClick={() => {
-                      action.mutate({ runId: run.id, action: 'cancel' });
-                    }}
-                  >
-                    {procedureStrings.cancelRun}
-                  </Button>
+                  <>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={action.isPending}
+                      onClick={() => {
+                        action.mutate({ runId: run.id, action: 'complete' });
+                      }}
+                    >
+                      {procedureStrings.completeRun}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={action.isPending}
+                      onClick={() => {
+                        action.mutate({ runId: run.id, action: 'cancel' });
+                      }}
+                    >
+                      {procedureStrings.cancelRun}
+                    </Button>
+                  </>
                 ) : null}
               </div>
             </article>

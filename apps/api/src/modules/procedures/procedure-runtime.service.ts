@@ -18,7 +18,7 @@ import { AppError } from '../../common/errors';
 import { newId } from '../../common/ids';
 import { AUDIT_LOG, type AuditWriter } from '../../common/ports/audit';
 import type { ContactId, UserId, WorkspaceId } from '../../db/ids';
-import { asConversationId } from '../../db/ids';
+import { asContactId, asConversationId } from '../../db/ids';
 import { ActionRuntimeService, ActionsService } from '../actions';
 import { ToolsService, type ToolVisitorIdentity } from '../tools';
 import {
@@ -138,6 +138,70 @@ export class ProcedureRuntimeService {
   /** Selects only an explicit published trigger, otherwise chat handles the visitor normally. */
   async handleVisitorTurn(input: ProcedureTurnInput): Promise<ProcedureTurnResult | null> {
     const active = await this.repository.findActiveRun(input.workspaceId, input.conversationId);
+    const normalizedControl = input.message
+      .trim()
+      .toLocaleLowerCase()
+      .replace(/[.!]+$/g, '');
+    const optOut = ['stop email updates', 'stop email follow-ups', 'unsubscribe'].includes(
+      normalizedControl,
+    );
+    const optIn = ['email updates', 'email me updates', 'send me email updates'].includes(
+      normalizedControl,
+    );
+    if (optOut) {
+      await this.setFollowUpPreference({
+        workspaceId: input.workspaceId,
+        contactId: input.contactId,
+        enabled: false,
+      });
+      if (active === null) return null;
+      const version = await this.repository.findVersion(
+        input.workspaceId,
+        active.procedure_id,
+        active.procedure_version,
+      );
+      if (version === null) return null;
+      return this.result(active, version, 'Email task updates are turned off.', false, [], null);
+    }
+    if (optIn) {
+      if (input.identity?.email === null || input.identity === null) {
+        if (active === null) return null;
+        const version = await this.repository.findVersion(
+          input.workspaceId,
+          active.procedure_id,
+          active.procedure_version,
+        );
+        if (version === null) return null;
+        return this.result(
+          active,
+          version,
+          'Email updates require a verified email address on your account.',
+          false,
+          [],
+          null,
+        );
+      }
+      await this.setFollowUpPreference({
+        workspaceId: input.workspaceId,
+        contactId: input.contactId,
+        enabled: true,
+      });
+      if (active === null) return null;
+      const version = await this.repository.findVersion(
+        input.workspaceId,
+        active.procedure_id,
+        active.procedure_version,
+      );
+      if (version === null) return null;
+      return this.result(
+        active,
+        version,
+        'Email task updates are on. Reply “STOP EMAIL UPDATES” anytime to turn them off.',
+        false,
+        [],
+        null,
+      );
+    }
     if (active !== null) {
       const version = await this.repository.findVersion(
         input.workspaceId,
@@ -224,6 +288,63 @@ export class ProcedureRuntimeService {
     );
   }
 
+  enqueueExternalEvent(input: {
+    workspaceId: WorkspaceId;
+    runId: string;
+    eventId: string;
+    eventType: string;
+  }): Promise<void> {
+    return this.repository.enqueueExternalEvent(input);
+  }
+
+  async resumeExternalEvent(workspaceId: WorkspaceId, internalEventId: string): Promise<void> {
+    const run = await this.repository.advanceExternalEvent(workspaceId, internalEventId);
+    if (run !== null) await this.resumeClaimedRun(run);
+  }
+
+  async resumeClaimedRun(run: ProcedureRunRow): Promise<void> {
+    const workspaceId = run.workspace_id as WorkspaceId;
+    const version = await this.repository.findVersion(
+      workspaceId,
+      run.procedure_id,
+      run.procedure_version,
+    );
+    if (version === null) {
+      await this.repository.markConversationForHandoff(
+        workspaceId,
+        run.conversation_id,
+        new Date(),
+      );
+      return;
+    }
+    const identity = await this.repository.findContactIdentity(workspaceId, run.contact_id);
+    const input: ProcedureTurnInput = {
+      workspaceId,
+      botId: run.bot_id,
+      conversationId: run.conversation_id,
+      contactId: asContactId(run.contact_id),
+      message: '',
+      identity,
+      signal: new AbortController().signal,
+    };
+    const result = await this.drive(input, run, version, [], null);
+    if (result.handoff) {
+      await this.repository.markConversationForHandoff(
+        workspaceId,
+        run.conversation_id,
+        new Date(),
+      );
+    }
+  }
+
+  setFollowUpPreference(input: {
+    workspaceId: WorkspaceId;
+    contactId: ContactId;
+    enabled: boolean;
+  }): Promise<void> {
+    return this.repository.setFollowUpPreference(input.workspaceId, input.contactId, input.enabled);
+  }
+
   recordCustomerResolutionFeedback(input: {
     workspaceId: WorkspaceId;
     botId: string;
@@ -301,7 +422,8 @@ export class ProcedureRuntimeService {
   async resumeRun(workspaceId: WorkspaceId, runId: string, actor: UserId) {
     const run = await this.repository.findRun(workspaceId, runId);
     if (run === null) throw new AppError('not_found');
-    if (run.status !== 'paused') throw new AppError('conflict');
+    if (run.status !== 'paused' && run.status !== 'waiting_external')
+      throw new AppError('conflict');
     const version = await this.repository.findVersion(
       workspaceId,
       run.procedure_id,
@@ -311,17 +433,54 @@ export class ProcedureRuntimeService {
     const control = await this.repository.getControl(workspaceId, run.bot_id);
     const procedure = await this.repository.findForBot(workspaceId, run.bot_id, run.procedure_id);
     if (control?.enabled !== true || procedure?.enabled !== true) throw new AppError('forbidden');
+    const resumedExternalWait = run.status === 'waiting_external';
     const updated = await this.transition(run, this.openVariables(run), {
-      currentStep: run.current_step,
+      currentStep: run.current_step + (resumedExternalWait ? 1 : 0),
       status: 'running',
       verificationStatus: run.verification_status,
       pendingActionRunId: run.pending_action_run_id,
       outcome: run.outcome,
       leaseExpiresAt: new Date(0),
-      event: 'resumed',
+      externalWaitEventType: null,
+      nextDueAt: null,
+      event: resumedExternalWait ? 'external_wait_skipped_by_agent' : 'resumed',
       actorUserId: actor,
     });
     if (updated === null) throw new AppError('conflict');
+    return this.toDto(updated, version.config);
+  }
+
+  async completeRun(workspaceId: WorkspaceId, runId: string, actor: UserId) {
+    const run = await this.repository.findRun(workspaceId, runId);
+    if (run === null) throw new AppError('not_found');
+    if (isTerminal(run.status)) return this.getRun(workspaceId, runId);
+    const version = await this.repository.findVersion(
+      workspaceId,
+      run.procedure_id,
+      run.procedure_version,
+    );
+    if (version === null) throw new AppError('not_found');
+    const updated = await this.transition(run, this.openVariables(run), {
+      currentStep: run.current_step,
+      status: 'completed',
+      verificationStatus: run.verification_status,
+      pendingActionRunId: run.pending_action_run_id,
+      outcome: 'agent_completed',
+      leaseExpiresAt: null,
+      externalWaitEventType: null,
+      nextDueAt: null,
+      event: 'agent_completed',
+      actorUserId: actor,
+    });
+    if (updated === null) throw new AppError('conflict');
+    await this.audit.record({
+      workspaceId,
+      actorUserId: actor,
+      action: 'bot.procedure_run_completed_by_agent',
+      targetType: 'bot_procedure_run',
+      targetId: runId,
+      metadata: { procedureId: run.procedure_id, procedureVersion: run.procedure_version },
+    });
     return this.toDto(updated, version.config);
   }
 
@@ -520,6 +679,16 @@ export class ProcedureRuntimeService {
         null,
       );
     }
+    if (run.status === 'waiting_external') {
+      return this.result(
+        run,
+        version,
+        'I’m waiting for an update before continuing this task. A teammate can resume or finish it from the inbox.',
+        false,
+        [],
+        null,
+      );
+    }
     if (run.status === 'running') {
       if (run.lease_expires_at !== null && run.lease_expires_at.getTime() > Date.now()) {
         return this.result(
@@ -637,6 +806,33 @@ export class ProcedureRuntimeService {
           updated ?? run,
           version,
           'I’ve sent this step to a teammate for approval.',
+          false,
+          calls,
+          toolTurnId,
+        );
+      }
+
+      if (step.type === 'wait') {
+        const timeout = Date.now() + step.timeoutMinutes * 60_000;
+        const due = new Date(Math.min(timeout, run.deadline.getTime()));
+        const updated = await this.transition(run, variables, {
+          currentStep: run.current_step,
+          status: 'waiting_external',
+          verificationStatus: run.verification_status,
+          pendingActionRunId: run.pending_action_run_id,
+          outcome: run.outcome,
+          leaseExpiresAt: null,
+          externalWaitEventType: step.eventType,
+          nextDueAt: due,
+          retryCount: 0,
+          retryBudget: step.retryBudget,
+          event: 'waiting_for_external_event',
+          metadata: { eventType: step.eventType, dueAt: due.toISOString() },
+        });
+        return this.result(
+          updated ?? run,
+          version,
+          'I’m waiting for an update before continuing this task.',
           false,
           calls,
           toolTurnId,
@@ -1123,6 +1319,10 @@ export class ProcedureRuntimeService {
       pendingActionRunId: string | null;
       outcome: string | null;
       leaseExpiresAt: Date | null;
+      externalWaitEventType?: string | null;
+      nextDueAt?: Date | null;
+      retryCount?: number;
+      retryBudget?: number;
       event: string;
       actorUserId?: string | null;
       metadata?: Record<string, unknown>;
@@ -1139,6 +1339,10 @@ export class ProcedureRuntimeService {
       pendingActionRunId: state.pendingActionRunId,
       outcome: state.outcome,
       leaseExpiresAt: state.leaseExpiresAt,
+      externalWaitEventType: state.externalWaitEventType ?? null,
+      nextDueAt: state.nextDueAt ?? null,
+      retryCount: state.retryCount ?? run.retry_count ?? 0,
+      retryBudget: state.retryBudget ?? run.retry_budget ?? 3,
       event: state.event,
       ...(state.actorUserId === undefined ? {} : { actorUserId: state.actorUserId }),
       ...(state.metadata === undefined ? {} : { metadata: state.metadata }),
@@ -1181,6 +1385,10 @@ export class ProcedureRuntimeService {
       verificationStatus: run.verification_status,
       pendingActionRunId: run.pending_action_run_id,
       deadline: run.deadline.toISOString(),
+      nextDueAt: run.next_due_at?.toISOString() ?? null,
+      retryCount: run.retry_count ?? 0,
+      retryBudget: run.retry_budget ?? 3,
+      followUpEnabled: run.follow_up_enabled === true,
       outcome: run.outcome,
       version: run.version,
       updatedAt: run.updated_at.toISOString(),

@@ -45,6 +45,26 @@ describe('procedure config schema', () => {
     expect(createProcedureConfigSchema.safeParse(procedure).success).toBe(true);
   });
 
+  it('accepts bounded external wait steps and rejects an unbounded event type', () => {
+    const waiting = {
+      ...procedure,
+      steps: [
+        { type: 'wait' as const, eventType: 'order.status_changed', timeoutMinutes: 120 },
+        { type: 'finish' as const, message: 'The order update is complete.' },
+      ],
+    };
+    expect(createProcedureConfigSchema.parse(waiting).steps[0]).toMatchObject({ retryBudget: 3 });
+    expect(
+      createProcedureConfigSchema.safeParse({
+        ...waiting,
+        steps: [
+          { type: 'wait', eventType: 'Order Status!', timeoutMinutes: 120 },
+          waiting.steps[1],
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
   it('rejects undeclared variable references rather than allowing guessed arguments', () => {
     const invalid = {
       ...procedure,

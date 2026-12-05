@@ -46,6 +46,7 @@ function harness(procedureConfig: ProcedureConfig) {
     findActiveRun: vi.fn(() => Promise.resolve(run === null ? null : { ...run })),
     findVersion: vi.fn(() => Promise.resolve(version)),
     getControl: vi.fn(() => Promise.resolve({ enabled: true, updated_at: new Date() })),
+    findForBot: vi.fn(() => Promise.resolve({ enabled: true })),
     listEnabledPublished: vi.fn(() => Promise.resolve([version])),
     createRun: vi.fn(
       (input: {
@@ -73,6 +74,11 @@ function harness(procedureConfig: ProcedureConfig) {
           verification_status: 'not_started',
           pending_action_run_id: null,
           deadline: input.deadline,
+          external_wait_event_type: null,
+          next_due_at: null,
+          retry_count: 0,
+          retry_budget: 3,
+          follow_up_count: 0,
           outcome: null,
           version: 1,
           lease_expires_at: new Date(0),
@@ -95,6 +101,10 @@ function harness(procedureConfig: ProcedureConfig) {
         pendingActionRunId: string | null;
         outcome: string | null;
         leaseExpiresAt: Date | null;
+        externalWaitEventType?: string | null;
+        nextDueAt?: Date | null;
+        retryCount?: number;
+        retryBudget?: number;
       }) => {
         if (run?.version !== input.expectedVersion) return Promise.resolve(null);
         run = {
@@ -105,6 +115,10 @@ function harness(procedureConfig: ProcedureConfig) {
           pending_action_run_id: input.pendingActionRunId,
           outcome: input.outcome,
           lease_expires_at: input.leaseExpiresAt,
+          external_wait_event_type: input.externalWaitEventType ?? null,
+          next_due_at: input.nextDueAt ?? null,
+          retry_count: input.retryCount ?? run.retry_count ?? 0,
+          retry_budget: input.retryBudget ?? run.retry_budget ?? 3,
           version: run.version + 1,
           updated_at: new Date(),
           ...input.variables,
@@ -113,6 +127,24 @@ function harness(procedureConfig: ProcedureConfig) {
       },
     ),
     findRun: vi.fn(() => Promise.resolve(run === null ? null : { ...run })),
+    setFollowUpPreference: vi.fn(() => Promise.resolve()),
+    advanceExternalEvent: vi.fn(() => {
+      if (run === null) return Promise.resolve(null);
+      run = {
+        ...run,
+        current_step: run.current_step + 1,
+        status: 'running',
+        external_wait_event_type: null,
+        next_due_at: null,
+        lease_expires_at: new Date(Date.now() + 120_000),
+        version: run.version + 1,
+      };
+      return Promise.resolve({ ...run });
+    }),
+    findContactIdentity: vi.fn(() =>
+      Promise.resolve({ externalId: null, email: 'verified@example.com' }),
+    ),
+    markConversationForHandoff: vi.fn(() => Promise.resolve()),
   };
   const actions = {
     getRun: vi.fn(),
@@ -142,7 +174,16 @@ function harness(procedureConfig: ProcedureConfig) {
     signal: new AbortController().signal,
     onStarted,
   });
-  return { service, repository, actions, actionDefinitions, tools, input, getRun: () => run };
+  return {
+    service,
+    repository,
+    actions,
+    actionDefinitions,
+    tools,
+    audit,
+    input,
+    getRun: () => run,
+  };
 }
 
 describe('ProcedureRuntimeService', () => {
@@ -267,5 +308,108 @@ describe('ProcedureRuntimeService', () => {
 
     expect(result).toMatchObject({ status: 'handed_off', handoff: true });
     expect(h.actions.executeRun).not.toHaveBeenCalled();
+  });
+
+  it('persists an external wait with a due time and configured retry budget', async () => {
+    const h = harness(
+      config([
+        { type: 'wait', eventType: 'order.status_changed', timeoutMinutes: 60, retryBudget: 2 },
+        { type: 'finish', message: 'The order update is complete.' },
+      ]),
+    );
+
+    const result = await h.service.handleVisitorTurn(h.input('change my delivery address'));
+
+    expect(result).toMatchObject({ status: 'waiting_external' });
+    expect(h.getRun()).toMatchObject({
+      external_wait_event_type: 'order.status_changed',
+      retry_budget: 2,
+      status: 'waiting_external',
+    });
+    expect(h.getRun()?.next_due_at?.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it('resumes the pinned procedure after a worker consumes an external event', async () => {
+    const h = harness(
+      config([
+        { type: 'wait', eventType: 'order.status_changed', timeoutMinutes: 60, retryBudget: 3 },
+        { type: 'finish', message: 'The order update is complete.' },
+      ]),
+    );
+    await h.service.handleVisitorTurn(h.input('change my delivery address'));
+
+    await h.service.resumeExternalEvent(workspaceId, newId());
+
+    expect(h.repository.advanceExternalEvent).toHaveBeenCalledOnce();
+    expect(h.getRun()).toMatchObject({ status: 'completed', current_step: 1 });
+  });
+
+  it('lets visitors explicitly opt into and out of email follow-up without advancing a task', async () => {
+    const h = harness(
+      config([
+        { type: 'wait', eventType: 'order.status_changed', timeoutMinutes: 60, retryBudget: 3 },
+        { type: 'finish', message: 'The order update is complete.' },
+      ]),
+    );
+    await h.service.handleVisitorTurn(h.input('change my delivery address'));
+
+    const optedIn = await h.service.handleVisitorTurn({
+      ...h.input('email updates'),
+      identity: { externalId: 'customer-17', email: 'verified@example.com' },
+    });
+    expect(optedIn?.message).toContain('Email task updates are on');
+    expect(h.repository.setFollowUpPreference).toHaveBeenLastCalledWith(
+      workspaceId,
+      contactId,
+      true,
+    );
+    expect(h.getRun()?.status).toBe('waiting_external');
+
+    const optedOut = await h.service.handleVisitorTurn(h.input('STOP EMAIL UPDATES'));
+    expect(optedOut?.message).toContain('turned off');
+    expect(h.repository.setFollowUpPreference).toHaveBeenLastCalledWith(
+      workspaceId,
+      contactId,
+      false,
+    );
+    expect(h.getRun()?.status).toBe('waiting_external');
+  });
+
+  it('allows an agent to finish a waiting task from the inbox', async () => {
+    const h = harness(
+      config([
+        { type: 'wait', eventType: 'order.status_changed', timeoutMinutes: 60, retryBudget: 3 },
+        { type: 'finish', message: 'The order update is complete.' },
+      ]),
+    );
+    await h.service.handleVisitorTurn(h.input('change my delivery address'));
+
+    const completed = await h.service.completeRun(
+      workspaceId,
+      h.getRun()?.id ?? '',
+      asUserId(newId()),
+    );
+
+    expect(completed.status).toBe('completed');
+    expect(completed.outcome).toBe('agent_completed');
+    expect(h.audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'bot.procedure_run_completed_by_agent' }),
+    );
+  });
+
+  it('lets an agent resume past an external wait from the inbox', async () => {
+    const h = harness(
+      config([
+        { type: 'wait', eventType: 'order.status_changed', timeoutMinutes: 60, retryBudget: 3 },
+        { type: 'finish', message: 'The order update is complete.' },
+      ]),
+    );
+    await h.service.handleVisitorTurn(h.input('change my delivery address'));
+
+    const resumed = await h.service.resumeRun(workspaceId, h.getRun()?.id ?? '', asUserId(newId()));
+
+    expect(resumed).toMatchObject({ status: 'running', currentStep: 1 });
+    expect(h.getRun()?.external_wait_event_type).toBeNull();
+    expect(h.getRun()?.next_due_at).toBeNull();
   });
 });

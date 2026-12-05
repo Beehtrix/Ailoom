@@ -48,6 +48,8 @@ export const HANDOFF_REASONS = [
   'no_answer',
   'negative_feedback',
   'agent_takeover',
+  'task_timeout',
+  'task_failure',
 ] as const;
 export type HandoffReason = (typeof HANDOFF_REASONS)[number];
 

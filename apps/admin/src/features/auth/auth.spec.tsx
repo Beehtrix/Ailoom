@@ -67,6 +67,62 @@ describe('LoginForm', () => {
       password: 'correct horse battery',
     });
   });
+
+  it('submits the authenticator code after the server requests MFA', async () => {
+    let attempt = 0;
+    const calls = mockApi({
+      'POST /api/v1/auth/login': () => {
+        attempt += 1;
+        return attempt === 1 ? [401, apiError('mfa_required')] : [200, ME];
+      },
+    });
+    const onSuccess = vi.fn();
+    renderWithQuery(<LoginForm onSuccess={onSuccess} />);
+
+    await userEvent.type(screen.getByLabelText(strings.auth.email), 'alice@example.com');
+    await userEvent.type(screen.getByLabelText(strings.auth.password), 'correct horse battery');
+    await userEvent.click(screen.getByRole('button', { name: strings.auth.logIn }));
+    await userEvent.type(await screen.findByLabelText(strings.auth.authenticatorCode), '123456');
+    await userEvent.click(screen.getByRole('button', { name: strings.auth.logIn }));
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalledOnce();
+    });
+    expect(calls[1]?.body).toEqual({
+      email: 'alice@example.com',
+      password: 'correct horse battery',
+      mfaCode: '123456',
+    });
+  });
+
+  it('can switch to a recovery code during login', async () => {
+    let attempt = 0;
+    const calls = mockApi({
+      'POST /api/v1/auth/login': () => {
+        attempt += 1;
+        return attempt === 1 ? [401, apiError('mfa_required')] : [200, ME];
+      },
+    });
+    const onSuccess = vi.fn();
+    renderWithQuery(<LoginForm onSuccess={onSuccess} />);
+
+    await userEvent.type(screen.getByLabelText(strings.auth.email), 'alice@example.com');
+    await userEvent.type(screen.getByLabelText(strings.auth.password), 'correct horse battery');
+    await userEvent.click(screen.getByRole('button', { name: strings.auth.logIn }));
+    await screen.findByLabelText(strings.auth.authenticatorCode);
+    await userEvent.click(screen.getByRole('button', { name: strings.auth.useRecoveryCode }));
+    await userEvent.type(screen.getByLabelText(strings.auth.recoveryCode), 'ABCDE-12345');
+    await userEvent.click(screen.getByRole('button', { name: strings.auth.logIn }));
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalledOnce();
+    });
+    expect(calls[1]?.body).toEqual({
+      email: 'alice@example.com',
+      password: 'correct horse battery',
+      recoveryCode: 'ABCDE-12345',
+    });
+  });
 });
 
 describe('SignupForm', () => {

@@ -51,6 +51,8 @@ export const AUDIT_ACTIONS = [
   'api_key.created',
   'api_key.revoked',
   'api_key.rotated',
+  'auth.mfa_enabled',
+  'auth.mfa_disabled',
   'integration.created',
   'integration.updated',
   'integration.disconnected',

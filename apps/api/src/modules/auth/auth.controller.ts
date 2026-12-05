@@ -22,6 +22,12 @@ import {
   emailTokenRequestSchema,
   forgotPasswordRequestSchema,
   loginRequestSchema,
+  mfaCodeRequestSchema,
+  mfaDisableRequestSchema,
+  mfaEnableResponseSchema,
+  mfaSetupRequestSchema,
+  mfaSetupResponseSchema,
+  mfaStatusSchema,
   resetPasswordRequestSchema,
   signupRequestSchema,
   updateMeRequestSchema,
@@ -46,6 +52,9 @@ import type { SessionMeta } from './sessions.service';
 
 class SignupDto extends createZodDto(signupRequestSchema) {}
 class LoginDto extends createZodDto(loginRequestSchema) {}
+class MfaSetupDto extends createZodDto(mfaSetupRequestSchema) {}
+class MfaCodeDto extends createZodDto(mfaCodeRequestSchema) {}
+class MfaDisableDto extends createZodDto(mfaDisableRequestSchema) {}
 class UpdateMeDto extends createZodDto(updateMeRequestSchema) {}
 class DeleteMeDto extends createZodDto(deleteMeRequestSchema) {}
 class EmailTokenDto extends createZodDto(emailTokenRequestSchema) {}
@@ -166,6 +175,32 @@ export class AuthController {
   @Get('me')
   async me(@CurrentPrincipal() principal: Principal): Promise<MeResponse> {
     return this.auth.me(principal);
+  }
+
+  @Get('mfa')
+  async mfaStatus(@CurrentPrincipal() principal: Principal) {
+    return mfaStatusSchema.parse(await this.auth.mfaStatus(principal));
+  }
+
+  @RateLimit('password')
+  @Post('mfa/setup')
+  async startMfaSetup(@CurrentPrincipal() principal: Principal, @Body() body: MfaSetupDto) {
+    return mfaSetupResponseSchema.parse(
+      await this.auth.startMfaSetup(principal, body.currentPassword),
+    );
+  }
+
+  @RateLimit('password')
+  @Post('mfa/enable')
+  async enableMfa(@CurrentPrincipal() principal: Principal, @Body() body: MfaCodeDto) {
+    return mfaEnableResponseSchema.parse(await this.auth.enableMfa(principal, body.code));
+  }
+
+  @RateLimit('password')
+  @Post('mfa/disable')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async disableMfa(@CurrentPrincipal() principal: Principal, @Body() body: MfaDisableDto) {
+    await this.auth.disableMfa(principal, body);
   }
 
   @RateLimit('password')

@@ -27,10 +27,55 @@ export const signupRequestSchema = z.object({
  * Login deliberately accepts any non-empty password: the policy governs password
  * *creation*, and an older account may still hold a password that no longer passes it.
  */
-export const loginRequestSchema = z.object({
-  email: emailSchema,
-  password: z.string().min(1).max(PASSWORD_MAX),
+export const loginRequestSchema = z
+  .object({
+    email: emailSchema,
+    password: z.string().min(1).max(PASSWORD_MAX),
+    mfaCode: z
+      .string()
+      .regex(/^\d{6}$/)
+      .optional(),
+    recoveryCode: z.string().trim().min(8).max(64).optional(),
+  })
+  .refine((value) => value.mfaCode === undefined || value.recoveryCode === undefined, {
+    message: 'Use either an authenticator code or a recovery code.',
+    path: ['mfaCode'],
+  });
+
+export const mfaStatusSchema = z.object({ enabled: z.boolean() });
+export const mfaSetupRequestSchema = z.object({
+  currentPassword: z.string().min(1).max(PASSWORD_MAX),
 });
+export const mfaSetupResponseSchema = z.object({
+  secret: z.string(),
+  otpauthUri: z.string(),
+  expiresAt: z.string(),
+});
+export const mfaCodeRequestSchema = z.object({ code: z.string().regex(/^\d{6}$/) });
+export const mfaEnableResponseSchema = z.object({ recoveryCodes: z.array(z.string()).length(10) });
+export const mfaDisableRequestSchema = z
+  .object({
+    currentPassword: z.string().min(1).max(PASSWORD_MAX),
+    code: z
+      .string()
+      .regex(/^\d{6}$/)
+      .optional(),
+    recoveryCode: z.string().trim().min(8).max(64).optional(),
+  })
+  .refine((value) => value.code !== undefined || value.recoveryCode !== undefined, {
+    message: 'An authenticator or recovery code is required.',
+    path: ['code'],
+  })
+  .refine((value) => value.code === undefined || value.recoveryCode === undefined, {
+    message: 'Use either an authenticator code or a recovery code.',
+    path: ['code'],
+  });
+
+export type MfaSetupRequest = z.infer<typeof mfaSetupRequestSchema>;
+export type MfaSetupResponse = z.infer<typeof mfaSetupResponseSchema>;
+export type MfaDisableRequest = z.infer<typeof mfaDisableRequestSchema>;
+export type MfaEnableResponse = z.infer<typeof mfaEnableResponseSchema>;
+export type MfaStatus = z.infer<typeof mfaStatusSchema>;
 
 export const membershipSummarySchema = z.object({
   workspaceId: z.string(),

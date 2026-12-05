@@ -4,7 +4,17 @@ import { z } from 'zod';
 
 import { meQueryKey } from '@/features/auth/api';
 import { api } from '@/lib/api-client';
-import { meResponseSchema, sessionSchema, type UpdateMeRequest } from '@app/shared';
+import {
+  meResponseSchema,
+  mfaCodeRequestSchema,
+  mfaDisableRequestSchema,
+  mfaEnableResponseSchema,
+  mfaSetupRequestSchema,
+  mfaSetupResponseSchema,
+  mfaStatusSchema,
+  sessionSchema,
+  type UpdateMeRequest,
+} from '@app/shared';
 
 const sessionsKey = ['sessions'] as const;
 
@@ -52,6 +62,52 @@ export function useDeleteAccount() {
   return useMutation({
     mutationFn: (password: string) =>
       api('/v1/auth/me', { method: 'DELETE', body: { password }, schema: z.undefined() }),
+    onSuccess: () => {
+      queryClient.clear();
+    },
+  });
+}
+
+export function useMfaStatus() {
+  return useQuery({
+    queryKey: ['account', 'mfa'],
+    queryFn: () => api('/v1/auth/mfa', { schema: mfaStatusSchema }),
+  });
+}
+
+export function useStartMfaSetup() {
+  return useMutation({
+    mutationFn: (input: { currentPassword: string }) =>
+      api('/v1/auth/mfa/setup', {
+        method: 'POST',
+        body: mfaSetupRequestSchema.parse(input),
+        schema: mfaSetupResponseSchema,
+      }),
+  });
+}
+
+export function useEnableMfa() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) =>
+      api('/v1/auth/mfa/enable', {
+        method: 'POST',
+        body: mfaCodeRequestSchema.parse({ code }),
+        schema: mfaEnableResponseSchema,
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['account', 'mfa'] }),
+  });
+}
+
+export function useDisableMfa() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { currentPassword: string; code?: string; recoveryCode?: string }) =>
+      api('/v1/auth/mfa/disable', {
+        method: 'POST',
+        body: mfaDisableRequestSchema.parse(input),
+        schema: z.undefined(),
+      }),
     onSuccess: () => {
       queryClient.clear();
     },

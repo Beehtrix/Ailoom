@@ -25,6 +25,27 @@ export class UserEntity {
   @Column({ type: 'int', default: 0 })
   tokenVersion!: number;
 
+  @Column({ type: 'bytea', nullable: true })
+  totpSecretCiphertext!: Buffer | null;
+
+  @Column({ type: 'bytea', nullable: true })
+  totpSecretIv!: Buffer | null;
+
+  @Column({ type: 'bytea', nullable: true })
+  totpSecretTag!: Buffer | null;
+
+  @Column({ type: 'int', nullable: true })
+  totpKeyVersion!: number | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  totpPendingAt!: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  totpEnabledAt!: Date | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  totpLastStep!: string | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 

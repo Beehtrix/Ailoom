@@ -2,6 +2,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { DeleteAccount } from '@/features/account/components/delete-account';
+import { MfaSettings } from '@/features/account/components/mfa-settings';
 import { PasswordForm } from '@/features/account/components/password-form';
 import { ProfileForm } from '@/features/account/components/profile-form';
 import { useMe } from '@/features/auth/api';
@@ -19,6 +20,7 @@ function AccountPage() {
       <h1 className="page-heading">{strings.account.title}</h1>
       <ProfileForm me={me} />
       <PasswordForm />
+      <MfaSettings />
       <DeleteAccount
         onDeleted={() => {
           window.location.assign('/login');

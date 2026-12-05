@@ -45,6 +45,7 @@ export default defineConfig({
             { label: 'Agent productivity', link: '/agent-productivity/' },
             { label: 'Knowledge freshness', link: '/knowledge-freshness/' },
             { label: 'Analytics', link: '/analytics/' },
+            { label: 'Reviewed improvement loop', link: '/improvement-loop/' },
             { label: 'Agent-assist evaluation', link: '/agent-assist-evaluation/' },
             { label: 'Evaluation suite', link: '/eval-suite/' },
             { label: 'Answer verification', link: '/answer-verification/' },

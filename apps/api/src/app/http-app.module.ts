@@ -40,6 +40,7 @@ import {
 import { EmailModule, type Mailer } from '../modules/email';
 import { EvalModule } from '../modules/eval';
 import { HealthModule } from '../modules/health';
+import { ImprovementsModule } from '../modules/improvements';
 import { InstanceModule } from '../modules/instance';
 import { IntegrationsModule } from '../modules/integrations';
 import {
@@ -154,6 +155,7 @@ export class HttpAppModule {
         // Global modules: auth injects the signup-mode and invitation ports.
         InstanceModule,
         IntegrationsModule,
+        ImprovementsModule,
         WorkspacesModule,
         NotificationsModule,
         EvalModule,

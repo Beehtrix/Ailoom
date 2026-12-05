@@ -216,6 +216,19 @@ export const ISOLATION_FIXTURES: Record<string, (ctx: IsolationContext) => Promi
     if (id === undefined) throw new Error('datasetId fixture: insert returned no id');
     return id;
   },
+  /** A reviewed-improvement group attached to the bot fixture. */
+  groupId: async ({ t, wsA, ids }) => {
+    const botId = ids['botId'];
+    if (botId === undefined) throw new Error('groupId fixture: botId fixture must run first');
+    const rows = await t.ds.query<{ id: string }[]>(
+      `INSERT INTO support_improvement_groups (workspace_id, bot_id, issue_type, label)
+       VALUES ($1, $2, 'unanswered_question', 'Isolation issue group') RETURNING id`,
+      [wsA, botId],
+    );
+    const id = rows[0]?.id;
+    if (id === undefined) throw new Error('groupId fixture: insert failed');
+    return id;
+  },
   /** An evaluation case inside the dataset fixture. */
   caseId: async ({ t, wsA }) => {
     const botId = await insertBot(t, wsA);
@@ -677,6 +690,30 @@ export const ISOLATION_BODIES: Record<string, (ids: Record<string, string>) => u
     score: 'poor',
     reason: 'unsafe_or_unauthorized',
   }),
+  'PATCH /api/v1/workspaces/:workspaceId/usage/improvements/groups/:groupId': () => ({
+    label: 'Changed isolation group',
+  }),
+  'POST /api/v1/workspaces/:workspaceId/usage/improvements/groups/:groupId/members': (ids) => ({
+    sourceType: 'message',
+    sourceId: ids['messageId'],
+    newGroupLabel: 'Isolation subgroup',
+  }),
+  'POST /api/v1/workspaces/:workspaceId/usage/improvements/groups/:groupId/review': () => ({
+    note: 'Reviewed isolation fixture.',
+  }),
+  'POST /api/v1/workspaces/:workspaceId/usage/improvements/groups/:groupId/suggestions': () => ({
+    kind: 'regression_case',
+  }),
+  'POST /api/v1/workspaces/:workspaceId/usage/improvements/suggestions/:suggestionId/review':
+    () => ({
+      decision: 'approve',
+    }),
+  'POST /api/v1/workspaces/:workspaceId/usage/improvements/suggestions/:suggestionId/link': (
+    ids,
+  ) => ({
+    resourceType: 'eval_case',
+    resourceId: ids['caseId'],
+  }),
   'PATCH /api/v1/workspaces/:workspaceId/procedure-runs/:runId/approval': () => ({
     approved: false,
   }),
@@ -738,6 +775,8 @@ export const BODY_REFERENCES = new Set([
   'POST /api/v1/workspaces/:workspaceId/knowledge/suggestions/:suggestionId/reject',
   'PATCH /api/v1/workspaces/:workspaceId/conversations/:conversationId/assignment',
   'PATCH /api/v1/workspaces/:workspaceId/saved-replies/order',
+  'POST /api/v1/workspaces/:workspaceId/usage/improvements/groups/:groupId/members',
+  'POST /api/v1/workspaces/:workspaceId/usage/improvements/suggestions/:suggestionId/link',
 ]);
 
 /** Routes whose query names a workspace-owned resource of workspace A. */
@@ -745,5 +784,6 @@ export const QUERY_REFERENCES = new Set([
   'GET /api/v1/workspaces/:workspaceId/usage/outcomes',
   'GET /api/v1/workspaces/:workspaceId/usage/task-quality',
   'GET /api/v1/workspaces/:workspaceId/usage/task-quality/reviews',
+  'GET /api/v1/workspaces/:workspaceId/usage/improvements/groups',
   'GET /api/v1/workspaces/:workspaceId/bots/:botId/procedures/:procedureId/diff',
 ]);

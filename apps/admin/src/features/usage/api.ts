@@ -12,6 +12,14 @@ import {
   taskReviewDtoSchema,
   taskReviewInputSchema,
   taskReviewQueueSchema,
+  improvementGroupsResponseSchema,
+  improvementSuggestionSchema,
+  improvementGroupLabelSchema,
+  improvementGroupMoveSchema,
+  improvementGroupReviewSchema,
+  createImprovementSuggestionSchema,
+  improvementSuggestionDecisionSchema,
+  improvementSuggestionLinkSchema,
   type UsageReport,
   outcomesDtoSchema,
   usageReportSchema,
@@ -109,6 +117,131 @@ export function useTaskQualityRunDetail(workspaceId: string, runId: string, enab
         schema: taskQualityRunDetailSchema,
       }),
     enabled,
+  });
+}
+
+const improvementsKey = (workspaceId: string) =>
+  ['workspaces', workspaceId, 'usage', 'improvements'] as const;
+
+export function useImprovementGroups(workspaceId: string, range: UsageRange) {
+  return useQuery({
+    queryKey: [...improvementsKey(workspaceId), 'groups', range],
+    queryFn: () =>
+      api(`/v1/workspaces/${workspaceId}/usage/improvements/groups${query({ ...range })}`, {
+        schema: improvementGroupsResponseSchema,
+      }),
+  });
+}
+
+export function useRenameImprovementGroup(workspaceId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ groupId, label }: { groupId: string; label: string }) =>
+      api(`/v1/workspaces/${workspaceId}/usage/improvements/groups/${groupId}`, {
+        method: 'PATCH',
+        body: improvementGroupLabelSchema.parse({ label }),
+        schema: z.object({ id: z.string(), label: z.string() }),
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey: improvementsKey(workspaceId) }),
+  });
+}
+
+export function useMoveImprovementIssue(workspaceId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      groupId: string;
+      sourceType: 'message' | 'procedure_run' | 'conversation';
+      sourceId: string;
+      targetGroupId?: string;
+      newGroupLabel?: string;
+    }) => {
+      const { groupId, ...body } = input;
+      return api(`/v1/workspaces/${workspaceId}/usage/improvements/groups/${groupId}/members`, {
+        method: 'POST',
+        body: improvementGroupMoveSchema.parse(body),
+        schema: z.object({ groupId: z.string() }),
+      });
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: improvementsKey(workspaceId) }),
+  });
+}
+
+export function useReviewImprovementGroup(workspaceId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ groupId, note }: { groupId: string; note: string }) =>
+      api(`/v1/workspaces/${workspaceId}/usage/improvements/groups/${groupId}/review`, {
+        method: 'POST',
+        body: improvementGroupReviewSchema.parse({ note }),
+        schema: z.object({ reviewedAt: z.string() }),
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey: improvementsKey(workspaceId) }),
+  });
+}
+
+export function useCreateImprovementSuggestion(workspaceId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      groupId: string;
+      kind: 'knowledge_edit' | 'procedure_edit' | 'regression_case';
+      title?: string;
+      detail?: string;
+    }) => {
+      const { groupId, ...body } = input;
+      return api(`/v1/workspaces/${workspaceId}/usage/improvements/groups/${groupId}/suggestions`, {
+        method: 'POST',
+        body: createImprovementSuggestionSchema.parse(body),
+        schema: improvementSuggestionSchema,
+      });
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: improvementsKey(workspaceId) }),
+  });
+}
+
+export function useDecideImprovementSuggestion(workspaceId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      suggestionId: string;
+      decision: 'approve' | 'reject';
+      reason?: string;
+    }) => {
+      const { suggestionId, ...body } = input;
+      return api(
+        `/v1/workspaces/${workspaceId}/usage/improvements/suggestions/${suggestionId}/review`,
+        {
+          method: 'POST',
+          body: improvementSuggestionDecisionSchema.parse(body),
+          schema: improvementSuggestionSchema,
+        },
+      );
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: improvementsKey(workspaceId) }),
+  });
+}
+
+export function useLinkImprovementSuggestion(workspaceId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      suggestionId: string;
+      resourceType: 'knowledge_source' | 'procedure_version' | 'eval_case';
+      resourceId: string;
+      resourceVersion?: number;
+    }) => {
+      const { suggestionId, ...body } = input;
+      return api(
+        `/v1/workspaces/${workspaceId}/usage/improvements/suggestions/${suggestionId}/link`,
+        {
+          method: 'POST',
+          body: improvementSuggestionLinkSchema.parse(body),
+          schema: improvementSuggestionSchema,
+        },
+      );
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: improvementsKey(workspaceId) }),
   });
 }
 

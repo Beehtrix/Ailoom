@@ -30,6 +30,7 @@ default; set `sensitive: false` only when staff should see the collected value. 
 | `condition` | Branch on a declared value using forward-only step references.              |
 | `confirm`   | Ask the visitor to approve the exact next change.                           |
 | `approve`   | Pause until an agent makes a decision in the inbox.                         |
+| `wait`      | Wait for one authenticated external event, with a timeout and retry budget. |
 | `act`       | Call a pinned, enabled controlled action with declared bindings.            |
 | `verify`    | Require the action's independent read-back receipt.                         |
 | `handoff`   | End automation and route the conversation to a teammate.                    |
@@ -62,9 +63,42 @@ the normal bot answers it, and the next task response resumes the saved step. `c
 `I changed my mind` ends the task without performing the next action.
 
 An agent takeover pauses the task. The inbox shows its procedure version, current step, status,
-deadline, masked variables, and safe action read-back evidence. Agents can approve, reject, pause,
-resume, or cancel a run. A deadline or an unverified external result hands the task to a teammate;
-AiLoom does not treat an HTTP success response by itself as a completed task.
+deadline, next due action, retry budget, email-follow-up preference, masked variables, and safe
+action read-back evidence. Agents can approve, reject, pause, resume, finish, or cancel a run. A
+deadline, an expired external wait, or an exhausted retry budget routes the conversation to a
+teammate. AiLoom does not treat an HTTP success response by itself as a completed task.
+
+### External status events
+
+To resume a procedure wait, send the following request with a workspace API key that has the
+`procedures:write` scope:
+
+```http
+POST /v1/workspaces/{workspaceId}/procedure-runs/events
+Content-Type: application/json
+Authorization: Bearer ak_live_…
+
+{
+  "runId": "0193b502-331d-7b12-8af4-6322e278e3f3",
+  "eventId": "provider-event-1042",
+  "eventType": "order.status_changed"
+}
+```
+
+The event must match the waiting run's configured `eventType`. `eventId` is deduplicated per
+workspace and run; repeated deliveries do not advance the step twice. Events carry no customer data. The
+worker consumes pending events and resumes the pinned procedure version. The `wait` step's
+`timeoutMinutes` is capped by the task's `deadlineMinutes`; its `retryBudget` is between zero and
+five. A timed-out wait or exhausted worker retry budget goes to the inbox.
+
+### Email follow-up
+
+Email follow-up is off by default. A visitor with a verified email can reply `EMAIL UPDATES` while a
+task is active to opt in. AiLoom sends at most three daily reminders while the task is waiting for an
+external event or agent approval. `STOP EMAIL UPDATES` or `UNSUBSCRIBE` turns reminders off for
+that contact and removes scheduled reminders. Only the verified email address is eligible; an
+address collected in an unverified handoff form is never used. Completion, cancellation, handoff,
+and deadline expiry suppress future reminders.
 
 ## Privacy and safety
 

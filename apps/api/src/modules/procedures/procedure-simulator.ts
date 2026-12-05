@@ -127,6 +127,7 @@ export async function simulateProcedureScenario(
             'waiting_input',
             'waiting_confirmation',
             'waiting_approval',
+            'waiting_external',
             'paused',
           ].includes(current.status)
           ? { ...current }

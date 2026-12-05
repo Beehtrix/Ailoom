@@ -28,6 +28,10 @@ const run = {
   verificationStatus: 'pending',
   pendingActionRunId: ACTION_RUN,
   deadline: '2026-12-05T10:00:00.000Z',
+  nextDueAt: null,
+  retryCount: 0,
+  retryBudget: 3,
+  followUpEnabled: false,
   outcome: null,
   version: 7,
   updatedAt: '2026-12-04T10:00:00.000Z',
@@ -53,5 +57,29 @@ describe('ProcedureRunsPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: strings.procedures.approveRun }));
 
     expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ approved: true });
+  });
+
+  it('lets agents resume or finish an external wait from the inbox', async () => {
+    const waiting = { ...run, status: 'waiting_external', nextDueAt: '2026-12-05T11:00:00.000Z' };
+    const calls = mockApi({
+      [`GET /api/v1/workspaces/${WS}/procedure-runs`]: [200, [waiting]],
+      [`POST /api/v1/workspaces/${WS}/procedure-runs/${RUN}/complete`]: [
+        200,
+        {
+          ...waiting,
+          status: 'completed',
+          outcome: 'agent_completed',
+          nextDueAt: null,
+          version: 8,
+        },
+      ],
+    });
+    renderWithQuery(<ProcedureRunsPanel workspaceId={WS} conversationId={CONVERSATION} enabled />);
+
+    expect(await screen.findByText(strings.procedures.nextDueLabel)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings.procedures.resumeRun })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: strings.procedures.completeRun }));
+
+    expect(calls.find((call) => call.url.endsWith(`/${RUN}/complete`))?.method).toBe('POST');
   });
 });

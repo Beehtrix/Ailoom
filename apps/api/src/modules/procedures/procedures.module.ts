@@ -21,7 +21,7 @@ import { ProceduresService } from './procedures.service';
     ProcedureRuntimeService,
     ProcedureConversationListener,
   ],
-  exports: [ProcedureRuntimeService, ProceduresService],
+  exports: [ProcedureRuntimeService, ProceduresService, ProceduresRepository],
 })
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- Nest module
 export class ProceduresModule {}

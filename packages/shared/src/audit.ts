@@ -37,6 +37,7 @@ export const AUDIT_ACTIONS = [
   'bot.procedure_published',
   'bot.procedure_restored',
   'bot.procedure_run_cancelled',
+  'bot.procedure_run_completed_by_agent',
   'bot.procedure_run_approved',
   'bot.procedure_run_rejected',
   'bot.procedure_run_reviewed',

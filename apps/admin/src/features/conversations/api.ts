@@ -117,7 +117,7 @@ export function useProcedureRunAction(workspaceId: string, conversationId: strin
   return useMutation({
     mutationFn: (input: {
       runId: string;
-      action: 'pause' | 'resume' | 'cancel' | 'approval';
+      action: 'pause' | 'resume' | 'cancel' | 'complete' | 'approval';
       approved?: boolean;
     }): Promise<ProcedureRunDto> =>
       api(`/v1/workspaces/${workspaceId}/procedure-runs/${input.runId}/${input.action}`, {

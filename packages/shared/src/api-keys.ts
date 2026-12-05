@@ -8,6 +8,7 @@ export const API_KEY_SCOPES = [
   'conversations:write',
   'webhooks:read',
   'webhooks:write',
+  'procedures:write',
   'integrations:manage',
 ] as const;
 

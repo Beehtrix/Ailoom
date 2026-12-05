@@ -15,7 +15,7 @@ import { z } from 'zod';
 
 import { AppError } from '../../common/errors';
 import { asWorkspaceId } from '../../db/ids';
-import { CurrentPrincipal, RequireRole, type Principal } from '../auth';
+import { CurrentPrincipal, RequireApiKeyScope, RequireRole, type Principal } from '../auth';
 import { ProcedureRuntimeService } from './procedure-runtime.service';
 import { ProceduresService } from './procedures.service';
 
@@ -29,6 +29,14 @@ const enabledBodySchema = z.object({ enabled: z.boolean() });
 const versionBodySchema = z.object({ version: z.number().int().positive() });
 const approvalBodySchema = z.object({ approved: z.boolean() });
 const cancelBodySchema = z.object({ reason: z.string().trim().min(1).max(100).optional() });
+const externalEventBodySchema = z.object({
+  runId: z.uuid(),
+  eventId: z.string().trim().min(1).max(200),
+  eventType: z
+    .string()
+    .trim()
+    .regex(/^[a-z][a-z0-9_.-]{1,79}$/),
+});
 
 @Controller('v1/workspaces/:workspaceId/bots/:botId/procedures')
 export class ProceduresController {
@@ -224,6 +232,18 @@ export class ProcedureRunsController {
     return this.runtime.listRuns(asWorkspaceId(workspaceId), conversationId);
   }
 
+  @Post('events')
+  @RequireApiKeyScope('procedures:write')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async externalEvent(@Param('workspaceId') workspaceId: string, @Body() input: unknown) {
+    const body = parseBody(externalEventBodySchema, input);
+    await this.runtime.enqueueExternalEvent({
+      workspaceId: asWorkspaceId(workspaceId),
+      ...body,
+    });
+    return { accepted: true };
+  }
+
   @Get(':runId')
   get(@Param('workspaceId') workspaceId: string, @Param('runId') runId: string) {
     return this.runtime.getRun(asWorkspaceId(workspaceId), runId);
@@ -245,6 +265,15 @@ export class ProcedureRunsController {
     @Param('runId') runId: string,
   ) {
     return this.runtime.resumeRun(asWorkspaceId(workspaceId), runId, principal.userId);
+  }
+
+  @Post(':runId/complete')
+  complete(
+    @CurrentPrincipal() principal: Principal,
+    @Param('workspaceId') workspaceId: string,
+    @Param('runId') runId: string,
+  ) {
+    return this.runtime.completeRun(asWorkspaceId(workspaceId), runId, principal.userId);
   }
 
   @Post(':runId/cancel')

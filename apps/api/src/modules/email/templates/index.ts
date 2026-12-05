@@ -24,6 +24,11 @@ import {
   type TemplateContext,
 } from './layout';
 import {
+  procedureFollowUpDataSchema,
+  renderProcedureFollowUp,
+  type ProcedureFollowUpData,
+} from './procedure-followup';
+import {
   renderResetPassword,
   resetPasswordDataSchema,
   type ResetPasswordData,
@@ -62,6 +67,7 @@ export const EMAIL_TEMPLATE_NAMES = [
   'visitor_replied',
   'suggestion',
   'visitor_identity_code',
+  'procedure_followup',
 ] as const;
 
 export type EmailTemplateName = (typeof EMAIL_TEMPLATE_NAMES)[number];
@@ -79,6 +85,7 @@ export interface TemplateData {
   visitor_replied: VisitorRepliedData;
   suggestion: SuggestionData;
   visitor_identity_code: VisitorIdentityCodeData;
+  procedure_followup: ProcedureFollowUpData;
 }
 
 function parseData<S extends z.ZodType>(
@@ -138,6 +145,8 @@ export function renderTemplate(
       return renderSuggestion(parseData(suggestionDataSchema, name, data), ctx);
     case 'visitor_identity_code':
       return renderVisitorIdentityCode(parseData(visitorIdentityCodeDataSchema, name, data), ctx);
+    case 'procedure_followup':
+      return renderProcedureFollowUp(parseData(procedureFollowUpDataSchema, name, data), ctx);
     default:
       return assertNever(name);
   }

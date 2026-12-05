@@ -142,7 +142,9 @@ Authorization: Bearer ak_live_…
 ```
 
 Available scopes are `contacts:read`, `contacts:write`, `conversations:read`,
-`conversations:write`, `webhooks:read`, `webhooks:write`, and `integrations:manage`. Revoke or
+`conversations:write`, `webhooks:read`, `webhooks:write`, `procedures:write`, and
+`integrations:manage`. Use `procedures:write` to deliver authenticated external status events to
+long-running procedures. Revoke or
 rotate a key immediately when it is no longer needed. Browser session authentication remains the
 recommended method for the admin UI.
 

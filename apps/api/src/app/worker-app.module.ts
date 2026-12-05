@@ -27,6 +27,7 @@ import {
   type KnowledgeModuleOptions,
 } from '../modules/knowledge/knowledge.module';
 import { NotificationsModule } from '../modules/notifications';
+import { ProcedureTasksModule } from '../modules/procedures/procedure-tasks.module';
 import { RetentionModule } from '../modules/retention';
 import { ToolsRepository } from '../modules/tools/tools.repository';
 import { TraceRetentionProcessor } from '../modules/traces/trace-retention.processor';
@@ -94,6 +95,7 @@ export class WorkerAppModule {
         KnowledgeModule.register(overrides.knowledge),
         EvalModule,
         BotsModule,
+        ProcedureTasksModule,
         ConversationsModule,
         UsageModule,
         CredentialsModule,

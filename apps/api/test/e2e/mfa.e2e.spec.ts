@@ -62,6 +62,9 @@ describe('staff MFA endpoints', () => {
       [user.id],
     );
     expect(factor[0]?.totp_secret_ciphertext.toString('utf8')).not.toContain(setupBody.secret);
+    await expect(
+      t.ds.query('UPDATE users SET totp_secret_iv = NULL WHERE id = $1', [user.id]),
+    ).rejects.toMatchObject({ driverError: { code: '23514' } });
 
     const recoveryCodes = await client
       .post('/api/v1/auth/mfa/enable')

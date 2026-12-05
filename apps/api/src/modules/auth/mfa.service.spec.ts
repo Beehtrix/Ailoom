@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { SecretBox } from '../../common/crypto';
 import type { UserId } from '../../db/ids';
-import { matchingTotpStep, MfaService, totpCode, verifyTotp } from './mfa.service';
+import { encodeBase32, matchingTotpStep, MfaService, totpCode, verifyTotp } from './mfa.service';
 
-const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+const secret = encodeBase32(Buffer.from('12345678901234567890'));
 const userId = '00000000-0000-4000-8000-000000000001' as UserId;
 
 describe('staff MFA TOTP', () => {

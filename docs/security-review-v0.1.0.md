@@ -30,6 +30,17 @@ and the API pins `fast-xml-parser` to the patched 5.12.1 release. Lockfile and
 lockfile now resolves to `minimatch` 11.0.8 and `fast-xml-parser` 5.12.1.
 `pnpm audit --json` reports zero advisories across 1,452 dependencies.
 
+## Follow-up — 2026-12-06
+
+GitHub reported [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)
+in `minimatch` 11.0.6 through 11.0.9. The affected 11.0.8 release was present on the
+runtime dependency path through `typeorm` and `glob`. The workspace override now upgrades
+`minimatch` 7.x through 11.0.9 to `^11.0.10`, the first patched release; older major versions
+remain below this advisory's affected range. The lockfile resolves the runtime path to
+`minimatch` 11.0.10; `pnpm audit --prod --json` reports zero known vulnerabilities across
+1,081 production and optional dependencies. The API unit suite passes (909 passed, 7 todo,
+1 skipped), and `pnpm build` passes all five tasks.
+
 ## 1. Scope
 
 - API (`apps/api`), admin (`apps/web`), widget (`packages/widget`), shared

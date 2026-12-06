@@ -78,4 +78,25 @@ export class ConversationsRepository extends TenantRepository<ConversationEntity
       if (deleted.length < batchSize) return total;
     }
   }
+
+  async expiredConversationUploadBatch(
+    cutoff: Date,
+    limit = 200,
+  ): Promise<{ fileId: string; storageKey: string }[]> {
+    const rows = await this.ds.query<{ file_id: string; storage_key: string }[]>(
+      `SELECT f.id AS file_id, f.storage_key
+         FROM customer_uploads cu
+         JOIN conversations c ON c.id = cu.conversation_id AND c.workspace_id = cu.workspace_id
+         JOIN files f ON f.id = cu.file_id AND f.workspace_id = cu.workspace_id
+        WHERE c.last_message_at < $1 AND c.status IN ('closed', 'ai')
+        ORDER BY c.last_message_at, f.id LIMIT $2`,
+      [cutoff, limit],
+    );
+    return rows.map((row) => ({ fileId: row.file_id, storageKey: row.storage_key }));
+  }
+
+  async deleteFileRows(fileIds: string[]): Promise<void> {
+    if (fileIds.length === 0) return;
+    await this.ds.query('DELETE FROM files WHERE id = ANY($1::uuid[])', [fileIds]);
+  }
 }

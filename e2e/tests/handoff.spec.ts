@@ -5,7 +5,7 @@ import { request as playwrightRequest } from '@playwright/test';
 
 import { expect, extractLink, test } from '../fixtures';
 import { mailpit } from '../mailpit';
-import { BASE_URL } from '../stack';
+import { BASE_URL, WIDGET_PLATFORM_MODE } from '../stack';
 
 const API = '/api/v1';
 const HOST = 'http://shop.localhost:8090';
@@ -150,7 +150,9 @@ test('a visitor hands off, an agent replies, hands back, and the next answer is 
   const booted = page.waitForResponse((response) =>
     response.url().includes('/api/widget/v1/conversations/current'),
   );
-  await page.goto(`${HOST}/hostile.html?key=${encodeURIComponent(seeded.publicKey)}`);
+  await page.goto(
+    `${HOST}/hostile.html?key=${encodeURIComponent(seeded.publicKey)}&platform=${WIDGET_PLATFORM_MODE}`,
+  );
   await page.getByRole('button', { name: 'Open chat' }).click();
   await booted;
   await expect(page.getByRole('dialog', { name: 'Support' })).toBeVisible();

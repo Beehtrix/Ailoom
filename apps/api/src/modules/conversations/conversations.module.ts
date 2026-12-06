@@ -19,6 +19,8 @@ import { ContactsRepository } from './contacts.repository';
 import { ConversationsController } from './conversations.controller';
 import { ConversationsRepository } from './conversations.repository';
 import { ConversationsService } from './conversations.service';
+import { CustomerUploadsRepository } from './customer-uploads.repository';
+import { CustomerUploadsService } from './customer-uploads.service';
 import { HandoffNotifierListener } from './handoff-notifier.listener';
 import { InboxQuery } from './inbox.repository';
 import { InternalNotesController } from './internal-notes.controller';
@@ -52,6 +54,8 @@ import { VisitorPresence } from './visitor-presence';
     InternalNotesRepository,
     InternalNotesService,
     ConversationsService,
+    CustomerUploadsRepository,
+    CustomerUploadsService,
     MembershipsRepository,
     { provide: Clock, useClass: SystemClock },
   ],
@@ -61,6 +65,7 @@ import { VisitorPresence } from './visitor-presence';
     MessagesRepository,
     ContactsRepository,
     ConversationsService,
+    CustomerUploadsService,
     VisitorPresence,
   ],
 })

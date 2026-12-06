@@ -358,6 +358,15 @@ export class ActionsService {
     const token = parsed.data.authToken ?? (saved === null ? null : this.secrets.open(saved));
     const headers =
       token !== null && config.authHeaderName !== null ? { [config.authHeaderName]: token } : {};
+    const route =
+      config.privateConnectionId === null
+        ? undefined
+        : {
+            workspaceId,
+            connectionId: config.privateConnectionId,
+            actionId,
+            actionVersion: row.version,
+          };
 
     const eligibilityUrl = buildActionUrl(
       config.precondition.endpoint,
@@ -365,7 +374,7 @@ export class ActionsService {
       args,
       identity,
     );
-    const eligibility = await this.gateway.read(eligibilityUrl, config.timeoutMs, headers);
+    const eligibility = await this.gateway.read(eligibilityUrl, config.timeoutMs, headers, route);
     if (!eligibility.ok) throw new AppError('internal_error');
     assertResourceOwner(config.precondition.resourceOwner, eligibility.body, identity);
     assertActionEligible(config, eligibility.body);
@@ -376,7 +385,7 @@ export class ActionsService {
       args,
       identity,
     );
-    const readback = await this.gateway.read(readbackUrl, config.timeoutMs, headers);
+    const readback = await this.gateway.read(readbackUrl, config.timeoutMs, headers, route);
     if (!readback.ok) throw new AppError('internal_error');
     assertResourceOwner(config.verification.resourceOwner, readback.body, identity);
 

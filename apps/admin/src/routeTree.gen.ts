@@ -38,6 +38,7 @@ import { Route as AppWWorkspaceIdKnowledgeSuggestionsRouteImport } from './route
 import { Route as AppWWorkspaceIdSettingsIndexRouteImport } from './routes/_app/w/$workspaceId/settings/index'
 import { Route as AppWWorkspaceIdSettingsAuditLogRouteImport } from './routes/_app/w/$workspaceId/settings/audit-log'
 import { Route as AppWWorkspaceIdSettingsCredentialsRouteImport } from './routes/_app/w/$workspaceId/settings/credentials'
+import { Route as AppWWorkspaceIdSettingsEnterpriseAuthRouteImport } from './routes/_app/w/$workspaceId/settings/enterprise-auth'
 import { Route as AppWWorkspaceIdSettingsGeneralRouteImport } from './routes/_app/w/$workspaceId/settings/general'
 import { Route as AppWWorkspaceIdSettingsIntegrationsRouteImport } from './routes/_app/w/$workspaceId/settings/integrations'
 import { Route as AppWWorkspaceIdSettingsInvitationsRouteImport } from './routes/_app/w/$workspaceId/settings/invitations'
@@ -223,6 +224,12 @@ const AppWWorkspaceIdSettingsCredentialsRoute =
   AppWWorkspaceIdSettingsCredentialsRouteImport.update({
     id: '/credentials',
     path: '/credentials',
+    getParentRoute: () => AppWWorkspaceIdSettingsRouteRoute,
+  } as any)
+const AppWWorkspaceIdSettingsEnterpriseAuthRoute =
+  AppWWorkspaceIdSettingsEnterpriseAuthRouteImport.update({
+    id: '/enterprise-auth',
+    path: '/enterprise-auth',
     getParentRoute: () => AppWWorkspaceIdSettingsRouteRoute,
   } as any)
 const AppWWorkspaceIdSettingsGeneralRoute =
@@ -432,6 +439,7 @@ export interface FileRoutesByFullPath {
   '/w/$workspaceId/knowledge/suggestions': typeof AppWWorkspaceIdKnowledgeSuggestionsRoute
   '/w/$workspaceId/settings/audit-log': typeof AppWWorkspaceIdSettingsAuditLogRoute
   '/w/$workspaceId/settings/credentials': typeof AppWWorkspaceIdSettingsCredentialsRoute
+  '/w/$workspaceId/settings/enterprise-auth': typeof AppWWorkspaceIdSettingsEnterpriseAuthRoute
   '/w/$workspaceId/settings/general': typeof AppWWorkspaceIdSettingsGeneralRoute
   '/w/$workspaceId/settings/integrations': typeof AppWWorkspaceIdSettingsIntegrationsRoute
   '/w/$workspaceId/settings/invitations': typeof AppWWorkspaceIdSettingsInvitationsRoute
@@ -487,6 +495,7 @@ export interface FileRoutesByTo {
   '/w/$workspaceId/knowledge/suggestions': typeof AppWWorkspaceIdKnowledgeSuggestionsRoute
   '/w/$workspaceId/settings/audit-log': typeof AppWWorkspaceIdSettingsAuditLogRoute
   '/w/$workspaceId/settings/credentials': typeof AppWWorkspaceIdSettingsCredentialsRoute
+  '/w/$workspaceId/settings/enterprise-auth': typeof AppWWorkspaceIdSettingsEnterpriseAuthRoute
   '/w/$workspaceId/settings/general': typeof AppWWorkspaceIdSettingsGeneralRoute
   '/w/$workspaceId/settings/integrations': typeof AppWWorkspaceIdSettingsIntegrationsRoute
   '/w/$workspaceId/settings/invitations': typeof AppWWorkspaceIdSettingsInvitationsRoute
@@ -549,6 +558,7 @@ export interface FileRoutesById {
   '/_app/w/$workspaceId/knowledge/suggestions': typeof AppWWorkspaceIdKnowledgeSuggestionsRoute
   '/_app/w/$workspaceId/settings/audit-log': typeof AppWWorkspaceIdSettingsAuditLogRoute
   '/_app/w/$workspaceId/settings/credentials': typeof AppWWorkspaceIdSettingsCredentialsRoute
+  '/_app/w/$workspaceId/settings/enterprise-auth': typeof AppWWorkspaceIdSettingsEnterpriseAuthRoute
   '/_app/w/$workspaceId/settings/general': typeof AppWWorkspaceIdSettingsGeneralRoute
   '/_app/w/$workspaceId/settings/integrations': typeof AppWWorkspaceIdSettingsIntegrationsRoute
   '/_app/w/$workspaceId/settings/invitations': typeof AppWWorkspaceIdSettingsInvitationsRoute
@@ -611,6 +621,7 @@ export interface FileRouteTypes {
     | '/w/$workspaceId/knowledge/suggestions'
     | '/w/$workspaceId/settings/audit-log'
     | '/w/$workspaceId/settings/credentials'
+    | '/w/$workspaceId/settings/enterprise-auth'
     | '/w/$workspaceId/settings/general'
     | '/w/$workspaceId/settings/integrations'
     | '/w/$workspaceId/settings/invitations'
@@ -666,6 +677,7 @@ export interface FileRouteTypes {
     | '/w/$workspaceId/knowledge/suggestions'
     | '/w/$workspaceId/settings/audit-log'
     | '/w/$workspaceId/settings/credentials'
+    | '/w/$workspaceId/settings/enterprise-auth'
     | '/w/$workspaceId/settings/general'
     | '/w/$workspaceId/settings/integrations'
     | '/w/$workspaceId/settings/invitations'
@@ -727,6 +739,7 @@ export interface FileRouteTypes {
     | '/_app/w/$workspaceId/knowledge/suggestions'
     | '/_app/w/$workspaceId/settings/audit-log'
     | '/_app/w/$workspaceId/settings/credentials'
+    | '/_app/w/$workspaceId/settings/enterprise-auth'
     | '/_app/w/$workspaceId/settings/general'
     | '/_app/w/$workspaceId/settings/integrations'
     | '/_app/w/$workspaceId/settings/invitations'
@@ -977,6 +990,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWWorkspaceIdSettingsCredentialsRouteImport
       parentRoute: typeof AppWWorkspaceIdSettingsRouteRoute
     }
+    '/_app/w/$workspaceId/settings/enterprise-auth': {
+      id: '/_app/w/$workspaceId/settings/enterprise-auth'
+      path: '/enterprise-auth'
+      fullPath: '/w/$workspaceId/settings/enterprise-auth'
+      preLoaderRoute: typeof AppWWorkspaceIdSettingsEnterpriseAuthRouteImport
+      parentRoute: typeof AppWWorkspaceIdSettingsRouteRoute
+    }
     '/_app/w/$workspaceId/settings/general': {
       id: '/_app/w/$workspaceId/settings/general'
       path: '/general'
@@ -1193,6 +1213,7 @@ declare module '@tanstack/react-router' {
 interface AppWWorkspaceIdSettingsRouteRouteChildren {
   AppWWorkspaceIdSettingsAuditLogRoute: typeof AppWWorkspaceIdSettingsAuditLogRoute
   AppWWorkspaceIdSettingsCredentialsRoute: typeof AppWWorkspaceIdSettingsCredentialsRoute
+  AppWWorkspaceIdSettingsEnterpriseAuthRoute: typeof AppWWorkspaceIdSettingsEnterpriseAuthRoute
   AppWWorkspaceIdSettingsGeneralRoute: typeof AppWWorkspaceIdSettingsGeneralRoute
   AppWWorkspaceIdSettingsIntegrationsRoute: typeof AppWWorkspaceIdSettingsIntegrationsRoute
   AppWWorkspaceIdSettingsInvitationsRoute: typeof AppWWorkspaceIdSettingsInvitationsRoute
@@ -1208,6 +1229,8 @@ const AppWWorkspaceIdSettingsRouteRouteChildren: AppWWorkspaceIdSettingsRouteRou
     AppWWorkspaceIdSettingsAuditLogRoute: AppWWorkspaceIdSettingsAuditLogRoute,
     AppWWorkspaceIdSettingsCredentialsRoute:
       AppWWorkspaceIdSettingsCredentialsRoute,
+    AppWWorkspaceIdSettingsEnterpriseAuthRoute:
+      AppWWorkspaceIdSettingsEnterpriseAuthRoute,
     AppWWorkspaceIdSettingsGeneralRoute: AppWWorkspaceIdSettingsGeneralRoute,
     AppWWorkspaceIdSettingsIntegrationsRoute:
       AppWWorkspaceIdSettingsIntegrationsRoute,

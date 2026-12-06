@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-import type { WidgetConfig } from '@app/shared';
+import type { CustomerUpload, WidgetConfig } from '@app/shared';
 
 import type { WidgetState } from '../state';
 import { Composer } from './composer';
@@ -18,6 +18,12 @@ export interface PanelProps {
   config: WidgetConfig;
   onClose: () => void;
   onSend: (content: string) => void;
+  onUpload: (
+    file: File,
+    consent: boolean,
+  ) => Promise<CustomerUpload & { previewText: string | null }>;
+  onListUploads: (conversationId: string) => Promise<CustomerUpload[]>;
+  onDeleteUpload: (conversationId: string, uploadId: string) => Promise<void>;
   onRate: (messageId: string, rating: 1 | -1) => void;
   onHandoff: () => void;
   onHandoffSubmit: (email?: string) => void;
@@ -137,7 +143,14 @@ export function Panel(props: PanelProps) {
               onDismiss={props.onRatingDismiss}
             />
           )}
-          <Composer disabled={state.phase === 'streaming'} onSend={props.onSend} />
+          <Composer
+            disabled={state.phase === 'streaming'}
+            conversationId={state.conversationId}
+            onSend={props.onSend}
+            onUpload={props.onUpload}
+            onListUploads={props.onListUploads}
+            onDeleteUpload={props.onDeleteUpload}
+          />
         </>
       )}
     </div>

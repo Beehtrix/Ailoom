@@ -19,7 +19,7 @@ const MIN_CHARS_PER_PAGE = 20;
  */
 export async function extractPdf(
   data: Uint8Array,
-  opts: { maxPages?: number } = {},
+  opts: { maxPages?: number; rejectPageOverflow?: boolean } = {},
 ): Promise<ExtractResult> {
   const bytes = Buffer.from(data);
   if (isEncrypted(bytes)) {
@@ -29,6 +29,12 @@ export async function extractPdf(
   const maxPages = opts.maxPages ?? PDF_MAX_PAGES;
   const pdf = await open(bytes);
   const truncated = pdf.numPages > maxPages;
+  if (truncated && opts.rejectPageOverflow === true) {
+    throw new ExtractError(
+      'unsupported_content',
+      `The PDF exceeds the ${String(maxPages)}-page limit.`,
+    );
+  }
 
   let pages: string[];
   try {

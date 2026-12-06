@@ -81,6 +81,7 @@ const DETAIL: Detail = {
   handoffSummary: null,
   suggestedRepliesEnabled: false,
   suggestedReply: null,
+  uploads: [],
   messages: [
     {
       id: '0193a111-2222-7333-8444-555555555566',

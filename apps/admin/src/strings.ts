@@ -12,6 +12,7 @@ import { auth } from './strings/auth';
 import { bots } from './strings/bots';
 import { conversations } from './strings/conversations';
 import { credentials } from './strings/credentials';
+import { enterpriseAuth } from './strings/enterprise-auth';
 import { evalStrings } from './strings/eval';
 import { instance } from './strings/instance';
 import { integrations } from './strings/integrations';
@@ -55,4 +56,5 @@ export const strings = {
   procedures,
   instance,
   audit,
+  enterpriseAuth,
 } as const;

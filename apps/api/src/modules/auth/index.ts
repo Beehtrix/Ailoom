@@ -3,6 +3,8 @@ export { AccessGuard } from './access.guard';
 export { AccessRepository, type AccessInfo } from './access.repository';
 export { AuthModule } from './auth.module';
 export { AuthService } from './auth.service';
+export { UsersRepository } from './users.repository';
+export { PasswordHasher } from './password-hasher';
 export {
   ACCESS_COOKIE,
   clearedCookies,

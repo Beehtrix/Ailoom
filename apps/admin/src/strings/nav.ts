@@ -8,6 +8,7 @@ export const nav = {
   general: 'General',
   members: 'Members',
   credentials: 'Credentials',
+  enterpriseAuth: 'Enterprise auth',
   integrations: 'Integrations',
   invitations: 'Invitations',
   auditLog: 'Audit log',

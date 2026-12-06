@@ -106,6 +106,26 @@ export class AuthService {
     };
   }
 
+  /** Complete an already-validated OIDC/SAML identity using the ordinary session store. */
+  async loginFederated(
+    userId: string,
+    meta: SessionMeta,
+    upstreamMfa: boolean,
+  ): Promise<SessionTokens> {
+    const user = await this.users.findById(userId);
+    if (user === null) throw new AppError('unauthorized');
+    if ((await this.mfa.status(asUserId(userId))).enabled && !upstreamMfa) {
+      throw new AppError('mfa_required');
+    }
+    const { session, refreshToken } = await this.sessions.create(asUserId(userId), meta);
+    const accessToken = await this.tokens.issueAccess({
+      userId: asUserId(userId),
+      sessionId: session.id,
+      tokenVersion: user.tokenVersion,
+    });
+    return { accessToken, refreshToken };
+  }
+
   async refresh(refreshToken: string | undefined, meta: SessionMeta): Promise<SessionTokens> {
     if (refreshToken === undefined) throw new AppError('unauthorized');
     const rotated = await this.sessions.rotate(refreshToken, meta);
@@ -142,6 +162,11 @@ export class AuthService {
 
   async logoutAll(principal: Principal): Promise<void> {
     await this.sessions.revokeAllForUser(principal.userId, 'logout_all');
+  }
+
+  /** SCIM deprovisioning is workspace-scoped for authorization but invalidates active sessions. */
+  async revokeAllSessions(userId: string): Promise<void> {
+    await this.sessions.revokeAllForUser(asUserId(userId), 'logout_all');
   }
 
   async me(principal: Principal): Promise<MeResponse> {

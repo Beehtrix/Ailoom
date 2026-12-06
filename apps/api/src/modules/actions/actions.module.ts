@@ -14,15 +14,33 @@ import {
 } from './actions.controller';
 import { ActionsRepository } from './actions.repository';
 import { ActionsService } from './actions.service';
+import {
+  PrivateEgressAdminController,
+  PrivateEgressAgentController,
+} from './private-egress.controller';
+import { PrivateEgressRepository } from './private-egress.repository';
+import { PrivateEgressService } from './private-egress.service';
 
 @Module({
   imports: [AuditModule, BotsModule, ConversationsModule, CredentialsModule],
-  controllers: [ActionsController, ActionRunsController, WorkspaceActionControlController],
+  controllers: [
+    ActionsController,
+    ActionRunsController,
+    WorkspaceActionControlController,
+    PrivateEgressAdminController,
+    PrivateEgressAgentController,
+  ],
   providers: [
     ActionsRepository,
+    PrivateEgressRepository,
+    PrivateEgressService,
     ActionsService,
     ActionRuntimeService,
-    { provide: ACTION_GATEWAY, useClass: SafeActionGateway },
+    {
+      provide: ACTION_GATEWAY,
+      inject: [PrivateEgressService],
+      useFactory: (privateEgress: PrivateEgressService) => new SafeActionGateway(privateEgress),
+    },
   ],
   exports: [ActionsRepository, ActionsService, ActionRuntimeService],
 })

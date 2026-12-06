@@ -1,0 +1,65 @@
+---
+title: Customer uploads
+description: Secure visitor attachments, malware scanning, OCR, storage, and retention
+---
+
+The widget accepts PDF, DOCX, HTML, Markdown, plain text, PNG, JPEG, WEBP, and GIF attachments.
+The server checks file signatures, limits the file size, scans bytes with ClamAV, and stores blobs
+separately from knowledge ingestion. Uploads require explicit visitor consent and are scoped to the
+current workspace, bot, visitor, and conversation. File contents are untrusted input; they cannot
+establish visitor identity or resource ownership.
+
+Text documents use bounded parsers. The API container runs local Tesseract OCR on images. Extracted
+text is limited to 4,000 characters and returned to the visitor for review. The visitor can edit or
+send that text as an ordinary message. OCR output is not stored in upload metadata or audit events
+and does not directly populate a protected action field. The verified identity and resource checks
+for any action still apply.
+
+The widget and inbox provide scoped download links. Downloads are authorized against the visitor's
+conversation or the staff member's workspace. Expired attachments are deleted from storage before
+their metadata is removed; workspace deletion includes upload metadata.
+
+## Storage backends
+
+Set `STORAGE_PROVIDER` to `local`, `s3`, or `cloudinary`:
+
+- `local` stores blobs under `STORAGE_DIR`. The Compose deployment mounts `/data/files` as a
+  persistent volume.
+- `s3` uses AWS SDK v3 with an optional custom endpoint, path-style addressing, session token,
+  region, and bucket. It supports AWS S3 and S3-compatible APIs such as Cloudflare R2, MinIO, and
+  compatible object storage services. Use provider-issued credentials with bucket access limited
+  to AiLoom uploads.
+- `cloudinary` stores authenticated raw assets and uses short-lived signed downloads. Set
+  `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`.
+
+Example Cloudflare R2 configuration:
+
+```dotenv
+STORAGE_PROVIDER=s3
+S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+S3_REGION=auto
+S3_BUCKET=ailoom-private-files
+S3_ACCESS_KEY_ID=<bucket-scoped-access-key>
+S3_SECRET_ACCESS_KEY=<bucket-scoped-secret>
+S3_FORCE_PATH_STYLE=false
+```
+
+For AWS S3, leave `S3_ENDPOINT` unset and choose the bucket's region. For MinIO or another
+compatible service, set its HTTPS endpoint, bucket, credentials, and `S3_FORCE_PATH_STYLE` as
+required by that service. Credentials stay in server configuration and are never sent to the
+widget.
+
+## Malware scanning and limits
+
+Set `UPLOAD_SCANNER_HOST` and `UPLOAD_SCANNER_PORT` to a reachable ClamAV daemon. Customer uploads
+fail closed if the scanner is unset, unreachable, or does not return a clean result. Configure the
+daemon on a private network; do not expose its TCP port publicly. `UPLOAD_SCANNER_TIMEOUT_MS`
+defaults to 30 seconds. `CUSTOMER_UPLOAD_MAX_MB` defaults to 10 and cannot exceed 20 MB.
+
+The API image includes Tesseract. OCR runs without temporary files, has a ten-second timeout, and
+has a bounded output size. If OCR cannot read an image, the image remains attached for the support
+team and no extracted text is presented.
+
+Uploads expire after 30 days. Apply a shorter retention policy when the attachment may contain
+personal, payment, or health information. Visitors can remove their own attachment from the widget;
+staff can download attachments from the inbox, and workspace deletion removes associated files.

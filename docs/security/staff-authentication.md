@@ -15,5 +15,9 @@ database backup and restore procedure. MFA enrollment and removal append `auth.m
 `auth.mfa_disabled` audit records. Recovery-code values and authenticator secrets are never
 written to the audit log.
 
-MFA is currently user controlled and optional. Enterprise identity provider enforcement and
-workspace policy controls are tracked with the OIDC/SAML work in the agentic support roadmap.
+MFA enrollment is user controlled and optional. Workspace administrators can configure OIDC or
+SAML sign-in and SCIM provisioning. Local MFA users must satisfy MFA at the identity provider;
+OIDC tokens must include a signed `amr` claim containing `mfa`, `otp`, or `webauthn`. SAML MFA
+enforcement must be configured and verified at the identity provider. See
+[enterprise authentication](../../apps/docs/src/content/docs/enterprise-auth.md) for setup,
+break-glass access, role mapping, deprovisioning, and callback details.

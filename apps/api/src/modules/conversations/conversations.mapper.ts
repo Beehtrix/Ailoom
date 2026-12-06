@@ -144,6 +144,7 @@ export function toConversationDetail(
   handoffSummary: ConversationDetail['handoffSummary'],
   suggestedRepliesEnabled: boolean,
   suggestedReply: ConversationDetail['suggestedReply'],
+  uploads: ConversationDetail['uploads'] = [],
 ): ConversationDetail {
   return {
     conversation: toAdminConversation(row),
@@ -181,5 +182,6 @@ export function toConversationDetail(
     handoffSummary,
     suggestedRepliesEnabled,
     suggestedReply,
+    uploads,
   };
 }

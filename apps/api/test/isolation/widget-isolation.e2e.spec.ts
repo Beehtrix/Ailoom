@@ -90,6 +90,7 @@ let contactX: Session;
 let contactY: Session;
 let conversationY: Conversation;
 let messageYId: string;
+let uploadYId: string;
 let conversationB: Conversation;
 let actionRunYId: string;
 let actionRunBId: string;
@@ -261,6 +262,22 @@ beforeAll(async () => {
   if (id === undefined) throw new Error('message insert returned no id');
   messageYId = id;
 
+  const files = await t.ds.query<{ id: string }[]>(
+    `INSERT INTO files (workspace_id, storage_key, filename, mime_type, size_bytes, sha256)
+     VALUES ($1, $2, 'isolation.txt', 'text/plain', 1, $3) RETURNING id`,
+    [a.workspaceId, `${a.workspaceId}/widget-isolation-${String(Date.now())}`, 'b'.repeat(64)],
+  );
+  const uploadId = files[0]?.id;
+  if (uploadId === undefined) throw new Error('widget upload insert returned no id');
+  await t.ds.query(
+    `INSERT INTO customer_uploads
+       (file_id, workspace_id, bot_id, contact_id, conversation_id,
+        sensitive_consent, scanned_at, expires_at)
+     VALUES ($1, $2, $3, $4, $5, true, now(), now() + interval '1 day')`,
+    [uploadId, a.workspaceId, a.botId, contactY.contactId, conversationY.id],
+  );
+  uploadYId = uploadId;
+
   allConversationRoutes = listRoutes(t.app)
     .filter((route) => route.path.startsWith('/api/widget/v1'))
     .filter((route) => paramNames(route.path).length > 0)
@@ -276,7 +293,13 @@ describe('widget isolation', () => {
     expect(allConversationRoutes.length).toBeGreaterThan(0);
     const uncovered = allConversationRoutes.flatMap((route) =>
       paramNames(route.path)
-        .filter((param) => param !== 'conversationId' && param !== 'messageId' && param !== 'runId')
+        .filter(
+          (param) =>
+            param !== 'conversationId' &&
+            param !== 'messageId' &&
+            param !== 'runId' &&
+            param !== 'uploadId',
+        )
         .map((param) => `${route.method} ${route.path} (:${param})`),
     );
     expect(uncovered).toEqual([]);
@@ -288,7 +311,12 @@ describe('widget isolation', () => {
       const res = await call(
         t,
         route,
-        { conversationId: conversationB.id, messageId: messageYId, runId: actionRunBId },
+        {
+          conversationId: conversationB.id,
+          messageId: messageYId,
+          runId: actionRunBId,
+          uploadId: uploadYId,
+        },
         contactX.token,
       );
       if (res.status !== 404) leaks.push(`${route.method} ${route.path} → ${String(res.status)}`);
@@ -302,7 +330,12 @@ describe('widget isolation', () => {
       const res = await call(
         t,
         route,
-        { conversationId: conversationY.id, messageId: messageYId, runId: actionRunYId },
+        {
+          conversationId: conversationY.id,
+          messageId: messageYId,
+          runId: actionRunYId,
+          uploadId: uploadYId,
+        },
         contactX.token,
       );
       if (res.status !== 404) leaks.push(`${route.method} ${route.path} → ${String(res.status)}`);

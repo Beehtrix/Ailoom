@@ -8,6 +8,7 @@ export { KnowledgeModule } from './knowledge.module';
 export { SourcesRepository } from './sources.repository';
 export { SourcesService } from './sources.service';
 export { KnowledgeSuggestionEntity } from './entities/knowledge-suggestion.entity';
+export { extractDocx, extractHtml, extractPdf, extractPlain } from './extract';
 export { SuggestionsService } from './suggestions.service';
 export {
   SUGGESTION_CREATED,

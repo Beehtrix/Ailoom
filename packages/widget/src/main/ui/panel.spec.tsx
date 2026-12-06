@@ -2,7 +2,7 @@
 import { render } from 'preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { WidgetConfig, WidgetMessage } from '@app/shared';
+import type { CustomerUpload, WidgetConfig, WidgetMessage } from '@app/shared';
 
 import { initialState, type WidgetState } from '../state';
 import { STYLES } from '../styles.css';
@@ -66,6 +66,19 @@ function drawPanel(state: WidgetState) {
     onConversationRate: vi.fn(),
     onRatingDismiss: vi.fn(),
     onRetry: vi.fn(),
+    onUpload: vi.fn<() => Promise<CustomerUpload & { previewText: string | null }>>(() =>
+      Promise.resolve({
+        id: '0193a111-2222-7333-8444-555555555566',
+        filename: 'receipt.txt',
+        mimeType: 'text/plain',
+        sizeBytes: 7,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        downloadUrl: '/api/widget/upload',
+        previewText: null,
+      }),
+    ),
+    onListUploads: vi.fn(() => Promise.resolve([])),
+    onDeleteUpload: vi.fn(() => Promise.resolve()),
   };
   render(<Panel state={state} config={CONFIG} {...handlers} />, container);
   return handlers;
@@ -97,9 +110,9 @@ describe('Panel', () => {
     await settle();
 
     const panel = container.querySelector('[role="dialog"]');
-    const send = container.querySelector<HTMLButtonElement>('.ailoom-send');
+    const last = container.querySelector<HTMLInputElement>('input[type="file"]');
     const first = container.querySelector<HTMLElement>('.ailoom-header button');
-    send?.focus();
+    last?.focus();
     panel?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     expect(document.activeElement).toBe(first);
 
@@ -136,6 +149,50 @@ describe('Panel', () => {
     expect(container.querySelector('textarea')).toBeNull();
   });
 
+  it('requires upload consent and lets the visitor review OCR text before sending it', async () => {
+    const handlers = drawPanel(readyState({ conversationId: 'conversation-1' }));
+    handlers.onUpload.mockResolvedValue({
+      id: '0193a111-2222-7333-8444-555555555566',
+      filename: 'receipt.png',
+      mimeType: 'image/png',
+      sizeBytes: 10,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      downloadUrl: '/api/widget/upload',
+      previewText: 'Invoice number: 42',
+    });
+
+    const consent = container.querySelector<HTMLInputElement>('.ailoom-upload-consent input');
+    const fileInput = container.querySelector<HTMLInputElement>('input[type="file"]');
+    if (consent === null || fileInput === null)
+      throw new Error('upload controls were not rendered');
+    const attach = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Attach a file',
+    );
+    if (attach === undefined) throw new Error('upload button was not rendered');
+    expect(attach.disabled).toBe(true);
+
+    consent.checked = true;
+    consent.dispatchEvent(new Event('change', { bubbles: true }));
+    const file = new File(['image'], 'receipt.png', { type: 'image/png' });
+    Object.defineProperty(fileInput, 'files', { configurable: true, value: [file] });
+    fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle();
+    expect(attach.disabled).toBe(false);
+    attach.click();
+    await settle();
+
+    expect(handlers.onUpload).toHaveBeenCalledWith(file, true);
+    const preview = container.querySelector<HTMLTextAreaElement>('.ailoom-upload-preview textarea');
+    expect(preview?.value).toBe('Invoice number: 42');
+    const sendPreview = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Send reviewed text',
+    );
+    sendPreview?.click();
+    expect(handlers.onSend).toHaveBeenCalledWith(
+      'I reviewed this text from my attachment and confirm it is accurate:\n\nInvoice number: 42',
+    );
+  });
+
   it('shows a rating prompt only for a closed conversation with CSAT enabled', () => {
     drawPanel(readyState({ status: 'closed' }));
     expect(container.textContent).toContain('How was your support experience?');
@@ -153,6 +210,19 @@ describe('Panel', () => {
         onConversationRate={vi.fn()}
         onRatingDismiss={vi.fn()}
         onRetry={vi.fn()}
+        onUpload={vi.fn(() =>
+          Promise.resolve({
+            id: '0193a111-2222-7333-8444-555555555566',
+            filename: 'receipt.txt',
+            mimeType: 'text/plain',
+            sizeBytes: 7,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            downloadUrl: '/api/widget/upload',
+            previewText: null,
+          }),
+        )}
+        onListUploads={vi.fn(() => Promise.resolve([]))}
+        onDeleteUpload={vi.fn(() => Promise.resolve())}
       />,
       container,
     );

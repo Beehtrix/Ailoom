@@ -3,11 +3,32 @@ import { extname } from 'node:path';
 
 /** What an upload may be (spec §12.1: PDF, TXT, MD, HTML, DOCX). */
 export type DetectedFileType = 'pdf' | 'docx' | 'html' | 'markdown' | 'text';
+export type CustomerUploadType = DetectedFileType | 'png' | 'jpeg' | 'webp' | 'gif';
 
 const PDF_MAGIC = Buffer.from('%PDF-', 'latin1');
 const ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
 /** A DOCX is a zip whose entry names include `word/document.xml`. */
 const DOCX_MARKER = Buffer.from('word/document.xml', 'latin1');
+
+/** Detects the supported visitor attachment types from their bytes, never the MIME header. */
+export function detectCustomerUploadType(
+  bytes: Buffer,
+  filename: string,
+): CustomerUploadType | null {
+  if (bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])))
+    return 'png';
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
+    return 'jpeg';
+  if (
+    bytes.length >= 12 &&
+    bytes.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    bytes.subarray(8, 12).toString('ascii') === 'WEBP'
+  )
+    return 'webp';
+  const signature = bytes.subarray(0, 6).toString('ascii');
+  if (signature === 'GIF87a' || signature === 'GIF89a') return 'gif';
+  return detectFileType(bytes, filename);
+}
 
 /**
  * Extensions that promise a binary format. Valid UTF-8 under one of these is a disguised

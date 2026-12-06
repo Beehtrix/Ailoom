@@ -106,6 +106,29 @@ function buildConfig(env: ParsedEnv, version: string): AppConfig {
     signupMode: env.SIGNUP_MODE,
     email: buildEmail(env),
     storageDir: env.STORAGE_DIR,
+    objectStorage: {
+      provider: env.STORAGE_PROVIDER,
+      s3: {
+        endpoint: env.S3_ENDPOINT,
+        region: env.S3_REGION,
+        bucket: env.S3_BUCKET,
+        accessKeyId: env.S3_ACCESS_KEY_ID,
+        secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+        sessionToken: env.S3_SESSION_TOKEN,
+        forcePathStyle: env.S3_FORCE_PATH_STYLE,
+      },
+      cloudinary: {
+        cloudName: env.CLOUDINARY_CLOUD_NAME,
+        apiKey: env.CLOUDINARY_API_KEY,
+        apiSecret: env.CLOUDINARY_API_SECRET,
+      },
+    },
+    uploadScanner: {
+      host: env.UPLOAD_SCANNER_HOST,
+      port: env.UPLOAD_SCANNER_PORT,
+      timeoutMs: env.UPLOAD_SCANNER_TIMEOUT_MS,
+    },
+    customerUploadMaxMb: env.CUSTOMER_UPLOAD_MAX_MB,
     maxUploadMb: env.MAX_UPLOAD_MB,
     crawl: {
       maxPages: env.CRAWL_MAX_PAGES,

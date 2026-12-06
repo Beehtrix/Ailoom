@@ -9,6 +9,13 @@ export { ConversationsController } from './conversations.controller';
 export { ConversationsModule } from './conversations.module';
 export { ConversationsRepository } from './conversations.repository';
 export { ConversationsService } from './conversations.service';
+export {
+  CustomerUploadsService,
+  type CustomerUploadVisitor,
+  type DownloadableCustomerUpload,
+  type UploadedCustomerFile,
+} from './customer-uploads.service';
+export type { CustomerUploadRow } from './customer-uploads.repository';
 export { ContactEntity } from './entities/contact.entity';
 export { ConversationEntity } from './entities/conversation.entity';
 export { MessageEntity, type MessageCitation } from './entities/message.entity';

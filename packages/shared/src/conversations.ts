@@ -151,6 +151,16 @@ export const adminConversationSchema = z.object({
   sla: conversationSlaSchema,
 });
 
+/** A workspace-scoped visitor attachment rendered in the agent inbox. */
+export const customerUploadSchema = z.object({
+  id: z.uuid(),
+  filename: z.string(),
+  mimeType: z.string(),
+  sizeBytes: z.number().int().nonnegative(),
+  createdAt: z.string(),
+  downloadUrl: z.string(),
+});
+
 /** `GET …/conversations/:conversationId`: every message, oldest first. */
 export const conversationDetailSchema = z.object({
   conversation: adminConversationSchema,
@@ -162,6 +172,7 @@ export const conversationDetailSchema = z.object({
   handoffSummary: conversationAiArtifactSchema.nullable(),
   suggestedRepliesEnabled: z.boolean(),
   suggestedReply: suggestedReplyArtifactSchema.nullable(),
+  uploads: z.array(customerUploadSchema).default([]),
 });
 
 export type AgentMessageRequest = z.infer<typeof agentMessageRequestSchema>;
@@ -176,3 +187,4 @@ export type ConversationCounts = z.infer<typeof conversationCountsSchema>;
 export type AdminMessage = z.infer<typeof adminMessageSchema>;
 export type AdminConversation = z.infer<typeof adminConversationSchema>;
 export type ConversationDetail = z.infer<typeof conversationDetailSchema>;
+export type CustomerUpload = z.infer<typeof customerUploadSchema>;

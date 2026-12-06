@@ -190,6 +190,35 @@ export function ConversationDetail({
             }
           />
 
+          {conversation.data.uploads.length > 0 ? (
+            <section
+              className="ledger-panel space-y-3 p-4 sm:p-5"
+              aria-labelledby="customer-uploads-title"
+            >
+              <h2 id="customer-uploads-title" className="ledger-heading">
+                Customer attachments
+              </h2>
+              <ul className="space-y-2 text-sm">
+                {conversation.data.uploads.map((upload) => (
+                  <li key={upload.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="break-all">{upload.filename}</span>
+                    <a
+                      className="text-highlight underline underline-offset-4"
+                      href={upload.downloadUrl}
+                      download
+                    >
+                      Download · {upload.mimeType} · {Math.ceil(upload.sizeBytes / 1024)} KB
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-muted-foreground">
+                Attachment contents are untrusted visitor data. Review them before using any
+                extracted detail.
+              </p>
+            </section>
+          ) : null}
+
           {conversation.data.handoffSummaryEnabled || conversation.data.handoffSummary !== null ? (
             <section className="handoff-summary space-y-3 border-l-2 border-primary py-2 pl-5">
               <h2 className="ledger-heading">Handoff summary</h2>

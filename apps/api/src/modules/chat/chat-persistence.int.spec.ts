@@ -12,6 +12,7 @@ import type { Citation } from '@app/shared';
 import { getTestDataSource, resetDatabase } from '../../../test/helpers/db';
 import { Clock, FixedClock } from '../../common/clock';
 import { ConfigModule, loadConfig } from '../../common/config';
+import { StorageModule } from '../../common/storage';
 import { DatabaseModule } from '../../db';
 import { asWorkspaceId, type WorkspaceId } from '../../db/ids';
 import { JobsService } from '../../jobs';
@@ -62,6 +63,7 @@ async function buildModule(dataSource: DataSource) {
   return Test.createTestingModule({
     imports: [
       ConfigModule.forRoot(cfg),
+      StorageModule.forRoot(cfg),
       DatabaseModule.forRoot(cfg, dataSource),
       ClsModule.forRoot({ global: true }),
       EventEmitterModule.forRoot(),

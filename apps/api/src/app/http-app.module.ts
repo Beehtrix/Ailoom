@@ -38,6 +38,7 @@ import {
   CredentialsService,
 } from '../modules/credentials';
 import { EmailModule, type Mailer } from '../modules/email';
+import { EnterpriseAuthModule } from '../modules/enterprise-auth/enterprise-auth.module';
 import { EvalModule } from '../modules/eval';
 import { HealthModule } from '../modules/health';
 import { ImprovementsModule } from '../modules/improvements';
@@ -147,6 +148,7 @@ export class HttpAppModule {
         JobsModule.forApi(),
         ThrottlerModule.forRoot(rateLimitOptions()),
         AuthModule,
+        EnterpriseAuthModule,
         ApiKeysModule,
         AuditModule,
         ActionsModule,

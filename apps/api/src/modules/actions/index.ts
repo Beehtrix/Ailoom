@@ -10,3 +10,4 @@ export { ActionsRepository } from './actions.repository';
 export { ActionsService } from './actions.service';
 export { ACTION_GATEWAY, SafeActionGateway } from './action-gateway';
 export type { ActionGateway } from './action-gateway';
+export { PrivateEgressService } from './private-egress.service';

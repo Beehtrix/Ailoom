@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query, Res } from '@nestjs/common';
+import type { NodeResponse } from '@nestjs/platform-node';
 import { createZodDto } from 'nestjs-zod';
 
 import type {
@@ -14,6 +15,7 @@ import { AppError } from '../../common/errors';
 import type { WorkspaceId } from '../../db/ids';
 import { CurrentPrincipal, RequireApiKeyScope, RequireRole, type Principal } from '../auth';
 import { ConversationsService } from './conversations.service';
+import { CustomerUploadsService } from './customer-uploads.service';
 
 class ConversationInboxQueryDto extends createZodDto(conversationInboxQuerySchema) {}
 
@@ -22,7 +24,10 @@ class ConversationInboxQueryDto extends createZodDto(conversationInboxQuerySchem
 @RequireApiKeyScope('conversations:read')
 @Controller('v1/workspaces/:workspaceId/conversations')
 export class ConversationsController {
-  constructor(private readonly conversations: ConversationsService) {}
+  constructor(
+    private readonly conversations: ConversationsService,
+    private readonly uploads: CustomerUploadsService,
+  ) {}
 
   @Get()
   async list(
@@ -43,6 +48,32 @@ export class ConversationsController {
     @Param('conversationId') conversationId: string,
   ): Promise<ConversationDetail> {
     return this.conversations.detail(this.workspaceOf(principal), conversationId);
+  }
+
+  @Get(':conversationId/uploads/:uploadId')
+  async downloadUpload(
+    @CurrentPrincipal() principal: Principal,
+    @Param('conversationId') conversationId: string,
+    @Param('uploadId') uploadId: string,
+    @Res() response: NodeResponse,
+  ): Promise<void> {
+    const file = await this.uploads.downloadForStaff(
+      this.workspaceOf(principal),
+      conversationId,
+      uploadId,
+    );
+    const fallback = file.row.filename.replace(/[\r\n"\\]/g, '_').slice(0, 120) || 'attachment';
+    response.statusCode = 200;
+    response.setHeader('Content-Type', file.row.mime_type);
+    response.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(file.row.filename)}`,
+    );
+    response.setHeader('Content-Length', file.row.size_bytes);
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    file.stream.on('error', () => response.destroy());
+    file.stream.pipe(response);
   }
 
   private workspaceOf(principal: Principal): WorkspaceId {

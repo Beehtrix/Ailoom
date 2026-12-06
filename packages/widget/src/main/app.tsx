@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 import { render } from 'preact';
-import { useEffect, useReducer, useRef } from 'preact/hooks';
+import { useCallback, useEffect, useReducer, useRef } from 'preact/hooks';
 
-import type { IdentifyContactRequest, WidgetConfig } from '@app/shared';
+import type { CustomerUpload, IdentifyContactRequest, WidgetConfig } from '@app/shared';
 
 import type { MountOptions } from '../loader';
 import type { WidgetEventName } from '../loader/api-queue';
@@ -241,6 +241,45 @@ export function mountApp(shadowRoot: ShadowRoot, options: MountOptions): Promise
         .catch(() => undefined);
     };
 
+    const uploadFile = useCallback(
+      async (
+        file: File,
+        consent: boolean,
+      ): Promise<CustomerUpload & { previewText: string | null }> => {
+        const created = client.current;
+        if (created === null) throw new Error('Chat is still connecting.');
+        let conversationId = latestState.conversationId;
+        if (conversationId === null) {
+          const conversation = await created.createConversation({
+            pageUrl: window.location.href,
+            locale: navigator.language,
+          });
+          conversationId = conversation.id;
+          dispatch({
+            type: 'booted',
+            config: latestState.config ?? FALLBACK_CONFIG,
+            conversationId,
+            status: conversation.status,
+            messages: latestState.messages,
+          });
+        }
+        return created.uploadFile(conversationId, file, consent);
+      },
+      [],
+    );
+
+    const listUploads = useCallback(
+      (conversationId: string): Promise<CustomerUpload[]> =>
+        client.current?.listUploads(conversationId) ?? Promise.resolve([]),
+      [],
+    );
+
+    const deleteUpload = useCallback((conversationId: string, uploadId: string): Promise<void> => {
+      const created = client.current;
+      if (created === null) return Promise.reject(new Error('Chat is still connecting.'));
+      return created.deleteUpload(conversationId, uploadId);
+    }, []);
+
     const handoffSubmit = (email?: string): void => {
       const created = client.current;
       const conversationId = latestState.conversationId;
@@ -267,6 +306,9 @@ export function mountApp(shadowRoot: ShadowRoot, options: MountOptions): Promise
         onSend={(content) => {
           void send(content, true);
         }}
+        onUpload={uploadFile}
+        onListUploads={listUploads}
+        onDeleteUpload={deleteUpload}
         onRate={rate}
         onHandoff={() => {
           dispatch({ type: 'handoffRequested' });

@@ -26,7 +26,8 @@ sandbox test before it can be enabled.
    arguments, duplicate input names, unbounded values, and prototype-sensitive object paths.
 2. Pin the write endpoint, HTTP method, one authentication header, request query/body bindings, and
    a resource-owner path. The write endpoint, eligibility endpoint, and verification endpoint must
-   use the same public HTTPS origin. URL credentials, fragments, cross-origin checks, and
+   use the same origin. Public actions require HTTPS; a private action may use HTTP only when pinned
+   to a private egress connection. URL credentials, fragments, cross-origin checks, and
    platform-managed headers are rejected.
 3. Configure the eligibility read and independent verification read. Both must return the owner
    field configured for the action. Map only the status values that mean “changed” or “not
@@ -78,8 +79,9 @@ metadata do not contain credentials or customer arguments.
 
 - The workspace action switch is an emergency stop. Turning it off prevents new runs and stops
   ready runs before they make a write.
-- Destinations use the existing outbound-network policy: public HTTPS only, no redirects, private
-  network destinations, or workspace platform hosts.
+- Public destinations use the existing outbound-network policy: HTTPS only, no redirects, private
+  network destinations, or workspace platform hosts. See the [private egress agent](/private-egress/)
+  guide for fixed-origin access to a customer API inside a private network.
 - A timeout or lost response is an ambiguous result. Check the immutable receipt and the upstream
   resource before taking manual action; do not retry the write with a new idempotency key.
 - Keep sandbox credentials and synthetic records separate from production. Test representative

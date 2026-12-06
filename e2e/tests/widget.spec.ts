@@ -5,7 +5,7 @@ import { request as playwrightRequest } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
 import { extractLink, mailpit } from '../mailpit';
-import { BASE_URL } from '../stack';
+import { BASE_URL, WIDGET_PLATFORM_MODE } from '../stack';
 
 const API = '/api/v1';
 const HOST = 'http://shop.localhost:8090';
@@ -132,7 +132,7 @@ async function seed(api: APIRequestContext): Promise<Seed> {
 }
 
 function hostUrl(path: string, publicKey: string): string {
-  return `${HOST}/${path}?key=${encodeURIComponent(publicKey)}`;
+  return `${HOST}/${path}?key=${encodeURIComponent(publicKey)}&platform=${WIDGET_PLATFORM_MODE}`;
 }
 
 /** Opens the host page, waits for the launcher, and opens the booted panel. */
@@ -276,7 +276,7 @@ test.describe('widget on host pages', () => {
 
   test('shows unavailable on an origin the bot does not allow', async ({ page }) => {
     await page.goto(
-      `http://127.0.0.1:8090/hostile.html?key=${encodeURIComponent(seedData.publicKey)}`,
+      `http://127.0.0.1:8090/hostile.html?key=${encodeURIComponent(seedData.publicKey)}&platform=${WIDGET_PLATFORM_MODE}`,
     );
     await page.getByRole('button', { name: 'Open chat' }).click();
     await expect(page.getByText('Chat is unavailable right now.')).toBeVisible();

@@ -17,6 +17,7 @@ import {
   toConversationDetail,
   toConversationListItem,
 } from './conversations.mapper';
+import { CustomerUploadsRepository } from './customer-uploads.repository';
 import { InboxQuery } from './inbox.repository';
 import { MessagesRepository } from './messages.repository';
 
@@ -27,6 +28,7 @@ export class ConversationsService {
     private readonly inbox: InboxQuery,
     private readonly messages: MessagesRepository,
     private readonly assist: AgentAssistService,
+    private readonly uploads: CustomerUploadsRepository,
   ) {}
 
   async list(
@@ -50,6 +52,16 @@ export class ConversationsService {
     if (row === null) throw new AppError('not_found');
 
     const messages = await this.messages.listForConversation(workspaceId, conversationId);
+    const uploads = (await this.uploads.listForConversation(workspaceId, conversationId)).map(
+      (upload) => ({
+        id: upload.id,
+        filename: upload.filename,
+        mimeType: upload.mime_type,
+        sizeBytes: Number.parseInt(upload.size_bytes, 10),
+        createdAt: new Date(upload.created_at).toISOString(),
+        downloadUrl: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/conversations/${encodeURIComponent(conversationId)}/uploads/${encodeURIComponent(upload.id)}`,
+      }),
+    );
     const contactHistory = await this.inbox.contactHistory(
       workspaceId,
       row.contact_id,
@@ -98,6 +110,7 @@ export class ConversationsService {
       await this.assist.latest(workspaceId, conversationId),
       await this.assist.suggestedRepliesEnabled(workspaceId, row.bot_id),
       await this.assist.latestSuggestedReply(workspaceId, conversationId),
+      uploads,
     );
   }
 }

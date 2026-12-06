@@ -49,4 +49,10 @@ describe('extractPdf', () => {
     expect(result.markdown).not.toContain('Page three');
     expect(result.warnings).toContain('truncated');
   });
+
+  it('can reject an over-limit document before extracting its pages', async () => {
+    await expect(
+      extractPdf(fixture('three-pages.pdf'), { maxPages: 2, rejectPageOverflow: true }),
+    ).rejects.toMatchObject({ code: 'unsupported_content' });
+  });
 });

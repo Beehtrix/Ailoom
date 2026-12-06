@@ -7,6 +7,7 @@ export { WidgetSessionsController } from './widget-sessions.controller';
 export { WidgetConversationsController } from './widget-conversations.controller';
 export { WidgetMessagesController } from './widget-messages.controller';
 export { WidgetFeedbackController } from './widget-feedback.controller';
+export { WidgetUploadsController } from './widget-uploads.controller';
 export { WidgetEventsController } from './widget-events.controller';
 export { toWidgetConversation, toWidgetMessage } from './widget.mapper';
 export { widgetCorsPreflight } from './widget-cors';

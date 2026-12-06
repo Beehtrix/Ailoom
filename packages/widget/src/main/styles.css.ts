@@ -278,13 +278,20 @@ export const STYLES = `
   .ailoom-button[data-secondary="true"] { background: var(--ailoom-paper); color: var(--ailoom-ink); }
   .ailoom-button[data-secondary="true"]:hover { background: var(--ailoom-paper-hover); }
   .ailoom-composer {
-    display: flex;
-    align-items: flex-end;
+    display: grid;
     gap: 8px;
     padding: 12px max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
     border-top: 1px solid var(--ailoom-rule);
     background: var(--ailoom-cotton);
   }
+  .ailoom-composer-row { display: flex; align-items: flex-end; gap: 8px; }
+  .ailoom-upload { display: grid; gap: 6px; font-size: 12px; color: var(--ailoom-muted); }
+  .ailoom-upload-help { margin: 0; }
+  .ailoom-upload-consent { display: flex; align-items: flex-start; gap: 6px; color: var(--ailoom-ink); }
+  .ailoom-upload input[type="file"] { max-width: 100%; color: var(--ailoom-ink); font: inherit; }
+  .ailoom-upload-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; }
+  .ailoom-upload-item button { border: 0; background: transparent; color: var(--ailoom-ink); text-decoration: underline; font: inherit; cursor: pointer; }
+  .ailoom-upload-preview textarea { display: block; width: 100%; margin: 4px 0; padding: 8px; border: 1px solid var(--ailoom-rule); border-radius: 6px; background: var(--ailoom-cotton); color: var(--ailoom-ink); font: inherit; }
   .ailoom-input {
     flex: 1;
     min-width: 0;

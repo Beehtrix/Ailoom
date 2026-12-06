@@ -193,6 +193,29 @@ export const ISOLATION_FIXTURES: Record<string, (ctx: IsolationContext) => Promi
     );
     return id;
   },
+  /** A private egress agent belonging to workspace A. */
+  agentId: async ({ t, wsA }) => {
+    const id = newId();
+    await t.ds.query(
+      `INSERT INTO private_egress_agents (id, workspace_id, name, token_hash, token_suffix)
+       VALUES ($1, $2, 'Isolation agent', $3, '12345678')`,
+      [id, wsA, sha256Hex(`isolation-${id}`)],
+    );
+    return id;
+  },
+  /** A private egress connection belonging to the workspace A agent fixture. */
+  connectionId: async ({ t, wsA, ids }) => {
+    const agentId = ids['agentId'];
+    if (agentId === undefined)
+      throw new Error('connectionId fixture: agentId fixture must run first');
+    const id = newId();
+    await t.ds.query(
+      `INSERT INTO private_egress_connections (id, workspace_id, agent_id, name, origin)
+       VALUES ($1, $2, $3, 'Isolation connection', 'https://api.example.test')`,
+      [id, wsA, agentId],
+    );
+    return id;
+  },
   /** A prompt version owned by the bot fixture. */
   versionId: async ({ t, wsA, userA }) => {
     const botId = await insertBot(t, wsA);
@@ -368,6 +391,34 @@ export const ISOLATION_FIXTURES: Record<string, (ctx: IsolationContext) => Promi
     );
     const id = rows[0]?.id;
     if (id === undefined) throw new Error('conversationId fixture: insert returned no id');
+    return id;
+  },
+  /** A customer upload attached to the workspace A conversation fixture. */
+  uploadId: async ({ t, wsA, ids }) => {
+    const conversationId = ids['conversationId'];
+    if (conversationId === undefined) {
+      throw new Error('uploadId fixture: conversationId fixture must run first');
+    }
+    const conversations = await t.ds.query<{ bot_id: string; contact_id: string }[]>(
+      'SELECT bot_id, contact_id FROM conversations WHERE workspace_id = $1 AND id = $2',
+      [wsA, conversationId],
+    );
+    const conversation = conversations[0];
+    if (conversation === undefined) throw new Error('uploadId fixture: conversation was not found');
+    const files = await t.ds.query<{ id: string }[]>(
+      `INSERT INTO files (workspace_id, storage_key, filename, mime_type, size_bytes, sha256)
+       VALUES ($1, $2, 'isolation.txt', 'text/plain', 1, $3) RETURNING id`,
+      [wsA, `${wsA}/isolation-upload-${newId()}`, 'a'.repeat(64)],
+    );
+    const id = files[0]?.id;
+    if (id === undefined) throw new Error('uploadId fixture: file insert failed');
+    await t.ds.query(
+      `INSERT INTO customer_uploads
+         (file_id, workspace_id, bot_id, contact_id, conversation_id,
+          sensitive_consent, scanned_at, expires_at)
+       VALUES ($1, $2, $3, $4, $5, true, now(), now() + interval '1 day')`,
+      [id, wsA, conversation.bot_id, conversation.contact_id, conversationId],
+    );
     return id;
   },
   /** An internal note on a conversation in workspace A. */
@@ -597,6 +648,9 @@ export const ISOLATION_BODIES: Record<string, (ids: Record<string, string>) => u
     priority: 'high',
     expectedWorkflowVersion: 1,
     mutationId: newId(),
+  }),
+  'PATCH /api/v1/workspaces/:workspaceId/private-egress/connections/:connectionId': () => ({
+    enabled: false,
   }),
   'POST /api/v1/workspaces/:workspaceId/saved-replies': () => ({
     title: 'Isolation reply',

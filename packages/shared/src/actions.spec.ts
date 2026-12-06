@@ -60,6 +60,32 @@ describe('controlled action schema', () => {
     ).toBe(true);
   });
 
+  it('allows HTTP only when the action is pinned to a private connection', () => {
+    const internal = {
+      ...action,
+      endpoint: 'http://support-api.internal:8080/orders/update',
+      privateConnectionId: '0190b000-0000-7000-8000-000000000005',
+      precondition: {
+        ...action.precondition,
+        endpoint: 'http://support-api.internal:8080/orders/eligibility',
+      },
+      verification: {
+        ...action.verification,
+        endpoint: 'http://support-api.internal:8080/orders/status',
+      },
+    };
+    expect(createBotActionSchema.safeParse(internal).success).toBe(true);
+    expect(
+      createBotActionSchema.safeParse({ ...internal, privateConnectionId: null }).success,
+    ).toBe(false);
+    expect(
+      createBotActionSchema.safeParse({
+        ...internal,
+        endpoint: 'http://user:password@support-api.internal:8080/orders/update',
+      }).success,
+    ).toBe(false);
+  });
+
   it('requires an agent approval for high-risk actions and confirmation for irreversible ones', () => {
     expect(createBotActionSchema.safeParse({ ...action, riskTier: 'high' }).success).toBe(false);
     expect(

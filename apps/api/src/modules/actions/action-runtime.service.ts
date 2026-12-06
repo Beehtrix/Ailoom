@@ -30,6 +30,7 @@ import {
 } from './action-policy';
 import { ActionsRepository, type ActionRunRow, type BotActionRow } from './actions.repository';
 import { actionDefinitionHash } from './actions.service';
+import type { PrivateActionRoute } from './private-egress.service';
 
 interface RunPayload {
   arguments: Record<string, unknown>;
@@ -96,6 +97,7 @@ export class ActionRuntimeService {
       throw new AppError('validation_failed');
     }
     const args = validateActionArguments(config, input.arguments);
+    const route = this.privateRoute(input.workspaceId, row.id, row.version, config);
     const identity = await this.verifiedIdentity(input.workspaceId, input.contactId);
     if (identity[config.resourceOwner.identityField] === null) throw new AppError('unauthorized');
     if (
@@ -140,6 +142,7 @@ export class ActionRuntimeService {
       identity,
       config,
       auth,
+      route,
     );
     if (!eligibility.ok) throw new AppError('internal_error');
     assertResourceOwner(config.precondition.resourceOwner, eligibility.body, identity);
@@ -247,6 +250,7 @@ export class ActionRuntimeService {
       return this.runDto(workspaceId, await this.requireRun(workspaceId, runId));
     }
     const config = createBotActionSchema.parse(pinned.definition);
+    const route = this.privateRoute(workspaceId, run.action_id, run.action_version, config);
     let payload: RunPayload;
     try {
       payload = this.openPayload(run);
@@ -288,6 +292,7 @@ export class ActionRuntimeService {
         identity,
         config,
         auth,
+        route,
       );
       if (!eligibility.ok) throw new AppError('internal_error');
       assertResourceOwner(config.precondition.resourceOwner, eligibility.body, identity);
@@ -314,6 +319,7 @@ export class ActionRuntimeService {
         config.timeoutMs,
         run.idempotency_key,
         auth,
+        route,
       );
     } catch {
       upstreamStatus = null;
@@ -331,6 +337,7 @@ export class ActionRuntimeService {
         identity,
         config,
         auth,
+        route,
       );
       if (readback.ok) {
         outcome = actionVerificationResult(config, readback.body, identity);
@@ -408,9 +415,26 @@ export class ActionRuntimeService {
     identity: { externalId: string | null; email: string | null },
     config: BotActionConfig,
     headers: Record<string, string>,
+    route?: PrivateActionRoute,
   ) {
     const url = buildActionUrl(endpoint, bindings, args, identity);
-    return this.gateway.read(url, config.timeoutMs, headers);
+    return this.gateway.read(url, config.timeoutMs, headers, route);
+  }
+
+  private privateRoute(
+    workspaceId: string,
+    actionId: string,
+    actionVersion: number,
+    config: BotActionConfig,
+  ): PrivateActionRoute | undefined {
+    return config.privateConnectionId === null
+      ? undefined
+      : {
+          workspaceId,
+          connectionId: config.privateConnectionId,
+          actionId,
+          actionVersion,
+        };
   }
 
   private async requireRun(workspaceId: WorkspaceId, runId: string): Promise<ActionRunRow> {

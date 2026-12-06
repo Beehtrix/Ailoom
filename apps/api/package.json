@@ -23,7 +23,8 @@
     "secrets:generate": "node -r @swc-node/register src/cli/secrets-generate.ts",
     "fetch-model": "node -r @swc-node/register src/cli/fetch-model.ts",
     "rag:calibrate": "node -r @swc-node/register src/cli/rag-calibrate.ts",
-    "docs:config": "node -r @swc-node/register src/cli/docs-config.ts"
+    "docs:config": "node -r @swc-node/register src/cli/docs-config.ts",
+    "private-egress-agent": "node -r @swc-node/register src/cli/private-egress-agent.ts"
   },
   "devDependencies": {
     "@app/eslint-config": "workspace:*",
@@ -58,6 +59,7 @@
     "@ai-sdk/openai-compatible": "^3.0.87",
     "@ai-sdk/provider": "^4.0.37",
     "@app/shared": "workspace:*",
+    "@aws-sdk/client-s3": "^3.1184.0",
     "@huggingface/transformers": "^4.3.2",
     "@modelcontextprotocol/client": "2.4.0",
     "@mozilla/readability": "0.6.0",
@@ -67,9 +69,11 @@
     "@nestjs/platform-node": "^12.4.0",
     "@nestjs/throttler": "^6.7.1",
     "@node-rs/argon2": "^2.2.2",
+    "@node-saml/node-saml": "5.2.0",
     "ai": "^7.0.165",
     "altcha-lib": "2.8.0",
     "big.js": "^7.0.1",
+    "cloudinary": "^2.11.0",
     "diff": "9.0.0",
     "fast-xml-parser": "5.12.1",
     "gpt-tokenizer": "4.1.2",

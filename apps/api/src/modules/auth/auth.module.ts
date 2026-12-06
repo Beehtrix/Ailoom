@@ -46,7 +46,14 @@ import { UsersRepository } from './users.repository';
     TokenService,
     UsersRepository,
   ],
-  exports: [AccessRepository, TokenService],
+  exports: [
+    AccessRepository,
+    AuthService,
+    PasswordHasher,
+    TokenService,
+    UsersRepository,
+    SessionsService,
+  ],
 })
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- Nest module
 export class AuthModule {}

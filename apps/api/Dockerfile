@@ -34,6 +34,7 @@ WORKDIR /app
 # The runtime only runs `node dist/*.js`; the base image's bundled npm is dead weight and
 # carries its own dependency tree (undici, brace-expansion) into every CVE scan.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr && rm -rf /var/lib/apt/lists/*
 # /app/package.json sits beside /app/dist: the config loader reads the version from it.
 COPY --from=build --chown=root:root /out/package.json ./package.json
 COPY --from=build --chown=root:root /out/node_modules ./node_modules

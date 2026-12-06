@@ -3,7 +3,7 @@ import { type APIRequestContext, type APIResponse, type Page, request } from '@p
 
 import { expect, extractLink, test } from '../fixtures';
 import { mailpit } from '../mailpit';
-import { BASE_URL } from '../stack';
+import { BASE_URL, WIDGET_PLATFORM_MODE } from '../stack';
 
 const API = '/api/v1';
 const HOST = 'http://shop.localhost:8090';
@@ -120,9 +120,8 @@ test('runs a bounded mock tool, records its trace, then falls back when disabled
     const booted = page.waitForResponse((response) =>
       response.url().includes('/api/widget/v1/conversations/current'),
     );
-    const platformMode = new URL(BASE_URL).port === '18082' ? 'alternate' : 'default';
     await page.goto(
-      `${HOST}/hostile.html?key=${encodeURIComponent(bot.publicKey)}&platform=${platformMode}`,
+      `${HOST}/hostile.html?key=${encodeURIComponent(bot.publicKey)}&platform=${WIDGET_PLATFORM_MODE}`,
     );
     await page.getByRole('button', { name: 'Open chat' }).click();
     await booted;

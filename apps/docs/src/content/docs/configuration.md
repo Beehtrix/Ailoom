@@ -45,6 +45,21 @@ changing a variable.
 | `SMTP_SECURE`                  | no       | `true` for implicit TLS (usually port 465), `false` for STARTTLS.                                                               |
 | `RESEND_API_KEY`               | no       | Resend API key. Required for `EMAIL_TRANSPORT=resend`.                                                                          |
 | `STORAGE_DIR`                  | no       | Absolute path for uploaded files; the compose stack mounts `/data/files`.                                                       |
+| `STORAGE_PROVIDER`             | no       | Blob backend: local, s3 for any S3-compatible service (including R2), or cloudinary.                                            |
+| `S3_ENDPOINT`                  | no       | Optional S3-compatible endpoint; set it for R2, MinIO, or another compatible API.                                               |
+| `S3_REGION`                    | no       | S3 region; Cloudflare R2 uses `auto`.                                                                                           |
+| `S3_BUCKET`                    | no       | S3-compatible bucket name, required when STORAGE_PROVIDER=s3.                                                                   |
+| `S3_ACCESS_KEY_ID`             | no       | S3-compatible access key id, required when STORAGE_PROVIDER=s3.                                                                 |
+| `S3_SECRET_ACCESS_KEY`         | no       | S3-compatible secret access key, required when STORAGE_PROVIDER=s3.                                                             |
+| `S3_SESSION_TOKEN`             | no       | Optional S3-compatible temporary credential session token.                                                                      |
+| `S3_FORCE_PATH_STYLE`          | no       | Use path-style S3 addressing for endpoints that require it.                                                                     |
+| `CLOUDINARY_CLOUD_NAME`        | no       | Cloudinary cloud name, required when STORAGE_PROVIDER=cloudinary.                                                               |
+| `CLOUDINARY_API_KEY`           | no       | Cloudinary API key, required when STORAGE_PROVIDER=cloudinary.                                                                  |
+| `CLOUDINARY_API_SECRET`        | no       | Cloudinary API secret, required when STORAGE_PROVIDER=cloudinary.                                                               |
+| `UPLOAD_SCANNER_HOST`          | no       | ClamAV daemon host; customer uploads fail closed when this is unset.                                                            |
+| `UPLOAD_SCANNER_PORT`          | no       | ClamAV daemon TCP port.                                                                                                         |
+| `UPLOAD_SCANNER_TIMEOUT_MS`    | no       | Maximum time to scan one customer upload.                                                                                       |
+| `CUSTOMER_UPLOAD_MAX_MB`       | no       | Maximum customer attachment size; limited to 20 MB for ClamAV streaming.                                                        |
 | `MAX_UPLOAD_MB`                | no       | Largest accepted upload, in megabytes.                                                                                          |
 | `CRAWL_MAX_PAGES`              | no       | Maximum pages fetched for one sitemap source.                                                                                   |
 | `CRAWL_RESPECT_ROBOTS`         | no       | Honour `robots.txt` while crawling.                                                                                             |

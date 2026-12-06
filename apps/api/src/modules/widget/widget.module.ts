@@ -22,6 +22,7 @@ import { WidgetFeedbackController } from './widget-feedback.controller';
 import { WidgetMessagesController } from './widget-messages.controller';
 import { WidgetRatingController } from './widget-rating.controller';
 import { WidgetSessionsController } from './widget-sessions.controller';
+import { WidgetUploadsController } from './widget-uploads.controller';
 import { WidgetService } from './widget.service';
 
 /**
@@ -52,6 +53,7 @@ import { WidgetService } from './widget.service';
     WidgetFeedbackController,
     WidgetRatingController,
     WidgetEventsController,
+    WidgetUploadsController,
   ],
   exports: [VisitorTokenService, ChallengeService, WidgetService],
 })

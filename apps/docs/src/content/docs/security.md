@@ -30,6 +30,22 @@ admin. Raw upstream bodies are never stored or returned.
   calls. The detector covers common formats and does not guarantee detection of obfuscated data;
   see [Data handling](/data-handling/) for its exact scope.
 
+## Staff multi-factor authentication
+
+Staff accounts can enable authenticator MFA from **Account → Multi-factor authentication**. TOTP
+secrets are encrypted, each accepted time step is single-use, and recovery codes are hashed and
+single-use. Enabling or disabling MFA is recorded in the workspace audit log. See
+[staff authentication](/security/staff-authentication/) for setup, recovery and key rotation.
+
+## Enterprise identity
+
+Workspace admins can configure OIDC or SAML sign-in and SCIM provisioning. Provider credentials
+are encrypted, OAuth state is short-lived and one-use, and SAML request/assertion replay protection
+uses Postgres. SCIM deprovisioning removes only the workspace membership and invalidates active
+sessions; it does not delete the user or data in another workspace. See
+[Enterprise authentication](/enterprise-auth/) for IdP setup, break-glass access and endpoint
+details.
+
 ## Integration boundaries
 
 - Workspace API keys are hashed, shown only once, scoped to one workspace, and checked against

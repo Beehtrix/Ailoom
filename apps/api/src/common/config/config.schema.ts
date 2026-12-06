@@ -64,6 +64,21 @@ export interface AppConfig {
       }
     | { transport: Extract<EmailTransport, 'resend'>; apiKey: string; from: string };
   storageDir: string;
+  objectStorage: {
+    provider: 'local' | 's3' | 'cloudinary';
+    s3: {
+      endpoint: URL | null;
+      region: string;
+      bucket: string | null;
+      accessKeyId: string | null;
+      secretAccessKey: string | null;
+      sessionToken: string | null;
+      forcePathStyle: boolean;
+    };
+    cloudinary: { cloudName: string | null; apiKey: string | null; apiSecret: string | null };
+  };
+  uploadScanner: { host: string | null; port: number; timeoutMs: number };
+  customerUploadMaxMb: number;
   maxUploadMb: number;
   crawl: { maxPages: number; respectRobots: boolean; userAgent: string };
   providerUrls: { allowPrivate: boolean; allowlist: string[]; denylist: string[] };
@@ -104,6 +119,21 @@ export const CONFIG_ENV_KEYS = [
   'SMTP_SECURE',
   'RESEND_API_KEY',
   'STORAGE_DIR',
+  'STORAGE_PROVIDER',
+  'S3_ENDPOINT',
+  'S3_REGION',
+  'S3_BUCKET',
+  'S3_ACCESS_KEY_ID',
+  'S3_SECRET_ACCESS_KEY',
+  'S3_SESSION_TOKEN',
+  'S3_FORCE_PATH_STYLE',
+  'CLOUDINARY_CLOUD_NAME',
+  'CLOUDINARY_API_KEY',
+  'CLOUDINARY_API_SECRET',
+  'UPLOAD_SCANNER_HOST',
+  'UPLOAD_SCANNER_PORT',
+  'UPLOAD_SCANNER_TIMEOUT_MS',
+  'CUSTOMER_UPLOAD_MAX_MB',
   'MAX_UPLOAD_MB',
   'CRAWL_MAX_PAGES',
   'CRAWL_RESPECT_ROBOTS',
@@ -167,6 +197,7 @@ function url(protocols: readonly string[], example: string): Parser<URL> {
 }
 
 const publicUrl = url(['http:', 'https:'], 'https://support.example.com');
+const objectStorageEndpoint = url(['http:', 'https:'], 'https://storage.example.com');
 const postgresUrl: Parser<string> = (raw) => {
   const parsed = url(['postgres:', 'postgresql:'], 'postgres://user:password@host:5432/db')(raw);
   return parsed instanceof Problem ? parsed : raw;
@@ -183,6 +214,9 @@ function isHost(value: string): boolean {
 
 const host: Parser<string> = (raw) =>
   isHost(raw) ? raw : problem('must be a host name or IP address');
+
+const cloudinaryName: Parser<string> = (raw) =>
+  /^[a-z0-9][a-z0-9_-]{0,254}$/i.test(raw) ? raw : problem('must be a valid Cloudinary cloud name');
 
 function isHostOrCidr(value: string): boolean {
   const [address = '', prefix, ...rest] = value.split('/');
@@ -366,6 +400,31 @@ export const envSchema = z
     SMTP_SECURE: withDefault('false', bool),
     RESEND_API_KEY: optional(text),
     STORAGE_DIR: withDefault('/data/files', absolutePath),
+    STORAGE_PROVIDER: withDefault('local', oneOf(['local', 's3', 'cloudinary'])),
+    S3_ENDPOINT: optional(objectStorageEndpoint),
+    S3_REGION: withDefault('us-east-1', (raw) =>
+      /^[a-z0-9-]{1,63}$/.test(raw) ? raw : problem('must be a valid S3 region'),
+    ),
+    S3_BUCKET: optional((raw) =>
+      /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(raw)
+        ? raw
+        : problem('must be a valid S3 bucket name'),
+    ),
+    S3_ACCESS_KEY_ID: optional((raw) =>
+      raw.length >= 8 && raw.length <= 256 ? raw : problem('must be a valid S3 access key id'),
+    ),
+    S3_SECRET_ACCESS_KEY: optional((raw) =>
+      raw.length >= 8 && raw.length <= 1024 ? raw : problem('must be a valid S3 secret key'),
+    ),
+    S3_SESSION_TOKEN: optional(text),
+    S3_FORCE_PATH_STYLE: withDefault('false', bool),
+    CLOUDINARY_CLOUD_NAME: optional(cloudinaryName),
+    CLOUDINARY_API_KEY: optional(text),
+    CLOUDINARY_API_SECRET: optional(text),
+    UPLOAD_SCANNER_HOST: optional(host),
+    UPLOAD_SCANNER_PORT: withDefault('3310', integer(1, 65535)),
+    UPLOAD_SCANNER_TIMEOUT_MS: withDefault('30000', integer(1000, 120000)),
+    CUSTOMER_UPLOAD_MAX_MB: withDefault('10', integer(1, 20)),
     MAX_UPLOAD_MB: withDefault('20', integer(1, 1024)),
     CRAWL_MAX_PAGES: withDefault('500', integer(1)),
     CRAWL_RESPECT_ROBOTS: withDefault('true', bool),
@@ -388,6 +447,40 @@ export const envSchema = z
     path: ['SMTP_HOST'],
     when: always,
   })
+  .refine(
+    (env) =>
+      env.STORAGE_PROVIDER !== 's3' ||
+      (env.S3_BUCKET !== null &&
+        env.S3_ACCESS_KEY_ID !== null &&
+        env.S3_SECRET_ACCESS_KEY !== null),
+    {
+      error: 'requires S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY',
+      path: ['STORAGE_PROVIDER'],
+      when: always,
+    },
+  )
+  .refine(
+    (env) =>
+      env.STORAGE_PROVIDER !== 'cloudinary' ||
+      (env.CLOUDINARY_CLOUD_NAME !== null &&
+        env.CLOUDINARY_API_KEY !== null &&
+        env.CLOUDINARY_API_SECRET !== null),
+    {
+      error: 'requires CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET',
+      path: ['STORAGE_PROVIDER'],
+      when: always,
+    },
+  )
+  .refine(
+    (env) =>
+      (env.S3_ACCESS_KEY_ID === null && env.S3_SECRET_ACCESS_KEY === null) ||
+      (env.S3_ACCESS_KEY_ID !== null && env.S3_SECRET_ACCESS_KEY !== null),
+    {
+      error: 'S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY must be set together',
+      path: ['S3_ACCESS_KEY_ID'],
+      when: always,
+    },
+  )
   .refine((env) => env.EMAIL_TRANSPORT !== 'resend' || env.RESEND_API_KEY !== null, {
     error: 'is required when EMAIL_TRANSPORT=resend',
     path: ['RESEND_API_KEY'],

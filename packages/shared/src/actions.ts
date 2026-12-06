@@ -54,8 +54,16 @@ export const actionResourceOwnerSchema = z.object({
   identityField: z.enum(['externalId', 'email']),
 });
 
+const actionEndpointSchema = z
+  .url({ protocol: /^https?$/ })
+  .max(2_000)
+  .refine((value) => {
+    const url = new URL(value);
+    return url.username === '' && url.password === '' && url.hash === '';
+  }, 'Endpoints cannot contain credentials or fragments.');
+
 export const actionPreconditionSchema = z.object({
-  endpoint: z.url({ protocol: /^https$/ }).max(2_000),
+  endpoint: actionEndpointSchema,
   query: z.array(botToolQueryBindingSchema).max(30),
   resourceOwner: actionResourceOwnerSchema,
   eligiblePath: actionPathSchema,
@@ -63,7 +71,7 @@ export const actionPreconditionSchema = z.object({
 });
 
 export const actionVerificationSchema = z.object({
-  endpoint: z.url({ protocol: /^https$/ }).max(2_000),
+  endpoint: actionEndpointSchema,
   query: z.array(botToolQueryBindingSchema).max(30),
   resourceOwner: actionResourceOwnerSchema,
   statusPath: actionPathSchema,
@@ -84,7 +92,9 @@ const botActionConfigSchema = z.object({
   name: z.string().regex(/^[a-z][a-zA-Z0-9_]{0,39}$/),
   description: z.string().trim().min(1).max(300),
   enabled: z.boolean().default(false),
-  endpoint: z.url({ protocol: /^https$/ }).max(2_000),
+  endpoint: actionEndpointSchema,
+  /** Routes fixed-origin calls through one workspace-managed private egress connector. */
+  privateConnectionId: z.uuid().nullable().default(null),
   method: z.enum(['POST', 'PUT', 'PATCH', 'DELETE']),
   authHeaderName: z
     .string()
@@ -188,7 +198,19 @@ export const createBotActionSchema = botActionConfigSchema.superRefine((config, 
     ctx.addIssue({
       code: 'custom',
       path: ['endpoint'],
-      message: 'The action and its read checks must use one fixed public HTTPS origin.',
+      message: 'The action and its read checks must use one fixed origin.',
+    });
+  }
+  if (
+    config.privateConnectionId === null &&
+    [config.endpoint, config.precondition.endpoint, config.verification.endpoint].some(
+      (endpoint) => new URL(endpoint).protocol !== 'https:',
+    )
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['privateConnectionId'],
+      message: 'HTTP endpoints require a private egress connection.',
     });
   }
 

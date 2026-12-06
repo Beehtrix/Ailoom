@@ -117,6 +117,14 @@ actions or arbitrary URLs.
 The widget uses native links, buttons, labels, and form controls with visible keyboard focus. The
 cards carousel can be scrolled horizontally on touch screens or with its previous/next controls.
 
+## Customer attachments
+
+Visitors can attach a supported document or image to a conversation when the instance has a
+reachable ClamAV scanner. Files are checked by signature and size, and remain scoped to the
+visitor, bot, workspace, and conversation. Image OCR runs locally; extracted text is shown to the
+visitor to review before it can be sent as a message. See [Customer uploads](/customer-uploads/)
+for supported formats, storage backends, scanner configuration, and retention behavior.
+
 ## Content Security Policy
 
 If the host page sends a CSP, allow the platform origin for scripts and connections:

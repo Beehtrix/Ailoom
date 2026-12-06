@@ -44,7 +44,7 @@ changing a variable.
 | `SMTP_PASS`                    | no       | SMTP password.                                                                                                                  |
 | `SMTP_SECURE`                  | no       | `true` for implicit TLS (usually port 465), `false` for STARTTLS.                                                               |
 | `RESEND_API_KEY`               | no       | Resend API key. Required for `EMAIL_TRANSPORT=resend`.                                                                          |
-| `STORAGE_DIR`                  | no       | Absolute path for uploaded files; the compose stack mounts `/data/files`.                                                       |
+| `STORAGE_DIR`                  | no       | Absolute path for local file storage; the compose stack mounts `/data/files`.                                                   |
 | `STORAGE_PROVIDER`             | no       | Blob backend: local, s3 for any S3-compatible service (including R2), or cloudinary.                                            |
 | `S3_ENDPOINT`                  | no       | Optional S3-compatible endpoint; set it for R2, MinIO, or another compatible API.                                               |
 | `S3_REGION`                    | no       | S3 region; Cloudflare R2 uses `auto`.                                                                                           |

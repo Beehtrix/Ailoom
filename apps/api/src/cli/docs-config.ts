@@ -42,7 +42,7 @@ const DESCRIPTIONS: Record<ConfigEnvKey, string> = {
   SMTP_PASS: 'SMTP password.',
   SMTP_SECURE: '`true` for implicit TLS (usually port 465), `false` for STARTTLS.',
   RESEND_API_KEY: 'Resend API key. Required for `EMAIL_TRANSPORT=resend`.',
-  STORAGE_DIR: 'Absolute path for uploaded files; the compose stack mounts `/data/files`.',
+  STORAGE_DIR: 'Absolute path for local file storage; the compose stack mounts `/data/files`.',
   STORAGE_PROVIDER:
     'Blob backend: local, s3 for any S3-compatible service (including R2), or cloudinary.',
   S3_ENDPOINT: 'Optional S3-compatible endpoint; set it for R2, MinIO, or another compatible API.',

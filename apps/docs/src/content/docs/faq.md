@@ -7,7 +7,7 @@ description: Frequently asked questions about self-hosting and using AiLoom
 
 ### What is AiLoom?
 
-AiLoom is a self-hosted AI customer support platform. An AI agent answers customers first, grounded in your own knowledge base, and escalates to a human team when it can't help. Everything runs from a single `docker compose up` with your own model keys or fully local models.
+AiLoom is a self-hosted AI customer support platform with a shared human inbox. It answers from your knowledge, can start specifically configured customer tasks through reviewed APIs, and hands conversations to your team when a person is needed. You run it on your own infrastructure and choose hosted or local model providers.
 
 ### Is AiLoom production-ready?
 
@@ -19,7 +19,7 @@ infrastructure.
 
 ### What does it cost to run?
 
-There is no platform fee. You pay only for the model provider APIs you use (or nothing if you use Ollama or the built-in local embedding model), plus the cost of hosting one server.
+There is no platform fee. Budget for hosting, any model APIs you use, and optional services such as email delivery, CRM access, malware scanning, or external file storage. Local models and local file storage can avoid some provider charges, but still use your infrastructure.
 
 ## Self-hosting
 
@@ -29,7 +29,7 @@ There is no platform fee. You pay only for the model provider APIs you use (or n
 
 ### Do I need Redis or a separate vector database?
 
-No. Phase 1 uses a single PostgreSQL 18 database with pgvector for vectors, pg-boss for background jobs, and LISTEN/NOTIFY for real-time updates. Redis is not required.
+No. AiLoom uses a single PostgreSQL 18 database with pgvector for vectors, pg-boss for background jobs, and LISTEN/NOTIFY for real-time updates. Redis is not required.
 
 ### Can I run it fully offline / with local models?
 
@@ -39,21 +39,22 @@ Yes. Ollama is supported via an optional compose profile (`--profile ollama`), a
 
 ### Where is data stored?
 
-Everything lives in PostgreSQL (relational data, vectors, job queue). Uploaded files live on local disk under `/data` inside the `api` container (configurable via `STORAGE_DIR`).
+PostgreSQL stores relational data, vectors, job state, and upload metadata. File contents use the configured storage backend: local disk, AWS S3 or an S3-compatible service such as Cloudflare R2 or MinIO, or Cloudinary. See [Customer uploads](/customer-uploads/) for provider setup and the [data handling guide](/data-handling/) for what leaves your instance.
 
 ### How do I back up and restore?
 
-Use `deploy/scripts/backup.sh` and `deploy/scripts/restore.sh`. See [Backups and restore](/backups/), including the restore drill checklist.
+Use `deploy/scripts/backup.sh` and `deploy/scripts/restore.sh`. The scripts include the local file volume; if you use S3-compatible storage or Cloudinary, back up and restore those objects separately. See [Backups and restore](/backups/), including the restore drill checklist.
 
 ### Is my data private?
 
-Yes. You self-host, so your data and conversations never leave your infrastructure unless you configure an external model provider. Provider requests send message content to that provider's API — review their terms if that matters to you.
+You control the instance, but data can leave it when you configure external services. Model and integration calls send the fields needed for those operations; S3-compatible storage or Cloudinary receives uploaded file bytes when selected; email and malware-scanning services process their respective content. Private egress sends a pinned action request from the registered agent to your API host. Review the [data handling guide](/data-handling/) and each provider's terms and retention controls.
 
 ### What happens when I connect a CRM?
 
-AiLoom sends one-way contact updates, handoff work items, and compact close activities to the
-selected CRM. Transcript sharing is off by default, and prompts, traces, credentials, and hidden
-instructions are never shared. See the [integrations guide](/integrations/).
+AiLoom sends one-way contact updates and, for supported providers, compact conversation context
+only to fields an admin maps. Zendesk can also create a private handoff ticket. Native CRM sync
+does not send the full transcript, prompts, traces, credentials, or hidden instructions. See the
+[integrations guide](/integrations/).
 
 ## AI and knowledge
 
@@ -69,11 +70,23 @@ Yes. Changing a bot's `embedding_model` triggers a re-embed job (`pending_embedd
 
 If no knowledge chunk passes the retrieval threshold, the bot answers with its configured `fallback_message` or offers a handoff to a human, depending on `no_answer_behavior`. Unanswered questions surface in the admin usage page so you can improve your knowledge base.
 
+### Can AiLoom change customer data?
+
+Admins can configure a controlled action for a specific operation on a customer-owned API. Each action has fixed endpoints and schemas, eligibility and ownership checks, customer confirmation, optional agent approval, idempotency, and read-back verification. It is separate from read-only HTTP and MCP tools. A private egress agent can reach a customer API that is not publicly accessible. AiLoom does not provide arbitrary model-selected URLs or general-purpose account access. See [Controlled actions](/controlled-actions/) and [Private egress](/private-egress/).
+
+### Can visitors attach files?
+
+Yes. The widget accepts supported document and image types up to the configured size limit. A reachable ClamAV scanner is required; uploads fail closed if scanning is unavailable. Image OCR runs locally, and extracted text is shown to the visitor for review before it can be sent as a message. See [Customer uploads](/customer-uploads/).
+
 ## Accounts and access
 
 ### What roles exist?
 
-Owner, admin, and agent. Owners manage billing-level settings, members, and credentials. Admins manage bots, knowledge, and prompts. Agents handle conversations and handoffs. See the [permission matrix](https://github.com/li4nee/ailoom/blob/main/docs/spec.md#permission-matrix-phase-1) in the specification.
+Owner, admin, and agent. Owners manage workspace ownership, members, and credentials. Admins manage bots, knowledge, and prompts. Agents handle conversations and handoffs. See the [permission matrix](https://github.com/li4nee/ailoom/blob/main/docs/spec.md#permission-matrix-phase-1) in the original specification.
+
+### Can staff use MFA, SSO, or SCIM?
+
+Staff can enroll in TOTP multi-factor authentication. Workspace admins can configure OIDC or SAML sign-in and SCIM user provisioning; federation role mapping can grant `admin` or `agent`, while `owner` stays under AiLoom control. See [Staff authentication](/security/staff-authentication/) and [Enterprise authentication](/enterprise-auth/).
 
 ### Can I invite teammates?
 

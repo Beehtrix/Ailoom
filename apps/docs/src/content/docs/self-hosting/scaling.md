@@ -5,11 +5,11 @@ description: Host sizing, PgBouncer, and the supported single-host topology
 
 ## Recommended host
 
-| Resource | Minimum                            | Recommended                      |
-| -------- | ---------------------------------- | -------------------------------- |
-| CPU      | 2 vCPU                             | 2 vCPU                           |
-| RAM      | 2 GB with `LOCAL_EMBEDDINGS=false` | 4 GB                             |
-| Disk     | 10 GB                              | 20 GB plus knowledge and uploads |
+| Resource | Minimum                            | Recommended                                                    |
+| -------- | ---------------------------------- | -------------------------------------------------------------- |
+| CPU      | 2 vCPU                             | 2 vCPU                                                         |
+| RAM      | 2 GB with `LOCAL_EMBEDDINGS=false` | 4 GB                                                           |
+| Disk     | 10 GB                              | 20 GB plus knowledge and uploads when using local file storage |
 
 The built-in ONNX embedder is the main memory consumer. Disable it on small hosts and use a
 provider embedding model.
@@ -48,5 +48,6 @@ connection (PnP-style clients usually need `?statement_cache_size=0`).
 
 ## Backups and upgrades
 
-Size the backup window for `pg_dump` plus the files tarball. Backups run while the worker is
-writing; see [Backups](/backups/) and [Upgrades](/upgrades/).
+Size the backup window for `pg_dump` plus the local files tarball. With S3-compatible or
+Cloudinary storage, also plan for the provider-side object backup and restore. Backups run while
+the worker is writing; see [Backups](/backups/) and [Upgrades](/upgrades/).

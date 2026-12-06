@@ -54,9 +54,9 @@ it.
 
 Internal notes are visible to everyone in the workspace and never to the customer. Notes are stored
 separately from messages, do not change conversation activity or trigger visitor delivery, and are
-excluded from email, webhooks, CRM transcript sharing, search, and default AI context. Authors can
-edit or delete their notes; owners and admins can moderate all notes. Deletion clears the note text
-and leaves a tombstone for the timeline.
+excluded from email, webhooks, CRM payloads, search, and default AI context. Authors can edit or
+delete their notes; owners and admins can moderate all notes. Deletion clears the note text and
+leaves a tombstone for the timeline.
 
 ## AI summaries and suggested replies
 

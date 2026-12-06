@@ -6,15 +6,19 @@
 [![Docs: CC-BY-4.0](https://img.shields.io/badge/docs-CC--BY--4.0-lightgrey)](LICENSING.md)
 [![Status: public beta](https://img.shields.io/badge/status-public--beta-orange)](#status)
 
-**Self-hosted AI customer support with a shared human inbox.** AiLoom answers from your support knowledge, shows its sources, and hands conversations to your team when a person is needed.
+**Self-hosted AI customer support with a shared human inbox and controlled actions.** AiLoom answers from your support knowledge, shows its sources, completes approved customer tasks through reviewed APIs, and hands conversations to your team when a person is needed.
 
 [Get started](https://li4nee.github.io/Ailoom/getting-started/) · [Browse the docs](https://li4nee.github.io/Ailoom/) · [Contribute](CONTRIBUTING.md)
 
-## Watch the complete product demo
+## Watch the core product demo
 
-[![AiLoom product demo: hosting, bring your own model key, knowledge, widget, human handoff, tools, CRM, and operating limits](docs/assets/full-product-demo-poster.jpg)](https://youtu.be/rStF1bNelOM)
+[![AiLoom core product demo: hosting, bring your own model key, knowledge, widget, human handoff, read-only tools, CRM, and operating limits](docs/assets/full-product-demo-poster.jpg)](https://youtu.be/rStF1bNelOM)
 
 [Watch the 8–9 minute narrated demo on YouTube](https://youtu.be/rStF1bNelOM) · [Download MP4](videos/ailoom-tour/full-demo/renders/full-product-demo.mp4) · [English captions](videos/ailoom-tour/full-demo/full-product-demo.en.vtt) · [Watch the 80-second overview](videos/ailoom-tour/renders/ailoom-product-tour.mp4) · [Browse each workflow](https://li4nee.github.io/Ailoom/#explore-the-product)
+
+This recording covers the core inbox and read-only lookup workflows. It predates controlled actions,
+private egress, enterprise sign-in, and customer attachments; the current guides below describe
+those capabilities.
 
 <details>
 <summary>Browse all 16 chapters</summary>
@@ -43,6 +47,9 @@
 - **Grounded support:** index help pages, files, and text; test retrieval; inspect answer sources and traces.
 - **A complete support flow:** embed a branded widget with citations, handoff, feedback, cards, carousels, quick replies, and bounded forms.
 - **A team inbox:** route work with agent presence, capacity limits, and response or resolution targets.
+- **Controlled customer tasks:** let a bot start a reviewed API action with validated inputs, customer confirmation, optional agent approval, idempotency, and read-back verification. Use a private egress agent when the customer API is reachable only inside a private network.
+- **Customer attachments:** accept scoped visitor uploads after malware scanning, with local OCR for visitor-reviewed image text. Store files locally, in Cloudinary, or in AWS S3 and compatible object storage such as Cloudflare R2 and MinIO.
+- **Enterprise staff access:** support authenticator MFA, OIDC or SAML sign-in, and SCIM provisioning with workspace-scoped role mapping.
 - **Operational visibility:** review knowledge gaps, model use, cost, latency, prompt releases, and retrieval evaluations.
 - **Privacy controls:** choose whether email, phone, payment-card, and credential values are redacted from new transcripts and before AI or tool requests.
 - **Self-hosted by design:** run on PostgreSQL with pgvector and connect a supported hosted or local model provider.
@@ -95,11 +102,20 @@ Sign in at `http://localhost:5173` with `dev@example.com` / `devpassword`. The s
 
 The Docker Compose deployment uses Caddy, a NestJS API, a background worker, and PostgreSQL with pgvector. PostgreSQL also stores background jobs and powers live inbox updates, so a separate Redis or vector database is not required. See the [architecture guide](https://li4nee.github.io/Ailoom/architecture/) for the system and request-flow diagrams.
 
-### Tools and MCP
+### Read-only tools and controlled actions
 
-Admins can configure fixed HTTPS GET lookups or select one reviewed, read-only tool on a remote MCP server. Each tool has bounded inputs, an output-field allowlist, timeouts, and a per-answer call limit. The model cannot choose a destination or perform write actions. AiLoom is an outbound MCP client; it does not expose an MCP server. If a tool is unavailable, the assistant can continue with other evidence or follow the configured fallback behavior.
+Read-only HTTP and remote MCP tools use fixed destinations, bounded inputs, output-field allowlists,
+timeouts, and per-answer call limits. The model cannot choose their destination or turn them into
+write requests. AiLoom is an outbound MCP client; it does not expose an MCP server.
 
-See [Bot API tools](https://li4nee.github.io/Ailoom/tool-calling/) for configuration, limits, and data handling.
+Controlled actions are a separate, admin-reviewed workflow for specific customer changes. Actions
+use pinned endpoints and schemas, check eligibility and resource ownership, require customer
+confirmation, can require agent approval, and verify the result before returning a receipt. They
+fail closed on ambiguous results rather than retrying a write. Public actions use approved HTTPS
+destinations; [private egress](https://li4nee.github.io/Ailoom/private-egress/) routes a pinned
+customer API through a registered agent. See [read-only tools](https://li4nee.github.io/Ailoom/tool-calling/)
+and [controlled actions](https://li4nee.github.io/Ailoom/controlled-actions/) for the boundaries
+and setup steps.
 
 ## Run locally
 
@@ -157,9 +173,9 @@ See [Contributing](CONTRIBUTING.md) for development and review guidelines.
 ## Documentation
 
 - **Install and operate:** [Getting started](https://li4nee.github.io/Ailoom/getting-started/), [self-hosting](https://li4nee.github.io/Ailoom/self-hosting/), [configuration](https://li4nee.github.io/Ailoom/configuration/), [backups](https://li4nee.github.io/Ailoom/backups/), and [upgrades](https://li4nee.github.io/Ailoom/upgrades/).
-- **Build your support workflow:** [Widget](https://li4nee.github.io/Ailoom/widget/), [agent productivity](https://li4nee.github.io/Ailoom/agent-productivity/), [analytics](https://li4nee.github.io/Ailoom/analytics/), and [knowledge freshness](https://li4nee.github.io/Ailoom/knowledge-freshness/).
+- **Build your support workflow:** [Widget](https://li4nee.github.io/Ailoom/widget/), [customer uploads](https://li4nee.github.io/Ailoom/customer-uploads/), [controlled actions](https://li4nee.github.io/Ailoom/controlled-actions/), [private egress](https://li4nee.github.io/Ailoom/private-egress/), [agent productivity](https://li4nee.github.io/Ailoom/agent-productivity/), [analytics](https://li4nee.github.io/Ailoom/analytics/), and [knowledge freshness](https://li4nee.github.io/Ailoom/knowledge-freshness/).
 - **Review AI behavior:** [Evaluation suite](https://li4nee.github.io/Ailoom/eval-suite/), [answer verification](https://li4nee.github.io/Ailoom/answer-verification/), and [tool calling](https://li4nee.github.io/Ailoom/tool-calling/).
-- **Understand trust and integrations:** [Data handling](https://li4nee.github.io/Ailoom/data-handling/), [security](https://li4nee.github.io/Ailoom/security/), [providers](https://li4nee.github.io/Ailoom/providers/), and [integrations](https://li4nee.github.io/Ailoom/integrations/).
+- **Understand trust and integrations:** [Data handling](https://li4nee.github.io/Ailoom/data-handling/), [security](https://li4nee.github.io/Ailoom/security/), [staff MFA](https://li4nee.github.io/Ailoom/security/staff-authentication/), [enterprise authentication and SCIM](https://li4nee.github.io/Ailoom/enterprise-auth/), [providers](https://li4nee.github.io/Ailoom/providers/), and [integrations](https://li4nee.github.io/Ailoom/integrations/).
 - **Technical references:** [Architecture](docs/architecture.md), [system specification](docs/spec.md), and [ADRs](docs/adr/).
 
 ## Status

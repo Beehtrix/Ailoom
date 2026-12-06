@@ -2,7 +2,7 @@
 
 > Companion to [`spec.md`](./spec.md). The spec says **what** the platform does; this document says **how** it is built, how the code is organized, the standards every change must meet, how the open-source project is run, and the order of work.
 >
-> Status: Draft · Applies to Phase 0 and Phase 1 in detail; later phases only where today's structure must leave room for them.
+> Status: Historical implementation baseline. It documents the original Phase 0 and Phase 1 architecture and build plan; later feature notes and phase references are not a current roadmap. For current behavior and configuration, use the [product documentation](https://li4nee.github.io/Ailoom/), especially [architecture](https://li4nee.github.io/Ailoom/architecture/), [customer uploads](https://li4nee.github.io/Ailoom/customer-uploads/), [controlled actions](https://li4nee.github.io/Ailoom/controlled-actions/), [private egress](https://li4nee.github.io/Ailoom/private-egress/), and [enterprise authentication](https://li4nee.github.io/Ailoom/enterprise-auth/).
 
 ---
 
@@ -39,7 +39,7 @@
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Runtime           | Node 24 LTS                                                                                                                                                                                                                                    | Node 20 reached end of life in April 2026                                                                                                                                |
 | Database          | Postgres 18 + pgvector ≥ 0.8                                                                                                                                                                                                                   | Native `uuidv7()`; iterative HNSW scans fix filtered vector search                                                                                                       |
-| Monorepo          | pnpm 10 workspaces + Turborepo 2                                                                                                                                                                                                               | Strict dependencies (no phantom imports), task caching                                                                                                                   |
+| Monorepo          | pnpm 12 workspaces + Turborepo 2                                                                                                                                                                                                               | Strict dependencies (no phantom imports), task caching                                                                                                                   |
 | ORM               | **TypeORM** (owner preference), raw SQL only where it cannot express the query                                                                                                                                                                 | See spec ADR-001                                                                                                                                                         |
 | Admin auth        | 15-min access JWT (identity only) + 30-day opaque refresh token in `auth_sessions` (rotation, reuse detection); **authorization from Postgres on every request**; `token_version` checked in the same query                                    | Immediate removal/demotion; instant logout-everywhere; one query per request; no Redis; caching deferred until measured                                                  |
 | Admin frontend    | React SPA (Vite), not Next.js                                                                                                                                                                                                                  | No SEO need; no SSR/cookie-path problems; one fewer runtime service                                                                                                      |
@@ -222,7 +222,7 @@ providers/
 
 ### 4.10 Storage
 
-`FileStorage` interface (`put`, `get`, `delete`, `exists`) with a `LocalDiskStorage` implementation in Phase 1 (`STORAGE_DIR`, random keys, no served path). The S3 implementation in Phase 5 is a new class, not a refactor.
+`FileStorage` interface (`put`, `get`, `delete`, `exists`) with local disk, S3-compatible, and Cloudinary implementations. Configure the active provider with `STORAGE_PROVIDER`; see the [customer uploads guide](https://li4nee.github.io/Ailoom/customer-uploads/) for supported options and the [backup guide](https://li4nee.github.io/Ailoom/backups/) for provider-specific backup requirements.
 
 ### 4.11 Time and IDs
 

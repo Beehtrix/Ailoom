@@ -12,10 +12,11 @@ customers what data the instance collects and which providers receive it.
 
 PostgreSQL stores account and workspace records, contacts and their configured identity
 attributes, conversation messages and workflow state, bot instructions, knowledge-source
-metadata and indexed content, generation traces and usage, audit records, and integration
-state. Uploaded source files are stored in the configured file volume (`/data/files` in the
-Compose deployment). Provider and integration credentials are encrypted using
-`ENCRYPTION_KEYS`; losing those keys can make saved credentials unrecoverable.
+metadata and indexed content, generation traces and usage, audit records, integration state,
+and file metadata. File bytes use the selected `STORAGE_PROVIDER`: local disk (`/data/files` in
+the Compose deployment), AWS S3 or an S3-compatible store such as Cloudflare R2 or MinIO, or
+Cloudinary. Provider and integration credentials are encrypted using `ENCRYPTION_KEYS`; losing
+those keys can make saved credentials unrecoverable.
 
 Generation traces can include the prompt version, bot instructions, retrieved content and
 scores, provider and model names, token counts, cost, latency, and outcome. Admins can inspect
@@ -46,11 +47,24 @@ selected for CRM sync or knowledge-source indexing.
   handoff or reply notifications. `EMAIL_TRANSPORT=none` logs email content locally instead
   of delivering it; do not use that mode on a public instance.
 - **CRM and webhooks:** Integrations send their configured contact fields and event payloads.
-  Transcript sharing is off by default and must be explicitly enabled for a CRM connection.
-  Review [Integrations](/integrations/) before connecting a destination.
+  Supported CRM context sync sends only the compact summary and analysis fields that an admin
+  maps; native CRM sync does not send the full transcript. Webhooks use type-specific event
+  payloads. Review [Integrations](/integrations/) before connecting a destination.
 - **Website widget:** The widget sends chat messages and the configured visitor identity
   fields to the AiLoom instance. Only send identity fields your website has verified. See
   [Widget identity](/widget/#identifying-visitors).
+- **Customer attachments:** Upload bytes are sent to the configured ClamAV scanner and file
+  storage backend. When S3-compatible storage or Cloudinary is selected, the object leaves the
+  AiLoom host. Image OCR runs locally in the API container; extracted text is shown to the visitor
+  and is sent to a model only if the visitor chooses to submit it as a message. See
+  [Customer uploads](/customer-uploads/).
+- **Controlled actions:** A confirmed action sends its configured fields to the fixed customer
+  API. With private egress, the encrypted request is delivered to the registered agent, which
+  sends it to the pinned private API and returns the read-back result. See
+  [Controlled actions](/controlled-actions/) and [Private egress](/private-egress/).
+- **Enterprise identity:** OIDC or SAML sign-in exchanges the configured authentication claims
+  with the identity provider. SCIM sends provisioning requests to AiLoom; the IdP supplies user
+  profile and group data. See [Enterprise authentication](/enterprise-auth/).
 
 AiLoom does not control how external providers retain or use data after receiving it. Review
 their current settings and terms directly.
@@ -59,11 +73,12 @@ their current settings and terms directly.
 
 The cleanup worker runs once daily at 03:00 UTC. Current defaults are:
 
-| Data                       | Default                                              | Behavior                                                                                                                                                                                                     |
-| -------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Conversations and messages | Keep indefinitely (`RETENTION_CONVERSATIONS_DAYS=0`) | When enabled, hard-deletes conversations with no message within the configured number of days if they are closed or still AI-owned. Conversations assigned to a person or waiting for a person are retained. |
-| Generation traces          | 90 days                                              | Hard-deletes older traces. Set to `0` to disable cleanup.                                                                                                                                                    |
-| Revoked sessions           | 90 days                                              | Hard-deletes old revoked session records. Set to `0` to disable cleanup.                                                                                                                                     |
+| Data                       | Default                                              | Behavior                                                                                                                                                                                                         |
+| -------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Conversations and messages | Keep indefinitely (`RETENTION_CONVERSATIONS_DAYS=0`) | When enabled, hard-deletes conversations with no message within the configured number of days if they are closed or still AI-owned. Conversations assigned to a person or waiting for a person are retained.     |
+| Generation traces          | 90 days                                              | Hard-deletes older traces. Set to `0` to disable cleanup.                                                                                                                                                        |
+| Revoked sessions           | 90 days                                              | Hard-deletes old revoked session records. Set to `0` to disable cleanup.                                                                                                                                         |
+| Customer attachments       | 30-day expiry timestamp                              | Visitor removal, qualifying conversation retention, and workspace purge delete blobs. Automatic cleanup by attachment expiry is not scheduled in this release; do not treat the timestamp as guaranteed erasure. |
 
 Conversation retention uses the time of the last message, not the creation date. Retention
 deletes primary database records; it does not erase copies already included in backups or
@@ -78,10 +93,12 @@ database, uploaded files, backups, logs, and connected services.
 
 ## Backups, keys, and access
 
-Backups contain the PostgreSQL database and uploaded files, so they can contain conversations,
-contacts, traces, and encrypted provider credentials. Store backups off-host, restrict access,
-encrypt them, and set a deletion schedule. Keep the matching `ENCRYPTION_KEYS` securely
-available for restore, separately from the backup archive. See [Backups and restore](/backups/).
+The bundled backup scripts include PostgreSQL and files in the local `/data/files` volume. They do
+not copy objects from S3-compatible storage or Cloudinary; back up those objects separately and
+include a restore check for the selected backend. Backups can contain conversations, contacts,
+traces, file metadata, and encrypted provider credentials. Store them off-host, restrict access,
+encrypt them, and set a deletion schedule. Keep the matching `ENCRYPTION_KEYS` securely available
+for restore, separately from the backup archive. See [Backups and restore](/backups/).
 
 Use a production email service, restrict signup as appropriate, protect the host and database,
 and limit admin access to people who need to handle conversation data. See [Security](/security/)

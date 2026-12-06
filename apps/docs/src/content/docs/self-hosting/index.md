@@ -72,7 +72,7 @@ Backups are made with `deploy/scripts/backup.sh` and restored with `deploy/scrip
 ### Back up
 
 ```bash
-# plain backup (files + database dump + manifest with SHA-256 checksums)
+# plain backup (local files + database dump + manifest with SHA-256 checksums)
 bash deploy/scripts/backup.sh
 
 # encrypted backup (requires the `age` tool and a recipient public key)
@@ -96,14 +96,14 @@ bash deploy/scripts/restore.sh backups/ailoom-backup-20260101T000000Z --force
 bash deploy/scripts/restore.sh backups/ailoom-backup-20260101T000000Z --identity ~/.ssh/age-key.txt
 ```
 
-The restore script verifies each file's SHA-256 against `manifest.json` (exit 3 on mismatch), refuses to overwrite a non-empty database unless `--force` is given (exit 2), stops `api` and `worker`, restores uploaded files into `/data`, restores PostgreSQL with `pg_restore`, applies pending migrations with the `migrate` service, then restarts `api` and `worker`.
+The restore script verifies each archive's SHA-256 against `manifest.json` (exit 3 on mismatch), refuses to overwrite a non-empty database unless `--force` is given (exit 2), stops `api` and `worker`, restores local files into `/data`, restores PostgreSQL with `pg_restore`, applies pending migrations with the `migrate` service, then restarts `api` and `worker`. The bundled scripts do not back up S3-compatible or Cloudinary objects; back those up and restore them separately when selected.
 
 ### Drill checklist
 
 Run this on a staging instance before trusting backups in production:
 
 - [ ] A backup completes and `manifest.json` lists both archives with valid checksums
-- [ ] Restoring to a fresh database brings conversations, bots, knowledge sources and uploaded files back
+- [ ] Restoring to a fresh database brings conversations, bots, knowledge sources, and files back from the configured backend (restore remote objects separately)
 - [ ] Restoring with `--force` over an existing database replaces it without leaving stale rows
 - [ ] An encrypted backup round-trips with `--identity`
 - [ ] The admin loads after restore and `GET /api/health/ready` returns ready

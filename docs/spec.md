@@ -1,8 +1,10 @@
 # Product & Technical Specification — v1
 
-> Working name: **TBD**. This document uses "the platform" throughout. Replace once a name is chosen.
+> Product name: **AiLoom**. This original spec uses "the platform" as a placeholder throughout.
 >
-> Status: Draft v1.1 · Scope: full vision + detailed Phase 0 and Phase 1 · License: AGPL-3.0-only (server, admin) + MIT (widget, SDKs, shared types)
+> Status: Historical design baseline (v1.1) · Scope: original full vision + detailed Phase 0 and Phase 1 · License: AGPL-3.0-only (server, admin) + MIT (widget, SDKs, shared types)
+>
+> **Current product status:** this spec records the original phase assumptions and is not the current feature inventory. Since it was written, AiLoom has added controlled customer actions, customer uploads with local, S3-compatible, and Cloudinary storage, private egress, staff MFA, OIDC/SAML sign-in, and SCIM provisioning. Phase tables and future-phase notes below are historical planning. For current behavior, use the [product documentation](https://li4nee.github.io/Ailoom/); see the [agentic support roadmap](./superpowers/plans/2026-12-03-agentic-support-roadmap.md) for the implementation plan.
 >
 > Companion document: [`architecture.md`](./architecture.md) holds the engineering architecture, coding standards, open-source repository structure, and the build plan. Where the two overlap, `architecture.md` is authoritative for _how_; this spec is authoritative for _what_.
 
@@ -90,7 +92,7 @@ See [section 28](#28-explicitly-out-of-scope).
 | Persona             | Description                                                                                     |
 | ------------------- | ----------------------------------------------------------------------------------------------- |
 | **Operator**        | Person who self-hosts the platform. Controls env config, backups, upgrades.                     |
-| **Workspace owner** | Creates the workspace, manages billing-level settings, members, credentials.                    |
+| **Workspace owner** | Creates the workspace, manages ownership, members, and credentials.                             |
 | **Workspace admin** | Manages bots, knowledge, prompts, credentials. Cannot delete the workspace or remove the owner. |
 | **Agent**           | Handles conversations and handoffs. Read-only on bots and knowledge.                            |
 | **Visitor**         | End customer chatting through the widget. Unauthenticated in Phase 1 (anonymous visitor token). |
@@ -598,15 +600,15 @@ Phase 1 writes audit entries for credential, membership, bot, prompt, and knowle
 
 **files**
 
-| Column              | Type        | Notes                                         |
-| ------------------- | ----------- | --------------------------------------------- |
-| id                  | uuid PK     |                                               |
-| workspace_id        | uuid        |                                               |
-| storage_key         | text        | local disk path in Phase 1; S3 key in Phase 5 |
-| filename, mime_type | text        |                                               |
-| size_bytes          | bigint      |                                               |
-| sha256              | text        |                                               |
-| created_at          | timestamptz |                                               |
+| Column              | Type        | Notes                                              |
+| ------------------- | ----------- | -------------------------------------------------- |
+| id                  | uuid PK     |                                                    |
+| workspace_id        | uuid        |                                                    |
+| storage_key         | text        | opaque key in the configured file-storage provider |
+| filename, mime_type | text        |                                                    |
+| size_bytes          | bigint      |                                                    |
+| sha256              | text        |                                                    |
+| created_at          | timestamptz |                                                    |
 
 **instance_settings**: instance-wide settings editable by instance admins (10.2).
 
@@ -1382,7 +1384,7 @@ Spend-cap checks are read-then-generate, so concurrent requests can overshoot th
 ### 20.5 Prompt injection posture
 
 - Retrieved content and visitor text are wrapped and labeled as data (13.4).
-- The model has **no tools in Phase 1**, so injection can at worst produce a bad answer, not an action. Tool calling in Phase 3 requires per-tool allowlists, argument validation, confirmation for side-effecting tools, and trace logging.
+- The original Phase 1 design had no model tools. The current product supports bounded read-only HTTP/MCP lookups and separately reviewed controlled actions with confirmation, optional agent approval, and read-back checks. Treat retrieved and visitor content as untrusted; see [tool calling](https://li4nee.github.io/Ailoom/tool-calling/), [controlled actions](https://li4nee.github.io/Ailoom/controlled-actions/), and [security](https://li4nee.github.io/Ailoom/security/) for current boundaries.
 - The system prompt is not secret-bearing (no keys, no internal URLs), so leakage is low impact.
 
 ### 20.5.1 Abuse controls

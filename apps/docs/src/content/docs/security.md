@@ -58,13 +58,27 @@ details.
 - Webhook signatures cover the timestamp and exact raw body. Reject stale timestamps before doing
   any work and compare signatures in constant time.
 - Integration payloads exclude prompts, hidden instructions, generation traces, provider request
-  snapshots, and credentials. Transcript sharing is an explicit per-connection setting and is off
-  by default.
+  snapshots, credentials, and full transcripts. Supported CRM context sync sends only the
+  summary and analysis fields an admin explicitly maps.
 - The widget identity call is authorized by the signed visitor token and is scoped to that token's
   workspace and contact. Verify identity data in the host application before sending it.
 
 See [Integrations](/integrations/) for the event envelope, scopes, provider matrix, and
 disconnection behavior.
+
+## Customer files and action networks
+
+Customer uploads are signature-checked, size-limited, and scanned by ClamAV; an unavailable
+scanner rejects the upload. Downloads are scoped to the visitor conversation or staff workspace.
+File bytes go to the configured storage provider, which may be outside the AiLoom host. Local
+Tesseract OCR returns a bounded preview for the visitor to review. See [Customer uploads](/customer-uploads/)
+and [Data handling](/data-handling/) before enabling attachments.
+
+Controlled actions use reviewed endpoints and schemas, customer ownership checks, configured
+confirmation or approval, and an independent read-back. Public requests use the outbound URL
+policy; private APIs require a registered private egress connection with a pinned origin. The
+agent opens no inbound port and rejects redirects. See [Controlled actions](/controlled-actions/)
+and [Private egress](/private-egress/).
 
 ## Rotating encryption keys
 

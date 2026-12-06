@@ -23,6 +23,15 @@ All AI traffic flows through the `Llm` service, which is the only importer of th
 
 ![System overview](/assets/system-overview.svg)
 
+The overview diagrams show the core deployment. Supporting workflows add three explicit data
+paths: visitor attachments pass through the API and required malware scanner before going to the
+configured local or remote file store; controlled actions use pinned API operations with approval
+and read-back checks; and a private egress agent polls over HTTPS to reach customer APIs on a
+private network without opening an inbound port. OIDC/SAML and SCIM connect workspace access to
+the configured identity provider. See [Customer uploads](/customer-uploads/),
+[Controlled actions](/controlled-actions/), [Private egress](/private-egress/), and
+[Enterprise authentication](/enterprise-auth/) for the trust boundaries and configuration.
+
 ## Chat pipeline
 
 ![Chat pipeline](/assets/chat-pipeline.svg)

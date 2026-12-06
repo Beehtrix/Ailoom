@@ -7,6 +7,10 @@ Integrations are configured per workspace by an owner or admin. AiLoom remains t
 truth for its contacts, conversations, and task outcomes. Native CRM connectors send identified
 contact updates outward. Zendesk can also create an optional private handoff ticket and report
 status changes to delivery history; it does not synchronize or change AiLoom conversation state.
+These CRM connectors are not the mechanism for customer account writes. For reviewed, customer-
+approved changes to a customer-owned API, use [controlled actions](/controlled-actions/) and, for
+private network APIs, the [private egress agent](/private-egress/). These workflows are separate
+from native CRM sync and do not add Shopify or Stripe connectors.
 
 > **CRM connector status:** All eight connectors have offline fake-transport contract tests. HubSpot,
 > Pipedrive, and Intercom have each passed a recorded live contact delivery through AiLoom. Pipedrive

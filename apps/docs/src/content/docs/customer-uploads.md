@@ -16,8 +16,11 @@ and does not directly populate a protected action field. The verified identity a
 for any action still apply.
 
 The widget and inbox provide scoped download links. Downloads are authorized against the visitor's
-conversation or the staff member's workspace. Expired attachments are deleted from storage before
-their metadata is removed; workspace deletion includes upload metadata.
+conversation or the staff member's workspace. Each upload receives a 30-day expiry timestamp, but
+automatic cleanup by that timestamp is not scheduled in this release. If conversation retention is
+enabled, attachments are removed when their conversation qualifies for deletion. Visitors can also
+delete their own attachments, and workspace deletion purges their blobs and metadata. Do not treat
+the expiry timestamp alone as guaranteed erasure.
 
 ## Storage backends
 
@@ -60,6 +63,8 @@ The API image includes Tesseract. OCR runs without temporary files, has a ten-se
 has a bounded output size. If OCR cannot read an image, the image remains attached for the support
 team and no extracted text is presented.
 
-Uploads expire after 30 days. Apply a shorter retention policy when the attachment may contain
-personal, payment, or health information. Visitors can remove their own attachment from the widget;
-staff can download attachments from the inbox, and workspace deletion removes associated files.
+Uploads receive a 30-day expiry timestamp. Apply an appropriate retention process for attachments
+that may contain personal, payment, or health information. Until automatic expiry cleanup is
+available, operators must account for expired objects in their storage procedures. Visitors can
+remove their own attachment from the widget; staff can download attachments from the inbox, and
+conversation retention or workspace deletion removes associated files when configured or requested.

@@ -4,7 +4,7 @@ description: Self-hosted AI support with knowledge-backed answers and a shared h
 template: splash
 hero:
   title: AI support with a human inbox.
-  tagline: Host AiLoom, answer from your knowledge, and hand off to your team in the same chat.
+  tagline: Host an AI support agent that answers from your knowledge, takes approved customer actions, and hands off to your team in the same chat.
   actions:
     - text: Get started
       link: /getting-started/
@@ -44,6 +44,20 @@ import ProductTour from '../../components/ProductTour.astro';
     <p>Set presence, handoff routing, capacity, business hours, and service targets.</p>
   </li>
   <li>
+    <a href="/controlled-actions/">Complete approved customer tasks</a>
+    <p>
+      Review fixed API operations, customer confirmation, agent approval, and verified receipts.
+    </p>
+  </li>
+  <li>
+    <a href="/customer-uploads/">Accept customer attachments</a>
+    <p>Scan visitor uploads, choose compatible object storage, and offer local OCR for review.</p>
+  </li>
+  <li>
+    <a href="/enterprise-auth/">Secure team access</a>
+    <p>Configure staff MFA, OIDC or SAML sign-in, and SCIM provisioning.</p>
+  </li>
+  <li>
     <a href="/eval-suite/">Measure answer quality</a>
     <p>Review retrieval, answer quality, prompt changes, cost, and unanswered questions.</p>
   </li>
@@ -65,6 +79,12 @@ import ProductTour from '../../components/ProductTour.astro';
     <p>Visitors get knowledge-backed replies. Your team can inspect sources and model usage.</p>
   </li>
   <li>
+    <strong>Complete approved tasks</strong>
+    <p>
+      Run a reviewed action only after its checks and required customer or agent approval succeed.
+    </p>
+  </li>
+  <li>
     <strong>Bring in your team</strong>
     <p>Hand off to a shared inbox, where agents continue in the same widget thread.</p>
   </li>
@@ -77,9 +97,12 @@ import ProductTour from '../../components/ProductTour.astro';
 <aside class="docs-boundary">
   <h2>Built for human support teams</h2>
   <p>
-    AiLoom is self-hosted and in public beta. Its tools are admin-configured, read-only lookups;
-    AiLoom does not perform arbitrary account actions or expose an MCP server. Start with the
-    <a href="/getting-started/">setup guide</a> and review the <a href="/faq/">FAQ</a> before using
-    it with customer data.
+    AiLoom is self-hosted and in public beta. Read-only HTTP and MCP tools are separate from
+    controlled actions. Actions use admin-reviewed schemas and fixed destinations, check customer
+    ownership, require the configured approvals, and verify the result. AiLoom does not expose an
+    MCP server or provide a generic model-controlled network tool. Start with the
+    <a href="/getting-started/">setup guide</a>, read the{' '}
+    <a href="/controlled-actions/">action guide</a>, and review the <a href="/faq/">FAQ</a> before
+    using it with customer data.
   </p>
 </aside>

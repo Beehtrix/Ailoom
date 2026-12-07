@@ -35,12 +35,20 @@ const INTEGRATION: IntegrationDto = {
 const WEBHOOK: WebhookDto = {
   id: 'webhook-1',
   workspaceId: WS,
+  destination: 'signed',
   url: 'https://example.com/events',
   events: ['handoff.requested'],
   status: 'active',
   createdAt: '2026-01-01T00:00:00Z',
   updatedAt: '2026-01-01T00:00:00Z',
   lastError: null,
+};
+const SLACK_WEBHOOK: WebhookDto = {
+  ...WEBHOOK,
+  id: 'webhook-slack',
+  destination: 'slack',
+  url: 'https://hooks.slack.com/services/[hidden]',
+  events: ['handoff.requested'],
 };
 const DELIVERY: WebhookDeliveryDto = {
   id: 'delivery-1',
@@ -208,6 +216,37 @@ describe('IntegrationsSettings', () => {
     expect(await screen.findByText(callbackUrl)).toBeInTheDocument();
     expect(await screen.findByText(/^Zendesk status: open/u)).toBeInTheDocument();
     expect(screen.queryByText(/caseSyncSecret|callback-secret/u)).not.toBeInTheDocument();
+  });
+
+  it('creates a Slack destination with only handoff alerts and does not show the incoming URL', async () => {
+    const calls = mockApi({
+      [`GET /api/v1/workspaces/${WS}/integrations`]: [200, []],
+      [`GET /api/v1/workspaces/${WS}/webhooks`]: [200, []],
+      [`POST /api/v1/workspaces/${WS}/webhooks`]: [201, { webhook: SLACK_WEBHOOK }],
+    });
+    renderWithQuery(<IntegrationsSettings workspaceId={WS} />);
+
+    await userEvent.selectOptions(
+      await screen.findByRole('combobox', { name: strings.webhooks.destination }),
+      'slack',
+    );
+    await userEvent.type(
+      screen.getByLabelText(strings.webhooks.url),
+      'https://hooks.slack.com/services/T01234567/B01234567/secret-token',
+    );
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.getByText(strings.webhooks.slackHint)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: strings.webhooks.create }));
+
+    await waitFor(() => {
+      expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
+        destination: 'slack',
+        url: 'https://hooks.slack.com/services/T01234567/B01234567/secret-token',
+        events: ['handoff.requested'],
+      });
+    });
+    expect(screen.queryByText('secret-token')).not.toBeInTheDocument();
   });
 
   it('shows reauthentication and transcript privacy state, and replays failed deliveries', async () => {

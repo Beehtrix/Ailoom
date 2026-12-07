@@ -126,16 +126,19 @@ export {
 } from './integrations.js';
 export {
   WEBHOOK_DELIVERY_STATUSES,
+  WEBHOOK_DESTINATIONS,
   WEBHOOK_STATUSES,
   createWebhookRequestSchema,
   createdWebhookSchema,
   webhookDeliverySchema,
   webhookDeliveryStatusSchema,
+  webhookDestinationSchema,
   webhookSchema,
   webhookStatusSchema,
   type CreateWebhookRequest,
   type CreatedWebhook,
   type WebhookDeliveryDto,
+  type WebhookDestination,
   type WebhookDto,
 } from './webhooks.js';
 export {

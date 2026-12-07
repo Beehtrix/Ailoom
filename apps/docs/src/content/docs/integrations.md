@@ -137,6 +137,16 @@ backoff. Delivery history stores status, response code, duration, attempts, and 
 it never stores the signing secret or full response body. Failed deliveries can be replayed from
 the admin page.
 
+## Slack incoming webhook
+
+In **Workspace → Settings → Integrations**, choose **Slack incoming webhook** and paste a Slack
+incoming webhook URL. AiLoom accepts HTTPS URLs on `hooks.slack.com` and sends only
+`handoff.requested` events. Slack receives a JSON message with a short reason label and a direct
+link to the conversation. The incoming webhook URL is encrypted at rest and masked after saving;
+delete and recreate the destination to replace it. Use **Send test** to post a test message to the
+channel before relying on handoff alerts. See Slack's [incoming webhook documentation](https://api.slack.com/messaging/webhooks)
+for creating and managing the destination URL.
+
 ## Workspace API keys
 
 API keys are shown once, stored as hashes, and scoped to one workspace. Use them as:

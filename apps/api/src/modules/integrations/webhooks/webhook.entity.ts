@@ -11,7 +11,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-import type { IntegrationEventType } from '@app/shared';
+import type { IntegrationEventType, WebhookDestination } from '@app/shared';
 
 import type { WorkspaceId } from '../../../db/ids';
 import { TenantEntity } from '../../../db/tenant-entity';
@@ -20,6 +20,7 @@ import { WorkspaceEntity } from '../../workspaces/entities/workspace.entity';
 @Entity({ name: 'webhooks' })
 @Index('webhooks_workspace_id', ['workspaceId'])
 @Check('webhooks_status_check', `"status" IN ('active','paused')`)
+@Check('webhooks_destination_check', `"destination" IN ('signed','slack')`)
 export class WebhookEntity extends TenantEntity {
   @PrimaryColumn({ type: 'uuid', default: () => 'uuidv7()' })
   override id!: string;
@@ -33,6 +34,9 @@ export class WebhookEntity extends TenantEntity {
 
   @Column({ type: 'text' })
   url!: string;
+
+  @Column({ type: 'text', default: 'signed' })
+  destination!: WebhookDestination;
 
   @Column({ type: 'text', array: true })
   events!: IntegrationEventType[];

@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/error-message';
 import { strings } from '@/strings';
-import { INTEGRATION_EVENT_TYPES, type WebhookDto } from '@app/shared';
+import { INTEGRATION_EVENT_TYPES, type WebhookDestination, type WebhookDto } from '@app/shared';
 
 import {
   useCreateWebhook,
@@ -29,6 +29,7 @@ export function WebhooksSection({
   webhooks: WebhookDto[];
 }) {
   const [url, setUrl] = useState('');
+  const [destination, setDestination] = useState<WebhookDestination>('signed');
   const [events, setEvents] = useState<string[]>(['handoff.requested']);
   const [newSecret, setNewSecret] = useState<string | null>(null);
   const create = useCreateWebhook(workspaceId);
@@ -52,52 +53,85 @@ export function WebhooksSection({
             onSubmit={(event) => {
               event.preventDefault();
               create.mutate(
-                { url, events: events as (typeof INTEGRATION_EVENT_TYPES)[number][] },
+                {
+                  destination,
+                  url,
+                  events:
+                    destination === 'slack'
+                      ? ['handoff.requested']
+                      : (events as (typeof INTEGRATION_EVENT_TYPES)[number][]),
+                },
                 {
                   onSuccess: (created) => {
                     setUrl('');
                     setEvents(['handoff.requested']);
-                    setNewSecret(created.secret);
+                    setNewSecret(created.secret ?? null);
                   },
                 },
               );
             }}
           >
             <label className="block space-y-1 text-sm">
+              <span>{strings.webhooks.destination}</span>
+              <select
+                aria-label={strings.webhooks.destination}
+                className="h-10 w-full rounded-md border bg-background px-3"
+                value={destination}
+                onChange={(event) => {
+                  setDestination(event.target.value as WebhookDestination);
+                  setNewSecret(null);
+                }}
+              >
+                <option value="signed">{strings.webhooks.destinations.signed}</option>
+                <option value="slack">{strings.webhooks.destinations.slack}</option>
+              </select>
+            </label>
+            <label className="block space-y-1 text-sm">
               <span>{strings.webhooks.url}</span>
               <Input
                 type="url"
                 required
-                placeholder="https://example.com/ailoom"
+                placeholder={
+                  destination === 'slack'
+                    ? 'https://hooks.slack.com/services/…'
+                    : 'https://example.com/ailoom'
+                }
                 value={url}
                 onChange={(event) => {
                   setUrl(event.target.value);
                 }}
               />
             </label>
-            <fieldset className="space-y-2">
-              <legend className="text-sm">{strings.webhooks.events}</legend>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {INTEGRATION_EVENT_TYPES.map((eventType) => (
-                  <label key={eventType} className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={events.includes(eventType)}
-                      onChange={(event) => {
-                        setEvents((current) =>
-                          event.target.checked
-                            ? [...current, eventType]
-                            : current.filter((item) => item !== eventType),
-                        );
-                      }}
-                    />
-                    {eventType}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            {destination === 'slack' ? (
+              <p className="text-sm text-muted-foreground">{strings.webhooks.slackHint}</p>
+            ) : (
+              <fieldset className="space-y-2">
+                <legend className="text-sm">{strings.webhooks.events}</legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {INTEGRATION_EVENT_TYPES.map((eventType) => (
+                    <label key={eventType} className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={events.includes(eventType)}
+                        onChange={(event) => {
+                          setEvents((current) =>
+                            event.target.checked
+                              ? [...current, eventType]
+                              : current.filter((item) => item !== eventType),
+                          );
+                        }}
+                      />
+                      {eventType}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             <FormAlert message={create.isError ? errorMessage(create.error) : null} />
-            <Button type="submit" disabled={create.isPending || events.length === 0}>
+            <Button
+              type="submit"
+              disabled={create.isPending || (destination === 'signed' && events.length === 0)}
+            >
               {create.isPending ? strings.webhooks.creating : strings.webhooks.create}
             </Button>
           </form>
@@ -137,7 +171,9 @@ export function WebhookCard({
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <CardTitle className="break-all text-base">{webhook.url}</CardTitle>
+            <CardTitle className="break-all text-base">
+              {webhook.destination === 'slack' ? strings.webhooks.slackCardTitle : webhook.url}
+            </CardTitle>
             <CardDescription>{webhook.events.join(', ')}</CardDescription>
           </div>
           <Badge variant={webhook.status === 'active' ? 'default' : 'secondary'}>

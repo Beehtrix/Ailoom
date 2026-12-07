@@ -8,6 +8,7 @@ export function toWebhookDto(row: WebhookEntity): WebhookDto {
   return {
     id: row.id,
     workspaceId: row.workspaceId,
+    destination: row.destination,
     url: row.url,
     events: row.events,
     status: row.status,

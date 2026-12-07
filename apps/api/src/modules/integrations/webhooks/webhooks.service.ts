@@ -22,6 +22,7 @@ import { asWorkspaceId, type WorkspaceId } from '../../../db/ids';
 import { JobsService } from '../../../jobs';
 import { integrationEventEnvelopeSchema } from '../integration-events';
 import { OutboxRepository } from '../outbox.repository';
+import { slackHandoffText, slackWebhookDisplayUrl } from './slack-webhook';
 import type { WebhookDeliveryEntity } from './webhook-delivery.entity';
 import { WEBHOOK_DELIVERY_JOB } from './webhook-delivery.job';
 import { signWebhook } from './webhook-signature';
@@ -67,13 +68,18 @@ export class WebhooksService {
   ): Promise<CreatedWebhook> {
     const parsed = createWebhookRequestSchema.safeParse(input);
     if (!parsed.success) throw new AppError('validation_failed', { cause: parsed.error });
-    const secret = `whsec_${randomToken(32)}`;
-    const sealed = this.secrets.seal(secret);
+    const signedSecret = parsed.data.destination === 'signed' ? `whsec_${randomToken(32)}` : null;
+    const sealed = this.secrets.seal(signedSecret ?? parsed.data.url);
+    const safeUrl =
+      parsed.data.destination === 'slack'
+        ? slackWebhookDisplayUrl(parsed.data.url)
+        : parsed.data.url;
     const webhook = await this.ds.transaction(async (manager) => {
       const created = await this.webhooks.insertWebhook(
         workspaceId,
         {
-          url: parsed.data.url,
+          url: safeUrl,
+          destination: parsed.data.destination,
           events: [...new Set(parsed.data.events)],
           status: 'active',
           ...this.secretColumns(sealed),
@@ -88,19 +94,32 @@ export class WebhooksService {
           action: 'webhook.created',
           targetType: 'webhook',
           targetId: created.id,
-          metadata: { url: created.url, events: created.events },
+          metadata: {
+            destination: created.destination,
+            url: created.url,
+            events: created.events,
+          },
         },
         manager,
       );
       return created;
     });
-    return { webhook: toWebhookDto(webhook), secret };
+    return {
+      webhook: toWebhookDto(webhook),
+      ...(signedSecret === null ? {} : { secret: signedSecret }),
+    };
   }
 
   async rotate(workspaceId: WorkspaceId, actorUserId: string, id: string): Promise<CreatedWebhook> {
     const secret = `whsec_${randomToken(32)}`;
     const webhook = await this.ds.transaction(async (manager) => {
       const existing = await this.webhooks.getById(workspaceId, id, 'not_found', manager);
+      if (existing.destination === 'slack') {
+        throw new AppError('conflict', {
+          message:
+            'To replace a Slack incoming webhook URL, delete this destination and create it again.',
+        });
+      }
       const updated = await this.webhooks.updateById(
         workspaceId,
         id,
@@ -245,14 +264,29 @@ export class WebhooksService {
       version: 1,
       data: event.data,
     });
-    const body = JSON.stringify(envelope);
-    const timestamp = String(Math.floor(this.clock.now().getTime() / 1000));
     const secret = this.secrets.open({
       ciphertext: webhook.secretCiphertext,
       iv: webhook.secretIv,
       tag: webhook.secretTag,
       keyVersion: webhook.keyVersion,
     });
+    const isSlack = webhook.destination === 'slack';
+    if (isSlack && envelope.type !== 'handoff.requested') {
+      throw new AppError('conflict', {
+        message: 'Slack destinations only support handoff events.',
+      });
+    }
+    const body = isSlack
+      ? JSON.stringify({
+          text: slackHandoffText(
+            envelope.data,
+            envelope.aggregateId,
+            envelope.workspaceId,
+            this.config.publicUrl,
+          ),
+        })
+      : JSON.stringify(envelope);
+    const timestamp = String(Math.floor(this.clock.now().getTime() / 1000));
     const attempt = delivery.attemptCount + 1;
     const started = this.clock.now();
     await this.deliveries.updateById(workspaceId, delivery.id, {
@@ -263,16 +297,18 @@ export class WebhooksService {
     delivery.attemptCount = attempt;
     try {
       const response = await safeFetch(
-        webhook.url,
+        isSlack ? secret : webhook.url,
         {
           method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            'x-ailoom-event-id': event.id,
-            'x-ailoom-event-type': event.type,
-            'x-ailoom-timestamp': timestamp,
-            'x-ailoom-signature': signWebhook(timestamp, body, secret),
-          },
+          headers: isSlack
+            ? { 'content-type': 'application/json' }
+            : {
+                'content-type': 'application/json',
+                'x-ailoom-event-id': event.id,
+                'x-ailoom-event-type': event.type,
+                'x-ailoom-timestamp': timestamp,
+                'x-ailoom-signature': signWebhook(timestamp, body, secret),
+              },
           body,
         },
         webhookPolicy(this.config),
@@ -326,6 +362,22 @@ export class WebhooksService {
       tag: webhook.secretTag,
       keyVersion: webhook.keyVersion,
     });
+    if (webhook.destination === 'slack') {
+      const body = JSON.stringify({
+        text: 'AiLoom webhook test succeeded. Handoff alerts are connected.',
+      });
+      const response = await safeFetch(
+        secret,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body,
+        },
+        webhookPolicy(this.config),
+      );
+      await response.arrayBuffer();
+      return { ok: response.status >= 200 && response.status < 300, statusCode: response.status };
+    }
     const body = JSON.stringify({
       type: 'webhook.test',
       id: newId(),

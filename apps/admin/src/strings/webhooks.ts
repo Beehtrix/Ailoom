@@ -1,15 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export const webhooks = {
   title: 'Outbound webhooks',
-  intro: 'Send signed, versioned workspace events to your systems. Secrets are shown only once.',
+  intro:
+    'Send signed, versioned workspace events to your systems or route handoff alerts to Slack.',
   add: 'Add webhook',
-  addIntro: 'Select only the events this endpoint needs.',
+  addIntro: 'Choose a signed endpoint or connect a Slack incoming webhook.',
+  destination: 'Destination type',
+  destinations: { signed: 'Signed webhook', slack: 'Slack incoming webhook' },
+  slackHint:
+    'Slack destinations only receive handoff alerts. The incoming URL is encrypted and hidden after saving.',
   url: 'Endpoint URL',
   events: 'Events',
   create: 'Create webhook',
   creating: 'Creating…',
   secretTitle: 'Save this signing secret now',
   secretHint: 'AiLoom cannot show it again. Verify the X-AiLoom-Signature header with this secret.',
+  slackCardTitle: 'Slack incoming webhook',
   test: 'Send test',
   testing: 'Sending…',
   testOk: 'Test delivery accepted.',

@@ -156,6 +156,45 @@ describe('widget handoff and feedback', () => {
     expect(outbox[0]?.data).not.toHaveProperty('requester');
   });
 
+  it('explains an unavailable handoff and accepts an email afterward without duplicating it', async () => {
+    const bot = await createBot();
+    const { token, contactId } = await session(bot);
+    const conversationId = await conversation(token);
+    await t.ds.query(
+      `UPDATE memberships
+          SET presence_state = 'offline', presence_expires_at = NULL
+        WHERE workspace_id = $1`,
+      [workspaceId],
+    );
+
+    const first = await handoff(token, conversationId, {});
+
+    expect(first.status).toBe(200);
+    expect(first.body).toMatchObject({ status: 'needs_human', emailRequested: true });
+    expect((first.body as { handoffMessage: string }).handoffMessage).toContain(
+      'No support agent is online right now.',
+    );
+    expect((first.body as { handoffMessage: string }).handoffMessage).toContain(
+      'Please leave your email so our team can follow up.',
+    );
+
+    const followup = await handoff(token, conversationId, { email: 'visitor@example.com' });
+
+    expect(followup.status).toBe(200);
+    expect(followup.body).toMatchObject({ status: 'needs_human', emailRequested: false });
+    const contact = await t.ds.query<{ email: string | null }[]>(
+      `SELECT email FROM contacts WHERE id = $1`,
+      [contactId],
+    );
+    expect(contact[0]?.email).toBe('visitor@example.com');
+    const requests = await t.ds.query<{ count: number }[]>(
+      `SELECT count(*)::int AS count FROM messages
+        WHERE conversation_id = $1 AND role = 'system'`,
+      [conversationId],
+    );
+    expect(requests[0]?.count).toBe(1);
+  });
+
   it('includes only a verified email as the Zendesk handoff requester', async () => {
     const bot = await createBot();
     const { token, contactId } = await session(bot);

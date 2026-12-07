@@ -76,7 +76,7 @@ export interface WidgetClient {
   handoff(
     conversationId: string,
     email?: string,
-  ): Promise<{ status: ConversationStatus; handoffMessage: string }>;
+  ): Promise<{ status: ConversationStatus; handoffMessage: string; emailRequested: boolean }>;
   feedback(messageId: string, rating: 1 | -1): Promise<void>;
   rateConversation(conversationId: string, score: number, comment?: string): Promise<void>;
   uploadFile(
@@ -295,8 +295,13 @@ export function createClient(options: CreateClientOptions): WidgetClient {
       const body = (await json(response)) as {
         status: ConversationStatus;
         handoffMessage: string;
+        emailRequested: boolean;
       };
-      return { status: body.status, handoffMessage: body.handoffMessage };
+      return {
+        status: body.status,
+        handoffMessage: body.handoffMessage,
+        emailRequested: body.emailRequested,
+      };
     },
 
     async feedback(messageId, rating) {

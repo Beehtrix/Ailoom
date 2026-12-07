@@ -48,7 +48,7 @@ export class WidgetConversationsController {
     @CurrentVisitor() visitor: CurrentVisitorData,
     @Param('conversationId') conversationId: string,
     @Body() body: unknown,
-  ): Promise<{ status: ConversationStatus; handoffMessage: string }> {
+  ): Promise<{ status: ConversationStatus; handoffMessage: string; emailRequested: boolean }> {
     return this.widget.handoff(visitor, conversationId, body);
   }
 

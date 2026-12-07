@@ -18,7 +18,7 @@
   "handoffOfferQuestion": "Would you like to talk to a person?",
   "handoffYes": "Yes, connect me",
   "handoffNo": "No, keep chatting",
-  "emailPrompt": "Your email (optional)",
+  "emailPrompt": "Your email (optional) so our team can follow up",
   "emailPlaceholder": "you@example.com",
   "emailSkip": "Skip",
   "helpful": "Helpful",

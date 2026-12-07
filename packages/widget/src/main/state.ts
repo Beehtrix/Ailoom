@@ -17,6 +17,7 @@ export interface WidgetState {
   checkingTool: boolean;
   handoffOffer: { messageId: string } | null;
   emailPrompt: boolean;
+  handoffEmailFollowup: boolean;
   ratingSubmitted: boolean;
   ratingDismissed: boolean;
 }
@@ -36,7 +37,13 @@ export type WidgetAction =
   | { type: 'liveMessage'; message: WidgetMessage }
   | { type: 'statusChanged'; status: ConversationStatus }
   | { type: 'handoffRequested' }
-  | { type: 'handoffConfirmed'; handoffMessage: string }
+  | {
+      type: 'handoffConfirmed';
+      status: ConversationStatus;
+      handoffMessage: string;
+      emailRequested: boolean;
+    }
+  | { type: 'handoffEmailFinished' }
   | { type: 'feedbackSet'; messageId: string; rating: 1 | -1 }
   | { type: 'ratingSubmitted' }
   | { type: 'ratingDismissed' }
@@ -55,6 +62,7 @@ export function initialState(): WidgetState {
     checkingTool: false,
     handoffOffer: null,
     emailPrompt: false,
+    handoffEmailFollowup: false,
     ratingSubmitted: false,
     ratingDismissed: false,
   };
@@ -183,6 +191,9 @@ export function reducer(state: WidgetState, action: WidgetAction): WidgetState {
         conversationId: action.conversationId,
         status: action.status,
         messages: action.messages,
+        emailPrompt: action.conversationId === state.conversationId ? state.emailPrompt : false,
+        handoffEmailFollowup:
+          action.conversationId === state.conversationId ? state.handoffEmailFollowup : false,
         checkingTool: false,
         ratingSubmitted:
           action.conversationId === state.conversationId ? state.ratingSubmitted : false,
@@ -232,16 +243,18 @@ export function reducer(state: WidgetState, action: WidgetAction): WidgetState {
         // Once an agent has the conversation, offering a handoff is noise.
         handoffOffer: action.status === 'human' ? null : state.handoffOffer,
         emailPrompt: action.status === 'human' ? false : state.emailPrompt,
+        handoffEmailFollowup: action.status === 'human' ? false : state.handoffEmailFollowup,
       };
 
     case 'handoffRequested':
-      return { ...state, emailPrompt: true };
+      return { ...state, emailPrompt: true, handoffEmailFollowup: false };
 
     case 'handoffConfirmed':
       return {
         ...state,
-        status: 'needs_human',
-        emailPrompt: false,
+        status: action.status,
+        emailPrompt: action.status !== 'human' && action.emailRequested,
+        handoffEmailFollowup: action.status !== 'human' && action.emailRequested,
         handoffOffer: null,
         messages: [
           ...state.messages,
@@ -256,6 +269,9 @@ export function reducer(state: WidgetState, action: WidgetAction): WidgetState {
           },
         ],
       };
+
+    case 'handoffEmailFinished':
+      return { ...state, emailPrompt: false, handoffEmailFollowup: false };
 
     case 'feedbackSet':
       return {

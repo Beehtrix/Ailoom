@@ -39,6 +39,7 @@ import {
   type ChatHandoffRequestedEvent,
 } from '../chat';
 import {
+  AgentOperationsService,
   ContactsRepository,
   ConversationsRepository,
   type ContactEntity,
@@ -91,6 +92,7 @@ export class WidgetService {
     private readonly emailIdentity: EmailIdentityService,
     @Optional() private readonly outbox?: OutboxService,
     @Optional() private readonly procedureRuntime?: ProcedureRuntimeService,
+    @Optional() private readonly agentOperations?: AgentOperationsService,
   ) {}
 
   /**
@@ -474,7 +476,7 @@ export class WidgetService {
     visitor: CurrentVisitorData,
     conversationId: string,
     body: unknown,
-  ): Promise<{ status: ConversationStatus; handoffMessage: string }> {
+  ): Promise<{ status: ConversationStatus; handoffMessage: string; emailRequested: boolean }> {
     const claims = visitor.claims;
     const parsed = handoffSchema.safeParse(body);
     if (!parsed.success) throw validationError(parsed.error);
@@ -483,6 +485,17 @@ export class WidgetService {
     const conversation = await this.ownConversation(visitor, conversationId);
     const now = this.clock.now();
     const firstRequest = conversation.handoffRequestedAt === null;
+    const conversationCanBeHandedOff =
+      conversation.status === 'ai' || conversation.status === 'needs_human';
+    const availability =
+      conversationCanBeHandedOff && this.agentOperations !== undefined
+        ? await this.agentOperations.handoffAvailability(
+            claims.workspaceId,
+            conversation.priority,
+            now,
+          )
+        : null;
+    let contactHasEmail = false;
     let caseRequester: { name: string; email: string } | null = null;
     let status = conversation.status;
 
@@ -496,6 +509,7 @@ export class WidgetService {
         );
       }
       const contact = await this.contacts.findById(claims.workspaceId, claims.contactId, manager);
+      contactHasEmail = contact?.email !== null && contact?.email !== undefined;
       if (contact?.identityVerifiedEmail !== null && contact?.identityVerifiedEmail !== undefined) {
         caseRequester = {
           email: contact.identityVerifiedEmail,
@@ -576,10 +590,61 @@ export class WidgetService {
       this.events.emit(CHAT_HANDOFF_REQUESTED, event);
     }
 
+    const handoffMessage = visitor.bot.handoffMessage ?? DEFAULT_HANDOFF_MESSAGE;
+    const emailRequested =
+      status === 'needs_human' &&
+      availability !== null &&
+      !availability.available &&
+      !contactHasEmail;
     return {
       status,
-      handoffMessage: visitor.bot.handoffMessage ?? DEFAULT_HANDOFF_MESSAGE,
+      handoffMessage:
+        status === 'needs_human' && availability !== null && !availability.available
+          ? this.offlineHandoffMessage(handoffMessage, availability, contactHasEmail)
+          : handoffMessage,
+      emailRequested,
     };
+  }
+
+  private offlineHandoffMessage(
+    baseMessage: string,
+    availability: {
+      outsideBusinessHours: boolean;
+      nextOpenAt: Date;
+      expectedFirstResponseAt: Date | null;
+      timeZone: string;
+    },
+    contactHasEmail: boolean,
+  ): string {
+    const formatTime = (date: Date): string =>
+      new Intl.DateTimeFormat('en', {
+        timeZone: availability.timeZone,
+        weekday: 'long',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZoneName: 'short',
+      }).format(date);
+
+    let availabilityMessage: string;
+    if (availability.outsideBusinessHours) {
+      availabilityMessage =
+        availability.expectedFirstResponseAt !== null &&
+        availability.expectedFirstResponseAt.getTime() > availability.nextOpenAt.getTime()
+          ? `Our support hours are closed. The next support window opens ${formatTime(availability.nextOpenAt)}, and we expect to reply by ${formatTime(availability.expectedFirstResponseAt)}.`
+          : `Our support hours are closed. We expect to reply when the next support window opens at ${formatTime(availability.nextOpenAt)}.`;
+    } else if (availability.expectedFirstResponseAt !== null) {
+      availabilityMessage = `No support agent is online right now. We expect to reply by ${formatTime(availability.expectedFirstResponseAt)}.`;
+    } else {
+      availabilityMessage =
+        'No support agent is online right now. Our team will reply as soon as someone is available.';
+    }
+
+    const emailMessage = contactHasEmail
+      ? 'Our team will follow up at the email address on your account.'
+      : 'Please leave your email so our team can follow up.';
+    return `${baseMessage.trim()} ${availabilityMessage} ${emailMessage}`;
   }
 
   /**

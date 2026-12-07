@@ -65,6 +65,7 @@ import { VisitorPresence } from './visitor-presence';
     MessagesRepository,
     ContactsRepository,
     ConversationsService,
+    AgentOperationsService,
     CustomerUploadsService,
     VisitorPresence,
   ],

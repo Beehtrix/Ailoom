@@ -26,7 +26,7 @@ export interface PanelProps {
   onDeleteUpload: (conversationId: string, uploadId: string) => Promise<void>;
   onRate: (messageId: string, rating: 1 | -1) => void;
   onHandoff: () => void;
-  onHandoffSubmit: (email?: string) => void;
+  onHandoffSubmit: (email?: string, followup?: boolean) => void;
   onConversationRate: (score: number, comment?: string) => void;
   onRatingDismiss: () => void;
   onRetry: () => void;
@@ -135,7 +135,13 @@ export function Panel(props: PanelProps) {
               }}
             />
           )}
-          {state.emailPrompt && <EmailCapture onSubmit={props.onHandoffSubmit} />}
+          {state.emailPrompt && (
+            <EmailCapture
+              onSubmit={(email) => {
+                props.onHandoffSubmit(email, state.handoffEmailFollowup);
+              }}
+            />
+          )}
           {showRating && (
             <RatingPrompt
               submitted={state.ratingSubmitted}

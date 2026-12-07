@@ -16,6 +16,15 @@ import { AUDIT_LOG, type AuditWriter } from '../../common/ports/audit';
 import { asUserId, type UserId, type WorkspaceId } from '../../db/ids';
 import { NotificationsService } from '../notifications';
 import { AgentOperationsRepository, type SlaBreach } from './agent-operations.repository';
+import { addBusinessMinutes } from './agent-operations.sla';
+
+export interface HandoffAvailability {
+  available: boolean;
+  outsideBusinessHours: boolean;
+  nextOpenAt: Date;
+  expectedFirstResponseAt: Date | null;
+  timeZone: string;
+}
 
 @Injectable()
 export class AgentOperationsService {
@@ -64,6 +73,41 @@ export class AgentOperationsService {
 
   async listPresence(workspaceId: WorkspaceId): Promise<AgentPresence[]> {
     return this.repository.listPresence(workspaceId, this.clock.now());
+  }
+
+  async handoffAvailability(
+    workspaceId: WorkspaceId,
+    priority: keyof AgentOperationsPolicy['sla']['targets'],
+    now: Date = this.clock.now(),
+  ): Promise<HandoffAvailability> {
+    const [policy, presence] = await Promise.all([
+      this.repository.policy(workspaceId),
+      this.repository.listPresence(workspaceId, now),
+    ]);
+    const { sla } = policy;
+    // Adding zero business minutes resolves to now when the schedule is open, or the next
+    // opening otherwise. An empty schedule is the existing 24/7 convention.
+    const nextOpenAt = addBusinessMinutes(now, 0, sla.timeZone, sla.businessHours);
+    if (nextOpenAt === null) {
+      throw new Error('A zero-minute business-hours lookup must resolve.');
+    }
+    const outsideBusinessHours = nextOpenAt.getTime() > now.getTime();
+    const hasOnlineAgent = presence.some(({ state }) => state === 'online');
+    const firstResponseMinutes = sla.targets[priority].firstResponseMinutes;
+    const expectedFirstResponseAt =
+      firstResponseMinutes === null
+        ? outsideBusinessHours
+          ? nextOpenAt
+          : null
+        : addBusinessMinutes(now, firstResponseMinutes, sla.timeZone, sla.businessHours);
+
+    return {
+      available: hasOnlineAgent && !outsideBusinessHours,
+      outsideBusinessHours,
+      nextOpenAt,
+      expectedFirstResponseAt,
+      timeZone: sla.timeZone,
+    };
   }
 
   async updatePresence(

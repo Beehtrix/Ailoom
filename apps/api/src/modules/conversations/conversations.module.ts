@@ -16,6 +16,9 @@ import { AgentOperationsSchedule } from './agent-operations.schedule';
 import { AgentOperationsService } from './agent-operations.service';
 import { AgentReplyEmailProcessor } from './agent-reply-email.processor';
 import { ContactsRepository } from './contacts.repository';
+import { ConversationAutoCloseProcessor } from './conversation-auto-close.processor';
+import { ConversationAutoCloseSchedule } from './conversation-auto-close.schedule';
+import { ConversationAutoCloseService } from './conversation-auto-close.service';
 import { ConversationsController } from './conversations.controller';
 import { ConversationsRepository } from './conversations.repository';
 import { ConversationsService } from './conversations.service';
@@ -44,6 +47,9 @@ import { VisitorPresence } from './visitor-presence';
     AgentOperationsService,
     AgentOperationsProcessor,
     AgentOperationsSchedule,
+    ConversationAutoCloseProcessor,
+    ConversationAutoCloseSchedule,
+    ConversationAutoCloseService,
     AgentReplyEmailProcessor,
     HandoffNotifierListener,
     VisitorPresence,

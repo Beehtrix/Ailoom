@@ -16,10 +16,18 @@ import type { WorkspaceSummaryRow } from './workspaces.repository';
 /** The API only exposes known settings keys; anything else in the jsonb stays internal. */
 function toSettings(raw: Record<string, unknown>): WorkspaceSettings {
   const emails = raw['notificationEmails'];
+  const autoCloseAfterHours = raw['autoCloseAfterHours'];
   return {
     notificationEmails: Array.isArray(emails)
       ? emails.filter((email): email is string => typeof email === 'string')
       : [],
+    autoCloseAfterHours:
+      typeof autoCloseAfterHours === 'number' &&
+      Number.isInteger(autoCloseAfterHours) &&
+      autoCloseAfterHours >= 0 &&
+      autoCloseAfterHours <= 720
+        ? autoCloseAfterHours
+        : 0,
   };
 }
 

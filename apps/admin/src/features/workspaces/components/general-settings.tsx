@@ -32,7 +32,16 @@ export function GeneralSettings({
   const remove = useDeleteWorkspace(workspace.id);
   const [name, setName] = useState(workspace.name);
   const [emails, setEmails] = useState(workspace.settings.notificationEmails.join('\n'));
+  const [autoCloseAfterHours, setAutoCloseAfterHours] = useState(
+    String(workspace.settings.autoCloseAfterHours ?? 0),
+  );
   const invalidEmail = parseEmails(emails).find((email) => !emailSchema.safeParse(email).success);
+  const parsedAutoCloseAfterHours = Number(autoCloseAfterHours);
+  const invalidAutoCloseAfterHours =
+    autoCloseAfterHours.trim() === '' ||
+    !Number.isInteger(parsedAutoCloseAfterHours) ||
+    parsedAutoCloseAfterHours < 0 ||
+    parsedAutoCloseAfterHours > 720;
 
   return (
     <div className="space-y-8">
@@ -41,10 +50,15 @@ export function GeneralSettings({
         className="form-section max-w-2xl space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
-          if (invalidEmail !== undefined || name.trim() === '') return;
+          if (invalidEmail !== undefined || invalidAutoCloseAfterHours || name.trim() === '') {
+            return;
+          }
           update.mutate({
             name: name.trim(),
-            settings: { notificationEmails: parseEmails(emails) },
+            settings: {
+              notificationEmails: parseEmails(emails),
+              autoCloseAfterHours: parsedAutoCloseAfterHours,
+            },
           });
         }}
       >
@@ -80,10 +94,32 @@ export function GeneralSettings({
             {strings.workspaces.notificationEmailsHint}
           </p>
         </div>
+        <div className="space-y-1">
+          <Label htmlFor="auto-close-after-hours">{strings.workspaces.autoCloseAfterHours}</Label>
+          <Input
+            id="auto-close-after-hours"
+            type="number"
+            min={0}
+            max={720}
+            step={1}
+            value={autoCloseAfterHours}
+            disabled={!canEdit}
+            aria-describedby="auto-close-after-hours-hint"
+            aria-invalid={invalidAutoCloseAfterHours}
+            onChange={(event) => {
+              setAutoCloseAfterHours(event.target.value);
+            }}
+          />
+          <p id="auto-close-after-hours-hint" className="text-sm text-muted-foreground">
+            {strings.workspaces.autoCloseAfterHoursHint}
+          </p>
+        </div>
         <FormAlert
           message={
             invalidEmail === undefined
-              ? errorMessage(update.error)
+              ? invalidAutoCloseAfterHours
+                ? strings.workspaces.autoCloseAfterHoursInvalid
+                : errorMessage(update.error)
               : `${strings.auth.email}: ${invalidEmail}`
           }
         />

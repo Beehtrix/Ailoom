@@ -14,6 +14,7 @@ export const updateWorkspaceRequestSchema = z.object({
   settings: z
     .object({
       notificationEmails: z.array(emailSchema).max(20).optional(),
+      autoCloseAfterHours: z.number().int().min(0).max(720).optional(),
     })
     .optional(),
 });
@@ -21,6 +22,7 @@ export const updateWorkspaceRequestSchema = z.object({
 /** The settings the workspace API exposes; unknown stored keys stay internal. */
 export const workspaceSettingsSchema = z.object({
   notificationEmails: z.array(z.string()),
+  autoCloseAfterHours: z.number().int().min(0).max(720).optional(),
 });
 
 export const workspaceSchema = z.object({

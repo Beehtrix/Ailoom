@@ -26,3 +26,4 @@ export { InternalNotesService } from './internal-notes.service';
 export { InternalNoteEntity } from './entities/internal-note.entity';
 export { VisitorPresence } from './visitor-presence';
 export { CONVERSATION_RETENTION_JOB } from './conversation-retention.job';
+export { CONVERSATION_AUTO_CLOSE_JOB } from './conversation-auto-close.job';

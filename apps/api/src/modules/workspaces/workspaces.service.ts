@@ -75,9 +75,16 @@ export class WorkspacesService {
   ): Promise<WorkspaceEntity> {
     const patch: { name?: string; settings?: Record<string, unknown> } = {};
     if (input.name !== undefined) patch.name = input.name;
+    const settings: Record<string, unknown> = {};
     if (input.settings?.notificationEmails !== undefined) {
+      settings['notificationEmails'] = input.settings.notificationEmails;
+    }
+    if (input.settings?.autoCloseAfterHours !== undefined) {
+      settings['autoCloseAfterHours'] = input.settings.autoCloseAfterHours;
+    }
+    if (Object.keys(settings).length > 0) {
       // Only the changed keys: the repository merges them into the locked row's settings.
-      patch.settings = { notificationEmails: input.settings.notificationEmails };
+      patch.settings = settings;
     }
     if (Object.keys(patch).length === 0) return this.get(workspaceId);
 

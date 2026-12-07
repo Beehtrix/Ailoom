@@ -45,7 +45,7 @@ describe('workspaces', () => {
     const body = res.body as { id: string; name: string; slug: string; settings: unknown };
     expect(body.name).toBe('Acme Inc.');
     expect(body.slug).toMatch(/^acme-inc-[a-z0-9]{4}$/);
-    expect(body.settings).toEqual({ notificationEmails: [] });
+    expect(body.settings).toEqual({ notificationEmails: [], autoCloseAfterHours: 0 });
 
     const memberships = await t.ds.query<{ role: string }[]>(
       'SELECT role FROM memberships WHERE workspace_id = $1 AND user_id = $2',
@@ -117,6 +117,20 @@ describe('workspaces', () => {
     expect((res.body as ErrorBody).error.details?.[0]?.path).toBe('settings.notificationEmails.0');
   });
 
+  it('validates the idle auto-close threshold', async () => {
+    const { user, password } = await createUser({ ds: t.ds }, { email: nextEmail() });
+    const workspace = await createWorkspace(t, user, 'Acme');
+    const cookies = await loginAs(t, user, password);
+
+    const res = await authed(t, cookies)
+      .patch(`/api/v1/workspaces/${workspace.id}`)
+      .send({ settings: { autoCloseAfterHours: 721 } });
+
+    expect(res.status).toBe(400);
+    expect(codeOf(res.body)).toBe('validation_failed');
+    expect((res.body as ErrorBody).error.details?.[0]?.path).toBe('settings.autoCloseAfterHours');
+  });
+
   it('updates name and settings', async () => {
     const { user, password } = await createUser({ ds: t.ds }, { email: nextEmail() });
     const workspace = await createWorkspace(t, user, 'Acme');
@@ -130,7 +144,16 @@ describe('workspaces', () => {
     expect(res.body).toMatchObject({
       id: workspace.id,
       name: 'Acme Support',
-      settings: { notificationEmails: ['ops@acme.test'] },
+      settings: { notificationEmails: ['ops@acme.test'], autoCloseAfterHours: 0 },
+    });
+
+    const configured = await authed(t, cookies)
+      .patch(`/api/v1/workspaces/${workspace.id}`)
+      .send({ settings: { autoCloseAfterHours: 12 } });
+
+    expect(configured.status).toBe(200);
+    expect(configured.body).toMatchObject({
+      settings: { notificationEmails: ['ops@acme.test'], autoCloseAfterHours: 12 },
     });
   });
 

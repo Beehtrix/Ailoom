@@ -44,6 +44,10 @@ the background worker about once a minute, appear on the conversation, and notif
 and admins. The system does not apply holiday calendars, pause rules, escalation tiers, or automatic
 reassignment.
 
+Workspace admins can automatically close idle conversations from General settings. Set the idle
+period from 1 to 720 hours; 0 disables auto-close. Conversation activity restarts the timer, and
+the system adds a message when it closes a conversation.
+
 ## Customer context
 
 The sidebar shows the contact's email and external ID, first and last seen times, bounded attributes,

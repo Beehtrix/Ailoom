@@ -7,15 +7,22 @@ import { RoleGate, WorkspaceRoleProvider } from '@/components/role-gate';
 import { strings } from '@/strings';
 import { apiError, mockApi } from '@/test/fetch';
 import { renderWithQuery } from '@/test/render';
-import type { Role } from '@app/shared';
+import type { Role, WorkspaceDto } from '@app/shared';
 
 import { DeleteAccount } from './account/components/delete-account';
 import { SessionsPanel } from './account/components/sessions-panel';
 import { InstanceSettingsPanel } from './instance/components/instance-settings-panel';
 import { InvitationsPanel } from './members/components/invitations-panel';
 import { MembersPanel } from './members/components/members-panel';
+import { GeneralSettings } from './workspaces/components/general-settings';
 
 const WS = 'w1';
+const WORKSPACE: WorkspaceDto = {
+  id: WS,
+  name: 'Acme',
+  slug: 'acme',
+  settings: { notificationEmails: [], autoCloseAfterHours: 0 },
+};
 const MEMBERS = [
   {
     userId: 'u-owner',
@@ -66,6 +73,47 @@ describe('RoleGate', () => {
     expect(screen.getByText('agent-content')).toBeInTheDocument();
     expect(screen.getByText('admin-content')).toBeInTheDocument();
     expect(screen.queryByText('owner-content')).not.toBeInTheDocument();
+  });
+});
+
+describe('GeneralSettings', () => {
+  it('saves the idle auto-close threshold with the other workspace settings', async () => {
+    const calls = mockApi({
+      [`PATCH /api/v1/workspaces/${WS}`]: [
+        200,
+        {
+          ...WORKSPACE,
+          settings: { notificationEmails: [], autoCloseAfterHours: 12 },
+        },
+      ],
+    });
+    renderWithQuery(asRole('owner', <GeneralSettings workspace={WORKSPACE} onDeleted={vi.fn()} />));
+
+    await userEvent.clear(screen.getByLabelText(strings.workspaces.autoCloseAfterHours));
+    await userEvent.type(screen.getByLabelText(strings.workspaces.autoCloseAfterHours), '12');
+    await userEvent.click(screen.getByRole('button', { name: strings.workspaces.save }));
+
+    await waitFor(() => {
+      expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({
+        name: 'Acme',
+        settings: { notificationEmails: [], autoCloseAfterHours: 12 },
+      });
+    });
+  });
+
+  it('rejects values outside the supported idle auto-close range', async () => {
+    const calls = mockApi({});
+    renderWithQuery(asRole('owner', <GeneralSettings workspace={WORKSPACE} onDeleted={vi.fn()} />));
+
+    await userEvent.clear(screen.getByLabelText(strings.workspaces.autoCloseAfterHours));
+    await userEvent.type(screen.getByLabelText(strings.workspaces.autoCloseAfterHours), '721');
+    await userEvent.click(screen.getByRole('button', { name: strings.workspaces.save }));
+
+    expect(screen.getByLabelText(strings.workspaces.autoCloseAfterHours)).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    expect(calls).toHaveLength(0);
   });
 });
 

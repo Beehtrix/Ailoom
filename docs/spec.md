@@ -1079,7 +1079,7 @@ Optional attributes: `data-position="left|right"`, `data-open="true"` (start ope
 - Shows citations under AI messages, thumbs feedback, and "Talk to a human" when enabled.
 - Both streams are read with `fetch()` + `ReadableStream` and the shared SSE parser (`readSse`). `EventSource` only supports `GET` and cannot send the `Authorization` header the visitor token requires, so the live events channel uses `fetch()` too.
 - Reconnects the live events stream with backoff and jitter; uses `Last-Event-ID` to avoid missed messages.
-- All widget strings come from locale files (`packages/widget/src/main/i18n/<locale>.json`); English ships in Phase 1, other locales are community contributions. `data-locale` picks one, falling back to `navigator.language`, then English.
+- All widget strings come from locale files (`packages/widget/src/main/i18n/<locale>.json`); English, Spanish, French, German, Portuguese, and Hindi ship in the widget. `data-locale` picks one, falling back to the base language in `navigator.language`, then English.
 - If `bots.require_challenge`, the proof-of-work solver is lazy-loaded in a Web Worker and does not count toward the main bundle budget.
 
 ### 16.4 JavaScript API (reserved in Phase 1)

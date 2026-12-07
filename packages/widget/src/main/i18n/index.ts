@@ -9,8 +9,8 @@ type Messages = Record<string, string>;
 const english = en as Messages;
 let current: Messages = english;
 
-/** Locales this build ships; Task 5.13 ships English, community files add more. */
-export const AVAILABLE_LOCALES = ['en'] as const;
+/** Locales this build ships. Locale files are fetched lazily from the versioned asset bundle. */
+export const AVAILABLE_LOCALES = ['en', 'es', 'fr', 'de', 'pt', 'hi'] as const;
 
 export function availableLocales(): string[] {
   return [...AVAILABLE_LOCALES];

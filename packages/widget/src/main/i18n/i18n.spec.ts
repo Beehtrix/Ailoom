@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MIT
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_LOCALE, loadLocale, pickLocale, t } from './index';
+import de from './de.json';
+import en from './en.json';
+import es from './es.json';
+import fr from './fr.json';
+import hi from './hi.json';
+import { availableLocales, DEFAULT_LOCALE, loadLocale, pickLocale, t } from './index';
+import pt from './pt.json';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -16,12 +22,33 @@ describe('pickLocale', () => {
     expect(pickLocale(null, ['de-AT'], ['en', 'de'])).toBe('de');
   });
 
+  it('matches a regional tag to a shipped base language', () => {
+    expect(pickLocale('es-MX', ['fr-FR'], availableLocales())).toBe('es');
+  });
+
   it('falls back to English for an unknown language', () => {
     expect(pickLocale('ja', ['ja-JP'], ['en', 'de'])).toBe(DEFAULT_LOCALE);
   });
 });
 
 describe('loadLocale and t', () => {
+  it('ships a complete message file for every supported locale', () => {
+    const files = { en, es, fr, de, pt, hi };
+    const englishKeys = Object.keys(en).sort();
+    const variables = (message: string) =>
+      [...message.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+
+    expect(availableLocales()).toEqual(Object.keys(files));
+    for (const messages of Object.values(files)) {
+      expect(Object.keys(messages).sort()).toEqual(englishKeys);
+      for (const key of englishKeys) {
+        expect(variables(messages[key as keyof typeof en])).toEqual(
+          variables(en[key as keyof typeof en]),
+        );
+      }
+    }
+  });
+
   it('merges a fetched locale over English, so missing keys stay English', async () => {
     vi.stubGlobal(
       'fetch',

@@ -280,14 +280,27 @@ export function mountApp(shadowRoot: ShadowRoot, options: MountOptions): Promise
       return created.deleteUpload(conversationId, uploadId);
     }, []);
 
-    const handoffSubmit = (email?: string): void => {
+    const handoffSubmit = (email?: string, followup = false): void => {
+      if (followup && email === undefined) {
+        dispatch({ type: 'handoffEmailFinished' });
+        return;
+      }
       const created = client.current;
       const conversationId = latestState.conversationId;
       if (created === null || conversationId === null) return;
       void created
         .handoff(conversationId, email)
         .then((result) => {
-          dispatch({ type: 'handoffConfirmed', handoffMessage: result.handoffMessage });
+          if (followup) {
+            dispatch({ type: 'handoffEmailFinished' });
+          } else {
+            dispatch({
+              type: 'handoffConfirmed',
+              status: result.status,
+              handoffMessage: result.handoffMessage,
+              emailRequested: result.emailRequested,
+            });
+          }
         })
         .catch((error: unknown) => {
           if (error instanceof WidgetUnavailableError) dispatch({ type: 'unavailable' });

@@ -214,6 +214,36 @@ describe('widget reducer', () => {
     expect(next.status).toBe('human');
   });
 
+  it('keeps an email follow-up open after an unavailable handoff until the visitor submits or skips', () => {
+    const requested = reducer(state(), { type: 'handoffRequested' });
+    const confirmed = reducer(requested, {
+      type: 'handoffConfirmed',
+      status: 'needs_human',
+      handoffMessage: 'No agent is online. Please leave your email.',
+      emailRequested: true,
+    });
+
+    expect(confirmed.emailPrompt).toBe(true);
+    expect(confirmed.handoffEmailFollowup).toBe(true);
+
+    const finished = reducer(confirmed, { type: 'handoffEmailFinished' });
+
+    expect(finished.emailPrompt).toBe(false);
+    expect(finished.handoffEmailFollowup).toBe(false);
+  });
+
+  it('does not request an email when an agent already has the conversation', () => {
+    const next = reducer(state(), {
+      type: 'handoffConfirmed',
+      status: 'human',
+      handoffMessage: 'An agent is already here.',
+      emailRequested: true,
+    });
+
+    expect(next.status).toBe('human');
+    expect(next.emailPrompt).toBe(false);
+  });
+
   it('enters the unavailable phase', () => {
     const next = reducer(state(), { type: 'unavailable' });
 

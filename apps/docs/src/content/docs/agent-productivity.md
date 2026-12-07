@@ -29,6 +29,12 @@ selection, with a maximum number of open assigned conversations per agent. A han
 unassigned when no online member is below capacity. Existing conversations are not reassigned when
 the setting changes, and manual assignment remains available.
 
+When a visitor asks for a person outside configured business hours, the widget explains when the
+next support window opens. During business hours, it checks for an online agent. If no one is
+available, it gives the configured first-response target when one exists, asks the visitor for an
+email, and lets them add it after the handoff request. Without a response target, AiLoom says the
+team will reply as soon as someone is available rather than promising a specific time.
+
 Service targets are configured separately for first response and resolution at each priority.
 The current priority and targets are captured when a new conversation is handed to a person; the
 response clock stops at the first agent

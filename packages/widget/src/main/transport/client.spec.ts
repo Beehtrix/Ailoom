@@ -170,6 +170,37 @@ describe('widget client', () => {
     expect(JSON.parse(init.body)).toEqual({ email: 'buyer@example.com' });
   });
 
+  it('returns whether the handoff needs an email follow-up', async () => {
+    const store = memoryStore();
+    store.set('visitor-token');
+    const fetchImpl = vi.fn<FetchLike>(() =>
+      Promise.resolve(
+        jsonResponse({
+          status: 'needs_human',
+          handoffMessage: 'Our support hours are closed. Please leave your email.',
+          emailRequested: true,
+        }),
+      ),
+    );
+    const client = createClient({
+      origin: 'https://chat.example.com',
+      publicKey: 'pk_live_x',
+      store,
+      fetchImpl,
+    });
+
+    await expect(client.handoff('c1')).resolves.toEqual({
+      status: 'needs_human',
+      handoffMessage: 'Our support hours are closed. Please leave your email.',
+      emailRequested: true,
+    });
+    const [input, init] = fetchImpl.mock.calls[0] ?? [];
+    expect(urlOf(input ?? '')).toBe(
+      'https://chat.example.com/api/widget/v1/conversations/c1/handoff',
+    );
+    expect(init?.body).toBe('{}');
+  });
+
   it('sends one conversation rating through the authenticated route', async () => {
     const store = memoryStore();
     store.set('visitor-token');

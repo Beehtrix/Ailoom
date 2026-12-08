@@ -16,7 +16,7 @@ export interface MessageListProps {
   feedbackEnabled: boolean;
   onRate: (messageId: string, rating: 1 | -1) => void;
   onRetry: () => void;
-  onInteractionSend: (content: string) => void;
+  onInteractionSend: (content: string, source: 'quick_reply' | 'form') => void;
 }
 
 /**

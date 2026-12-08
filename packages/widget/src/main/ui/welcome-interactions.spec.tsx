@@ -92,7 +92,7 @@ describe('WelcomeInteractions', () => {
     );
 
     quickReply?.click();
-    expect(onSend).toHaveBeenCalledWith('Help me find my order.');
+    expect(onSend).toHaveBeenCalledWith('Help me find my order.', 'quick_reply');
   });
 
   it('validates the form in the browser and sends bounded labeled answers', async () => {
@@ -115,6 +115,7 @@ describe('WelcomeInteractions', () => {
 
     expect(onSend).toHaveBeenCalledWith(
       'Contact support\nEmail: visitor@example.com\nReason: Refund',
+      'form',
     );
     expect(container.querySelector('[role="status"]')?.textContent).toContain(
       'added to the conversation',

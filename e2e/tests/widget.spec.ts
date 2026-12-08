@@ -15,6 +15,9 @@ const FAQ =
   'Refunds are processed within five business days. Contact support with your order number to start a return.';
 
 interface Seed {
+  workspaceId: string;
+  credentialId: string;
+  botId: string;
   publicKey: string;
 }
 
@@ -39,6 +42,61 @@ interface CreatedSource {
 interface TestRetrieval {
   results: { title: string; used: boolean }[];
 }
+
+interface InteractionSeed {
+  publicKey: string;
+}
+
+const INTERACTIONS = {
+  cards: [
+    {
+      id: 'returns',
+      title: 'Returns',
+      description: 'Read our return policy.',
+      imageUrl: null,
+      imageAlt: '',
+      linkUrl: 'https://help.example.test/returns',
+      linkLabel: 'Read returns policy',
+    },
+    {
+      id: 'shipping',
+      title: 'Shipping',
+      description: 'Track a shipment or check delivery estimates.',
+      imageUrl: null,
+      imageAlt: '',
+      linkUrl: 'https://help.example.test/shipping',
+      linkLabel: 'Shipping details',
+    },
+    {
+      id: 'billing',
+      title: 'Billing',
+      description: 'Understand invoices and payment methods.',
+      imageUrl: null,
+      imageAlt: '',
+      linkUrl: 'https://help.example.test/billing',
+      linkLabel: 'Billing help',
+    },
+  ],
+  quickReplies: [
+    { id: 'order-status', label: 'Where is my order?', prompt: 'Check order status for ORD-204.' },
+  ],
+  form: {
+    title: 'Contact support',
+    description: 'Share the details our team needs to help.',
+    submitLabel: 'Send request',
+    fields: [
+      { id: 'order-number', label: 'Order number', type: 'text' as const, required: true },
+      { id: 'email', label: 'Email', type: 'email' as const, required: true },
+      {
+        id: 'topic',
+        label: 'Topic',
+        type: 'select' as const,
+        required: true,
+        options: ['Order status', 'Returns'],
+      },
+    ],
+  },
+};
 
 async function json<T>(response: APIResponse): Promise<T> {
   if (!response.ok()) {
@@ -128,6 +186,36 @@ async function seed(api: APIRequestContext): Promise<Seed> {
     )
     .toBe(true);
 
+  return {
+    workspaceId: workspace.id,
+    credentialId: credential.id,
+    botId: bot.id,
+    publicKey: bot.publicKey,
+  };
+}
+
+async function seedInteractions(api: APIRequestContext, seeded: Seed): Promise<InteractionSeed> {
+  const bot = await json<CreatedBot>(
+    await api.post(`${API}/workspaces/${seeded.workspaceId}/bots`, {
+      data: {
+        name: 'Interaction Support',
+        chatCredentialId: seeded.credentialId,
+        chatModel: 'mock-chat',
+        embeddingCredentialId: seeded.credentialId,
+        embeddingModel: 'mock-embed',
+        allowedOrigins: [ORIGIN],
+        appearance: {
+          displayName: 'Interaction Support',
+          themeColor: '#c7f36b',
+          position: 'right',
+          welcomeMessage: 'Hi! How can I help?',
+          avatarUrl: null,
+          privacyUrl: null,
+        },
+        widgetInteractions: INTERACTIONS,
+      },
+    }),
+  );
   return { publicKey: bot.publicKey };
 }
 
@@ -161,6 +249,7 @@ async function ask(page: Page, text: string): Promise<void> {
 
 test.describe('widget on host pages', () => {
   let seedData: Seed;
+  let interactionSeed: InteractionSeed;
 
   test.beforeAll(async () => {
     const api = await playwrightRequest.newContext({
@@ -173,6 +262,7 @@ test.describe('widget on host pages', () => {
     });
     try {
       seedData = await seed(api);
+      interactionSeed = await seedInteractions(api, seedData);
     } finally {
       await api.dispose();
     }
@@ -272,6 +362,124 @@ test.describe('widget on host pages', () => {
       (violation) => violation.impact === 'serious' || violation.impact === 'critical',
     );
     expect(blocking).toEqual([]);
+  });
+
+  test('sends only the configured quick-reply prompt', async ({ page }) => {
+    await open(page, 'hostile.html', interactionSeed.publicKey);
+    const messageRequest = page.waitForRequest(
+      (request) => request.method() === 'POST' && request.url().includes('/messages'),
+    );
+    await page.getByRole('button', { name: 'Where is my order?' }).click();
+
+    const request = await messageRequest;
+    expect(request.postDataJSON()).toEqual({ content: 'Check order status for ORD-204.' });
+    await expect(page.locator('.ailoom-message[data-role="visitor"]').last()).toHaveText(
+      'Check order status for ORD-204.',
+    );
+  });
+
+  test('supports keyboard, carousel, links, and an accessible validated form on mobile', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, 'hostile.html', interactionSeed.publicKey);
+
+    const dialog = page.getByRole('dialog', { name: 'Interaction Support' });
+    const panelBox = await dialog.boundingBox();
+    expect(panelBox?.width).toBe(390);
+    expect(panelBox?.height).toBe(844);
+
+    const assertNoBlockingAxeViolations = async (): Promise<void> => {
+      const results = await new AxeBuilder({ page }).include('ailoom-chat').analyze();
+      const blocking = results.violations.filter(
+        (violation) => violation.impact === 'serious' || violation.impact === 'critical',
+      );
+      expect(blocking).toEqual([]);
+    };
+    await assertNoBlockingAxeViolations();
+
+    // Opening the panel focuses the composer. Reverse-tab through every interaction to prove
+    // keyboard users can reach fields, quick replies, card links, carousel controls, and submit.
+    const reverseTabTo = async (locator: ReturnType<Page['getByRole']>): Promise<void> => {
+      await page.keyboard.press('Shift+Tab');
+      await expect(locator).toBeFocused();
+      await expect(locator).toHaveCSS('outline-style', 'solid');
+    };
+    await reverseTabTo(page.getByRole('button', { name: 'Send request' }));
+    await reverseTabTo(page.getByLabel('Topic'));
+    await reverseTabTo(page.getByLabel('Email'));
+    await reverseTabTo(page.getByLabel('Order number'));
+    await reverseTabTo(page.getByRole('button', { name: 'Where is my order?' }));
+    await reverseTabTo(page.getByRole('link', { name: 'Billing help' }));
+    await reverseTabTo(page.getByRole('link', { name: 'Shipping details' }));
+    await reverseTabTo(page.getByRole('link', { name: 'Read returns policy' }));
+    await reverseTabTo(page.getByRole('button', { name: 'Next links' }));
+    await reverseTabTo(page.getByRole('button', { name: 'Previous links' }));
+    await reverseTabTo(page.getByRole('button', { name: 'Close chat' }));
+    await reverseTabTo(page.getByRole('button', { name: 'Talk to a human' }));
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Close chat' })).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('button', { name: 'Talk to a human' })).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    // Send and Upload are disabled. The enabled file input is the panel's last focusable control.
+    await expect(page.getByLabel('Attach a file')).toBeFocused();
+
+    const rail = page.locator('.ailoom-card-rail');
+    await page.getByRole('button', { name: 'Next links' }).click();
+    await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+    const afterNext = await rail.evaluate((element) => element.scrollLeft);
+    await page.getByRole('button', { name: 'Previous links' }).click();
+    await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBeLessThan(afterNext);
+
+    await page
+      .context()
+      .route('https://help.example.test/**', (route) =>
+        route.fulfill({ status: 200, contentType: 'text/html', body: 'Help page' }),
+      );
+    const popupPromise = page.waitForEvent('popup');
+    await page.getByRole('link', { name: 'Read returns policy' }).click();
+    const popup = await popupPromise;
+    await expect(popup).toHaveURL('https://help.example.test/returns');
+    expect(page.url()).toContain('/hostile.html');
+    await popup.close();
+
+    const form = page.locator('form.ailoom-interaction-form');
+    await page.getByRole('button', { name: 'Send request' }).click();
+    const alert = page.getByRole('alert');
+    await expect(alert).toHaveText('Please complete each required field with a valid answer.');
+    await expect(page.getByLabel('Order number')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByLabel('Order number')).toHaveAttribute(
+      'aria-describedby',
+      'ailoom-interaction-error',
+    );
+    await assertNoBlockingAxeViolations();
+
+    // Complete the form with the keyboard from the invalid field, then submit with Enter.
+    await page.keyboard.type('ORD-204');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('visitor@example.com');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Send request' })).toBeFocused();
+
+    const messageRequest = page.waitForRequest(
+      (request) => request.method() === 'POST' && request.url().includes('/messages'),
+    );
+    await page.keyboard.press('Enter');
+    const request = await messageRequest;
+    expect(request.postDataJSON()).toEqual({
+      content: 'Contact support\nOrder number: ORD-204\nEmail: visitor@example.com\nTopic: Returns',
+    });
+    await expect(page.locator('.ailoom-message[data-role="visitor"]')).toHaveCount(1);
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Your details were added to the conversation.' }),
+    ).toHaveText('Your details were added to the conversation.');
+    await assertNoBlockingAxeViolations();
+    await expect(form).toHaveCount(0);
   });
 
   test('shows unavailable on an origin the bot does not allow', async ({ page }) => {

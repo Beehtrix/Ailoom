@@ -9,17 +9,35 @@ export function WelcomeInteractions({
   onSend,
 }: {
   interactions: WidgetInteractions;
-  onSend: (content: string) => void;
+  onSend: (content: string, source: 'quick_reply' | 'form') => void;
 }) {
   const rail = useRef<HTMLDivElement>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [invalidFieldIds, setInvalidFieldIds] = useState<Set<string>>(() => new Set());
   const form = interactions.form;
 
   const submitForm = (event: SubmitEvent): void => {
     event.preventDefault();
     if (form === null) return;
+    const formElement = event.currentTarget as HTMLFormElement;
+    const invalidControls = [
+      ...formElement.querySelectorAll<HTMLInputElement | HTMLSelectElement>(':invalid'),
+    ];
+    if (invalidControls.length > 0) {
+      const invalidIds = new Set<string>();
+      for (const control of invalidControls) {
+        const id = control.getAttribute('data-interaction-field');
+        if (id !== null) invalidIds.add(id);
+      }
+      setInvalidFieldIds(invalidIds);
+      setFormError('Please complete each required field with a valid answer.');
+      invalidControls[0]?.focus();
+      return;
+    }
+    setInvalidFieldIds(new Set());
+    setFormError(null);
     const answer = form.fields
       .map((field) => `${field.label}: ${(values[field.id] ?? '').trim()}`)
       .join('\n');
@@ -29,7 +47,7 @@ export function WelcomeInteractions({
       return;
     }
     setSubmitted(true);
-    onSend(content);
+    onSend(content, 'form');
   };
 
   if (interactions.cards.length === 0 && interactions.quickReplies.length === 0 && form === null) {
@@ -118,7 +136,7 @@ export function WelcomeInteractions({
               key={reply.id}
               type="button"
               onClick={() => {
-                onSend(reply.prompt);
+                onSend(reply.prompt, 'quick_reply');
               }}
             >
               {reply.label}
@@ -127,7 +145,7 @@ export function WelcomeInteractions({
         </section>
       )}
       {form !== null && !submitted && (
-        <form class="ailoom-interaction-form" onSubmit={submitForm}>
+        <form class="ailoom-interaction-form" noValidate onSubmit={submitForm}>
           <div>
             <h3>{form.title}</h3>
             {form.description && <p>{form.description}</p>}
@@ -141,9 +159,15 @@ export function WelcomeInteractions({
               {field.type === 'select' ? (
                 <select
                   required={field.required}
+                  data-interaction-field={field.id}
+                  aria-invalid={invalidFieldIds.has(field.id) ? 'true' : undefined}
+                  aria-describedby={
+                    invalidFieldIds.has(field.id) ? 'ailoom-interaction-error' : undefined
+                  }
                   value={values[field.id] ?? ''}
                   onChange={(event) => {
                     setValues({ ...values, [field.id]: event.currentTarget.value });
+                    updateInvalidField(field.id, event.currentTarget);
                   }}
                 >
                   <option value="">Choose an option</option>
@@ -158,9 +182,15 @@ export function WelcomeInteractions({
                   type="email"
                   required={field.required}
                   maxLength={254}
+                  data-interaction-field={field.id}
+                  aria-invalid={invalidFieldIds.has(field.id) ? 'true' : undefined}
+                  aria-describedby={
+                    invalidFieldIds.has(field.id) ? 'ailoom-interaction-error' : undefined
+                  }
                   value={values[field.id] ?? ''}
                   onInput={(event) => {
                     setValues({ ...values, [field.id]: event.currentTarget.value });
+                    updateInvalidField(field.id, event.currentTarget);
                   }}
                 />
               ) : (
@@ -168,9 +198,15 @@ export function WelcomeInteractions({
                   type="text"
                   required={field.required}
                   maxLength={500}
+                  data-interaction-field={field.id}
+                  aria-invalid={invalidFieldIds.has(field.id) ? 'true' : undefined}
+                  aria-describedby={
+                    invalidFieldIds.has(field.id) ? 'ailoom-interaction-error' : undefined
+                  }
                   value={values[field.id] ?? ''}
                   onInput={(event) => {
                     setValues({ ...values, [field.id]: event.currentTarget.value });
+                    updateInvalidField(field.id, event.currentTarget);
                   }}
                 />
               )}
@@ -181,7 +217,7 @@ export function WelcomeInteractions({
             configured AI. Don’t include passwords or payment details.
           </p>
           {formError !== null && (
-            <p role="alert" class="ailoom-error">
+            <p id="ailoom-interaction-error" role="alert" class="ailoom-error">
               {formError}
             </p>
           )}
@@ -199,5 +235,17 @@ export function WelcomeInteractions({
   function scrollCards(left: number): void {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     rail.current?.scrollBy({ left, behavior: reduceMotion ? 'instant' : 'smooth' });
+  }
+
+  function updateInvalidField(
+    fieldId: string,
+    control: HTMLInputElement | HTMLSelectElement,
+  ): void {
+    if (!invalidFieldIds.has(fieldId)) return;
+    const next = new Set(invalidFieldIds);
+    if (control.checkValidity()) next.delete(fieldId);
+    else next.add(fieldId);
+    setInvalidFieldIds(next);
+    if (next.size === 0) setFormError(null);
   }
 }

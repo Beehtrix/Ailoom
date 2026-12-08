@@ -44,6 +44,7 @@ export function Panel(props: PanelProps) {
   const { state, config } = props;
   const panel = useRef<HTMLDivElement>(null);
   const [dismissedOffer, setDismissedOffer] = useState<string | null>(null);
+  const [interactionSubmitted, setInteractionSubmitted] = useState(false);
 
   const setPanel = (node: HTMLDivElement | null): void => {
     panel.current = node;
@@ -124,8 +125,16 @@ export function Panel(props: PanelProps) {
             feedbackEnabled={config.feedbackEnabled}
             onRate={props.onRate}
             onRetry={props.onRetry}
-            onInteractionSend={props.onSend}
+            onInteractionSend={(content, source) => {
+              if (source === 'form') setInteractionSubmitted(true);
+              props.onSend(content);
+            }}
           />
+          {interactionSubmitted ? (
+            <p class="ailoom-interaction-confirmation" role="status" aria-live="polite">
+              Your details were added to the conversation.
+            </p>
+          ) : null}
           {typing && <Typing checkingTool={state.checkingTool} />}
           {showOffer && (
             <HandoffOffer

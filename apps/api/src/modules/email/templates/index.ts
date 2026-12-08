@@ -10,6 +10,11 @@ import {
   type ConversationAssignedData,
 } from './conversation-assigned';
 import {
+  conversationTranscriptDataSchema,
+  renderConversationTranscript,
+  type ConversationTranscriptData,
+} from './conversation-transcript';
+import {
   handoffRequestedDataSchema,
   renderHandoffRequested,
   type HandoffRequestedData,
@@ -68,6 +73,7 @@ export const EMAIL_TEMPLATE_NAMES = [
   'suggestion',
   'visitor_identity_code',
   'procedure_followup',
+  'conversation_transcript',
 ] as const;
 
 export type EmailTemplateName = (typeof EMAIL_TEMPLATE_NAMES)[number];
@@ -86,6 +92,7 @@ export interface TemplateData {
   suggestion: SuggestionData;
   visitor_identity_code: VisitorIdentityCodeData;
   procedure_followup: ProcedureFollowUpData;
+  conversation_transcript: ConversationTranscriptData;
 }
 
 function parseData<S extends z.ZodType>(
@@ -147,6 +154,11 @@ export function renderTemplate(
       return renderVisitorIdentityCode(parseData(visitorIdentityCodeDataSchema, name, data), ctx);
     case 'procedure_followup':
       return renderProcedureFollowUp(parseData(procedureFollowUpDataSchema, name, data), ctx);
+    case 'conversation_transcript':
+      return renderConversationTranscript(
+        parseData(conversationTranscriptDataSchema, name, data),
+        ctx,
+      );
     default:
       return assertNever(name);
   }

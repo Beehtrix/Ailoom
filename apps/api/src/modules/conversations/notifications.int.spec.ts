@@ -8,11 +8,14 @@ import { getTestDataSource, resetDatabase } from '../../../test/helpers/db';
 import { createUser, createWorkspace } from '../../../test/helpers/factories';
 import { WorkerAppModule } from '../../app/worker-app.module';
 import { loadConfig } from '../../common/config';
-import { asWorkspaceId } from '../../db/ids';
+import { asUserId, asWorkspaceId } from '../../db/ids';
 import { EmailService } from '../email';
 import { MemoryMailer } from '../email/memory.mailer';
 import { NotificationsService } from '../notifications';
+import { AgentActionsService } from './agent-actions.service';
 import { AgentReplyEmailProcessor } from './agent-reply-email.processor';
+import { ConversationAutoCloseService } from './conversation-auto-close.service';
+import { ConversationTranscriptEmailProcessor } from './conversation-transcript-email.processor';
 import { HandoffNotifierListener } from './handoff-notifier.listener';
 import { VisitorPresence } from './visitor-presence';
 
@@ -33,6 +36,9 @@ let worker: INestApplicationContext;
 let mailer: MemoryMailer;
 let listener: HandoffNotifierListener;
 let processor: AgentReplyEmailProcessor;
+let actions: AgentActionsService;
+let transcriptProcessor: ConversationTranscriptEmailProcessor;
+let autoClose: ConversationAutoCloseService;
 let presence: VisitorPresence;
 let email: EmailService;
 let notifications: NotificationsService;
@@ -42,6 +48,7 @@ interface Seeded {
   botId: string;
   contactId: string;
   conversationId: string;
+  userId: string;
 }
 
 async function seed(t: DataSource, contactEmail: string | null): Promise<Seeded> {
@@ -79,7 +86,13 @@ async function seed(t: DataSource, contactEmail: string | null): Promise<Seeded>
      VALUES ($1, $2, 'visitor', 'I need a person for my refund.')`,
     [workspace.id, conversationId],
   );
-  return { workspaceId: workspace.id, botId, contactId, conversationId };
+  return {
+    workspaceId: workspace.id,
+    botId,
+    contactId,
+    conversationId,
+    userId: account.user.id,
+  };
 }
 
 beforeAll(async () => {
@@ -96,6 +109,9 @@ beforeAll(async () => {
   );
   listener = worker.get(HandoffNotifierListener);
   processor = worker.get(AgentReplyEmailProcessor);
+  actions = worker.get(AgentActionsService);
+  transcriptProcessor = worker.get(ConversationTranscriptEmailProcessor);
+  autoClose = worker.get(ConversationAutoCloseService);
   presence = worker.get(VisitorPresence);
   email = worker.get(EmailService);
   notifications = worker.get(NotificationsService);
@@ -111,6 +127,83 @@ beforeEach(async () => {
 });
 
 describe('handoff notifications and agent reply emails', () => {
+  it('emails a closed conversation transcript without system events or private notes', async () => {
+    const seeded = await seed(ds, 'visitor@example.com');
+    await ds.query(
+      `INSERT INTO messages (workspace_id, conversation_id, role, content)
+       VALUES ($1, $2, 'ai', 'Your order is on its way.'),
+              ($1, $2, 'agent', 'I checked the tracking link.'),
+              ($1, $2, 'system', 'private workflow marker')`,
+      [seeded.workspaceId, seeded.conversationId],
+    );
+    await ds.query(
+      `INSERT INTO conversation_internal_notes
+         (workspace_id, conversation_id, author_user_id, body)
+       VALUES ($1, $2, $3, 'private note marker')`,
+      [seeded.workspaceId, seeded.conversationId, seeded.userId],
+    );
+
+    const workspaceId = asWorkspaceId(seeded.workspaceId);
+    const actorUserId = asUserId(seeded.userId);
+    await actions.close(workspaceId, seeded.conversationId, actorUserId);
+
+    await vi.waitFor(() => {
+      expect(mailer.sent).toHaveLength(1);
+    });
+    const transcript = mailer.sent[0];
+    expect(transcript?.to).toBe('visitor@example.com');
+    expect(transcript?.subject).toBe('Your conversation with Help');
+    expect(transcript?.text).toContain('I need a person for my refund.');
+    expect(transcript?.text).toContain('Your order is on its way.');
+    expect(transcript?.text).toContain('I checked the tracking link.');
+    expect(transcript?.text).not.toContain('private workflow marker');
+    expect(transcript?.text).not.toContain('private note marker');
+
+    // The already-closed path does not queue a second transcript.
+    await actions.close(workspaceId, seeded.conversationId, actorUserId);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(mailer.sent).toHaveLength(1);
+  });
+
+  it('does not email a transcript when no visitor email is available', async () => {
+    const seeded = await seed(ds, null);
+    await actions.close(
+      asWorkspaceId(seeded.workspaceId),
+      seeded.conversationId,
+      asUserId(seeded.userId),
+    );
+    await transcriptProcessor.handle({
+      workspaceId: seeded.workspaceId,
+      conversationId: seeded.conversationId,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(mailer.sent).toHaveLength(0);
+  });
+
+  it('emails a transcript after the idle-conversation job closes the conversation', async () => {
+    const seeded = await seed(ds, 'visitor@example.com');
+    await ds.query(
+      `UPDATE workspaces
+          SET settings = settings || '{"autoCloseAfterHours": 1}'::jsonb
+        WHERE id = $1`,
+      [seeded.workspaceId],
+    );
+    await ds.query(
+      `UPDATE conversations
+          SET last_message_at = now() - interval '2 hours'
+        WHERE workspace_id = $1 AND id = $2`,
+      [seeded.workspaceId, seeded.conversationId],
+    );
+
+    await expect(autoClose.closeDue()).resolves.toBe(1);
+    await vi.waitFor(() => {
+      expect(mailer.sent).toHaveLength(1);
+    });
+    expect(mailer.sent[0]?.to).toBe('visitor@example.com');
+    expect(mailer.sent[0]?.subject).toBe('Your conversation with Help');
+    expect(mailer.sent[0]?.text).toContain('I need a person for my refund.');
+  });
+
   it('notifies workspace owners about a persisted SLA breach', async () => {
     const seeded = await seed(ds, 'visitor@example.com');
     await ds.transaction((manager) =>

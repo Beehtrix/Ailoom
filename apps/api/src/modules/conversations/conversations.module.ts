@@ -23,6 +23,7 @@ import { ConversationAutoCloseSchedule } from './conversation-auto-close.schedul
 import { ConversationAutoCloseService } from './conversation-auto-close.service';
 import { ConversationTagsController } from './conversation-tags.controller';
 import { ConversationTagsService } from './conversation-tags.service';
+import { ConversationTranscriptEmailProcessor } from './conversation-transcript-email.processor';
 import { ConversationsController } from './conversations.controller';
 import { ConversationsRepository } from './conversations.repository';
 import { ConversationsService } from './conversations.service';
@@ -57,6 +58,7 @@ import { VisitorPresence } from './visitor-presence';
     ConversationAutoCloseSchedule,
     ConversationAutoCloseService,
     AgentReplyEmailProcessor,
+    ConversationTranscriptEmailProcessor,
     HandoffNotifierListener,
     VisitorPresence,
     ConversationsRepository,

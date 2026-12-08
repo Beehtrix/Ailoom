@@ -5,8 +5,10 @@ import { DataSource } from 'typeorm';
 import { Clock } from '../../common/clock';
 import { newId } from '../../common/ids';
 import { asWorkspaceId } from '../../db/ids';
+import { JobsService } from '../../jobs';
 import { OutboxService } from '../integrations';
 import { notifyWorkspace } from '../realtime';
+import { CONVERSATION_TRANSCRIPT_EMAIL_JOB } from './conversation-transcript-email.job';
 import { ConversationsRepository } from './conversations.repository';
 import { MessagesRepository } from './messages.repository';
 
@@ -44,6 +46,7 @@ export class ConversationAutoCloseService {
     private readonly messages: MessagesRepository,
     private readonly clock: Clock,
     @Optional() private readonly outbox?: OutboxService,
+    @Optional() private readonly jobs?: JobsService,
   ) {}
 
   async closeDue(): Promise<number> {
@@ -157,6 +160,16 @@ export class ConversationAutoCloseService {
               data: { conversationId: candidate.id, reason: 'auto_close' },
             },
             manager,
+          );
+        }
+        if (this.jobs !== undefined) {
+          await this.jobs.enqueue(
+            CONVERSATION_TRANSCRIPT_EMAIL_JOB,
+            { workspaceId, conversationId: candidate.id },
+            {
+              manager,
+              singletonKey: `conversation-transcript:${candidate.id}`,
+            },
           );
         }
         closed += 1;

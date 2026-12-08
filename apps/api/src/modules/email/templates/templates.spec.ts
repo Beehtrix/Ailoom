@@ -60,6 +60,17 @@ const sampleData: TemplateData = {
     taskName: 'order_status_update',
     followUpNumber: 1,
   },
+  conversation_transcript: {
+    botName: 'Help',
+    messages: [
+      {
+        author: 'Visitor',
+        content: 'Where is my order?',
+        createdAt: '2026-11-15T10:00:00.000Z',
+      },
+    ],
+    truncated: false,
+  },
 };
 
 describe('renderTemplate', () => {
@@ -96,6 +107,27 @@ describe('renderTemplate', () => {
     expect(rendered.text).toContain('STOP EMAIL UPDATES');
   });
 
+  it('escapes transcript content and notes when older messages were omitted', () => {
+    const rendered = renderTemplate(
+      'conversation_transcript',
+      {
+        botName: 'Help',
+        messages: [
+          {
+            author: 'Visitor',
+            content: '<script>steal()</script>',
+            createdAt: '2026-11-15T10:00:00.000Z',
+          },
+        ],
+        truncated: true,
+      },
+      ctx,
+    );
+    expect(rendered.html).not.toContain('<script>steal()</script>');
+    expect(rendered.html).toContain('&lt;script&gt;steal()&lt;/script&gt;');
+    expect(rendered.text).toContain('latest 100 messages');
+  });
+
   it.each([
     'verify_email',
     'reset_password',
@@ -109,6 +141,7 @@ describe('renderTemplate', () => {
     'suggestion',
     'visitor_identity_code',
     'procedure_followup',
+    'conversation_transcript',
   ] as const)('%s has subject, text and html', (name) => {
     const rendered = renderTemplate(name, sampleData[name], ctx);
     expect(rendered.subject).not.toBe('');

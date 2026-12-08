@@ -152,6 +152,26 @@ export class MessagesRepository extends TenantRepository<MessageEntity> {
     });
   }
 
+  /** The latest completed public messages for a visitor transcript, oldest first. */
+  async listTranscriptMessages(
+    workspaceId: WorkspaceId,
+    conversationId: string,
+    limit: number,
+  ): Promise<MessageEntity[]> {
+    const rows = await this.ds
+      .getRepository(MessageEntity)
+      .createQueryBuilder('m')
+      .where('m.workspaceId = :workspaceId', { workspaceId })
+      .andWhere('m.conversationId = :conversationId', { conversationId })
+      .andWhere('m.role IN (:...roles)', { roles: ['visitor', 'ai', 'agent'] })
+      .andWhere('m.status = :status', { status: 'complete' })
+      .orderBy('m.createdAt', 'DESC')
+      .addOrderBy('m.id', 'DESC')
+      .take(limit)
+      .getMany();
+    return rows.reverse();
+  }
+
   private repositoryFor(manager?: EntityManager): Repository<MessageEntity> {
     return manager === undefined
       ? this.ds.getRepository(MessageEntity)

@@ -30,6 +30,7 @@ import { notifyWorkspace } from '../realtime';
 import { MembershipsRepository } from '../workspaces';
 import { AGENT_REPLY_EMAIL_JOB } from './agent-reply-email.job';
 import { ContactsRepository } from './contacts.repository';
+import { CONVERSATION_TRANSCRIPT_EMAIL_JOB } from './conversation-transcript-email.job';
 import { toAdminMessage } from './conversations.mapper';
 import { ConversationsRepository } from './conversations.repository';
 import { nextStatus, type ConversationAction } from './domain/transitions';
@@ -537,6 +538,13 @@ export class AgentActionsService {
       botId: conversation.botId,
       status,
     });
+    if (target === 'closed') {
+      await this.jobs.enqueue(
+        CONVERSATION_TRANSCRIPT_EMAIL_JOB,
+        { workspaceId, conversationId },
+        { manager, singletonKey: `conversation-transcript:${conversationId}` },
+      );
+    }
     if (this.outbox !== undefined) {
       await this.outbox.record(
         workspaceId,

@@ -334,6 +334,60 @@ export function useClose(workspaceId: string, conversationId: string) {
   return useStatusAction(workspaceId, conversationId, 'close');
 }
 
+export function useBulkConversationAction(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (
+      input:
+        | {
+            action: 'close';
+            conversations: Pick<ConversationListItem, 'id' | 'workflowVersion'>[];
+          }
+        | {
+            action: 'assign';
+            conversations: Pick<ConversationListItem, 'id' | 'workflowVersion'>[];
+            assignedUserId: string;
+          },
+    ) => {
+      const results = await Promise.all(
+        input.conversations.map(async (conversation) => {
+          try {
+            if (input.action === 'close') {
+              await api(path(workspaceId, conversation.id, 'close'), {
+                method: 'POST',
+                schema: conversationStatusResponseSchema,
+              });
+            } else {
+              await api(path(workspaceId, conversation.id, 'assignment'), {
+                method: 'PATCH',
+                body: {
+                  assignedUserId: input.assignedUserId,
+                  expectedWorkflowVersion: conversation.workflowVersion,
+                  mutationId: crypto.randomUUID(),
+                },
+                schema: conversationAssignmentResponseSchema,
+              });
+            }
+            return { id: conversation.id, ok: true };
+          } catch {
+            return { id: conversation.id, ok: false };
+          }
+        }),
+      );
+      return {
+        updatedIds: results.filter((result) => result.ok).map((result) => result.id),
+        failedIds: results.filter((result) => !result.ok).map((result) => result.id),
+      };
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['workspaces', workspaceId, 'conversations'] }),
+        queryClient.invalidateQueries({ queryKey: ['workspaces', workspaceId, 'conversation'] }),
+      ]);
+    },
+  });
+}
+
 export function useSetConversationPriority(workspaceId: string, conversationId: string) {
   const queryClient = useQueryClient();
   return useMutation({

@@ -3,6 +3,18 @@ export const conversations = {
   title: 'Conversations',
   intro: 'Every visitor conversation, with the ones that need a person first.',
   exportCsv: 'Export CSV',
+  keyboardHint: 'Keyboard: j/k move, Enter open, e close, a assign to me, / search.',
+  select: 'Select',
+  selectConversation: (visitor: string) => `Select conversation with ${visitor}`,
+  bulkActions: 'Bulk conversation actions',
+  bulkSelected: (count: number) => `${String(count)} selected`,
+  bulkClose: 'Close selected',
+  bulkAssignToMe: 'Assign to me',
+  clearSelection: 'Clear selection',
+  bulkResult: (updated: number, failed: number) =>
+    failed === 0
+      ? `Updated ${String(updated)} conversations.`
+      : `Updated ${String(updated)} conversations; ${String(failed)} could not be updated.`,
   filters: 'Filters',
   clearFilters: 'Clear filters',
   activeFilterCount: (count: number) =>

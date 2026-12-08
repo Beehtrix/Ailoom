@@ -8,8 +8,28 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>();
   return {
     ...actual,
-    Link: ({ to, children }: { to: string; children: React.ReactNode }) => (
-      <a href={to}>{children}</a>
+    useNavigate: () => vi.fn(),
+    Link: ({
+      to,
+      children,
+      className,
+      'aria-current': ariaCurrent,
+      'data-inbox-conversation-id': conversationId,
+    }: {
+      to: string;
+      children: React.ReactNode;
+      className?: string;
+      'aria-current'?: 'true';
+      'data-inbox-conversation-id'?: string;
+    }) => (
+      <a
+        aria-current={ariaCurrent}
+        className={className}
+        data-inbox-conversation-id={conversationId}
+        href={to}
+      >
+        {children}
+      </a>
     ),
   };
 });
@@ -35,6 +55,7 @@ import { Inbox } from './components/inbox';
 import { InboxFilters as FiltersForm } from './components/inbox-filters';
 
 const WS = 'w1';
+const USER_ID = '00000000-0000-4000-8000-000000000001';
 
 const CONVERSATION: ConversationListItem = {
   id: 'c1',
@@ -62,6 +83,17 @@ const CONVERSATION: ConversationListItem = {
 const routes = (): Record<string, [number, unknown?]> => ({
   [`GET /api/v1/workspaces/${WS}/conversations`]: [200, { data: [CONVERSATION], nextCursor: null }],
   [`GET /api/v1/workspaces/${WS}/conversations/counts`]: [200, { needsHuman: 1, mine: 0 }],
+  'GET /api/v1/auth/me': [
+    200,
+    {
+      id: USER_ID,
+      email: 'agent@example.com',
+      name: 'Alex Agent',
+      emailVerified: true,
+      isInstanceAdmin: false,
+      memberships: [],
+    },
+  ],
 });
 
 describe('Inbox', () => {
@@ -116,6 +148,78 @@ describe('Inbox', () => {
     );
     await screen.findAllByText('Ada');
     expect(calls[0]?.url).toContain('tag=billing');
+  });
+
+  it('uses j/k to move, Enter to open, and / to focus search', async () => {
+    mockApi(routes());
+    renderWithQuery(<Inbox workspaceId={WS} filters={{}} onFiltersChange={() => undefined} />);
+    await screen.findAllByText('Ada');
+
+    await userEvent.keyboard('j');
+    expect(document.querySelector('[data-inbox-conversation-id="c1"]')).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    await userEvent.keyboard('/');
+    expect(screen.getByLabelText(strings.conversations.search)).toHaveFocus();
+  });
+
+  it('closes and assigns the keyboard-selected conversation with existing APIs', async () => {
+    const calls = mockApi({
+      ...routes(),
+      [`POST /api/v1/workspaces/${WS}/conversations/c1/close`]: [200, { status: 'closed' }],
+      [`PATCH /api/v1/workspaces/${WS}/conversations/c1/assignment`]: [
+        200,
+        { assignedTo: { id: USER_ID, name: 'Alex Agent' }, status: 'human', workflowVersion: 2 },
+      ],
+    });
+    renderWithQuery(<Inbox workspaceId={WS} filters={{}} onFiltersChange={() => undefined} />);
+    await screen.findAllByText('Ada');
+    await userEvent.keyboard('j');
+    await userEvent.keyboard('e');
+    await userEvent.keyboard('a');
+
+    expect(calls.some((call) => call.method === 'POST' && call.url.endsWith('/c1/close'))).toBe(
+      true,
+    );
+    const assignment = calls.find((call) => call.method === 'PATCH');
+    expect(assignment?.body).toMatchObject({
+      assignedUserId: USER_ID,
+      expectedWorkflowVersion: 1,
+    });
+  });
+
+  it('bulk closes the selected conversations and reports partial failures', async () => {
+    const secondConversation: ConversationListItem = {
+      ...CONVERSATION,
+      id: 'c2',
+      contact: { id: 'ct2', name: 'Sam', email: 'sam@example.com' },
+    };
+    const calls = mockApi({
+      ...routes(),
+      [`GET /api/v1/workspaces/${WS}/conversations`]: [
+        200,
+        { data: [CONVERSATION, secondConversation], nextCursor: null },
+      ],
+      [`POST /api/v1/workspaces/${WS}/conversations/c1/close`]: [200, { status: 'closed' }],
+      [`POST /api/v1/workspaces/${WS}/conversations/c2/close`]: [
+        409,
+        { error: { code: 'conflict' } },
+      ],
+    });
+    renderWithQuery(<Inbox workspaceId={WS} filters={{}} onFiltersChange={() => undefined} />);
+    const ada = await screen.findAllByLabelText(strings.conversations.selectConversation('Ada'));
+    const sam = screen.getAllByLabelText(strings.conversations.selectConversation('Sam'));
+    await userEvent.click(ada[0]!);
+    await userEvent.click(sam[0]!);
+    await userEvent.click(screen.getByRole('button', { name: strings.conversations.bulkClose }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Updated 1 conversations; 1 could not be updated.',
+    );
+    expect(
+      calls.filter((call) => call.method === 'POST' && call.url.endsWith('/close')),
+    ).toHaveLength(2);
   });
 
   it('shows the filtered empty state instead of the first-run one', async () => {

@@ -38,10 +38,16 @@ export function ConversationList({
   workspaceId,
   conversations,
   filters,
+  selectedIds,
+  focusedConversationId,
+  onToggleSelection,
 }: {
   workspaceId: string;
   conversations: ConversationListItem[];
   filters: InboxFilters;
+  selectedIds: string[];
+  focusedConversationId: string | null;
+  onToggleSelection: (id: string, selected: boolean) => void;
 }) {
   if (conversations.length === 0) {
     const filtered = Object.entries(filters).some(
@@ -60,67 +66,90 @@ export function ConversationList({
         <ul className="divide-y divide-border">
           {conversations.map((conversation) => {
             const timestamp = time(conversation.lastMessageAt);
+            const visitor =
+              conversation.contact.name ??
+              conversation.contact.email ??
+              strings.conversations.detail.contact;
             return (
               <li key={conversation.id}>
-                <Link
-                  className="flex min-h-24 flex-col gap-2 px-4 py-3 transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  to="/w/$workspaceId/conversations/$conversationId"
-                  params={{ workspaceId, conversationId: conversation.id }}
-                >
-                  <div className="flex min-w-0 items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-foreground">
-                        {conversation.contact.name ??
-                          conversation.contact.email ??
-                          strings.conversations.detail.contact}
-                      </p>
-                      {conversation.contact.email === null ? null : (
-                        <p className="truncate text-xs text-muted-foreground">
-                          {conversation.contact.email}
+                <div className="flex items-start gap-3 px-4">
+                  <input
+                    aria-label={strings.conversations.selectConversation(visitor)}
+                    checked={selectedIds.includes(conversation.id)}
+                    className="mt-5 size-4 shrink-0 accent-primary"
+                    onChange={(event) => {
+                      onToggleSelection(conversation.id, event.target.checked);
+                    }}
+                    type="checkbox"
+                  />
+                  <Link
+                    aria-current={focusedConversationId === conversation.id ? 'true' : undefined}
+                    className={`flex min-h-24 min-w-0 flex-1 flex-col gap-2 py-3 transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${focusedConversationId === conversation.id ? 'bg-secondary/60 ring-2 ring-inset ring-ring' : ''}`}
+                    data-inbox-conversation-id={conversation.id}
+                    to="/w/$workspaceId/conversations/$conversationId"
+                    params={{ workspaceId, conversationId: conversation.id }}
+                  >
+                    <div className="flex min-w-0 items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-foreground">
+                          {conversation.contact.name ??
+                            conversation.contact.email ??
+                            strings.conversations.detail.contact}
                         </p>
-                      )}
+                        {conversation.contact.email === null ? null : (
+                          <p className="truncate text-xs text-muted-foreground">
+                            {conversation.contact.email}
+                          </p>
+                        )}
+                      </div>
+                      <time
+                        dateTime={conversation.lastMessageAt}
+                        title={timestamp.exact}
+                        className="shrink-0 pt-0.5 text-xs text-muted-foreground"
+                      >
+                        {timestamp.label}
+                      </time>
                     </div>
-                    <time
-                      dateTime={conversation.lastMessageAt}
-                      title={timestamp.exact}
-                      className="shrink-0 pt-0.5 text-xs text-muted-foreground"
-                    >
-                      {timestamp.label}
-                    </time>
-                  </div>
 
-                  <p className="line-clamp-2 text-sm text-foreground/85">
-                    {conversation.lastMessagePreview}
-                  </p>
+                    <p className="line-clamp-2 text-sm text-foreground/85">
+                      {conversation.lastMessagePreview}
+                    </p>
 
-                  {conversation.tags.length === 0 ? null : (
-                    <div className="flex flex-wrap gap-1">
-                      {conversation.tags.map((tag) => (
-                        <Badge key={tag} variant="secondary" className="text-[10px]">
-                          {tag}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                    <StatusBadge status={conversation.status} />
-                    {conversation.priority === 'normal' ? null : (
-                      <span>{strings.conversations.priorities[conversation.priority]}</span>
+                    {conversation.tags.length === 0 ? null : (
+                      <div className="flex flex-wrap gap-1">
+                        {conversation.tags.map((tag) => (
+                          <Badge key={tag} variant="secondary" className="text-[10px]">
+                            {tag}
+                          </Badge>
+                        ))}
+                      </div>
                     )}
-                    <span className="min-w-0 truncate">{conversation.botName}</span>
-                    <span className="min-w-0 truncate">
-                      {conversation.assignedTo?.name ?? strings.conversations.unassigned}
-                    </span>
-                    <SlaIndicator sla={conversation.sla} />
-                  </div>
-                </Link>
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      <StatusBadge status={conversation.status} />
+                      {conversation.priority === 'normal' ? null : (
+                        <span>{strings.conversations.priorities[conversation.priority]}</span>
+                      )}
+                      <span className="min-w-0 truncate">{conversation.botName}</span>
+                      <span className="min-w-0 truncate">
+                        {conversation.assignedTo?.name ?? strings.conversations.unassigned}
+                      </span>
+                      <SlaIndicator sla={conversation.sla} />
+                    </div>
+                  </Link>
+                </div>
               </li>
             );
           })}
         </ul>
       </div>
-      <DesktopConversationTable workspaceId={workspaceId} conversations={conversations} />
+      <DesktopConversationTable
+        workspaceId={workspaceId}
+        conversations={conversations}
+        selectedIds={selectedIds}
+        focusedConversationId={focusedConversationId}
+        onToggleSelection={onToggleSelection}
+      />
     </>
   );
 }
@@ -128,15 +157,24 @@ export function ConversationList({
 function DesktopConversationTable({
   workspaceId,
   conversations,
+  selectedIds,
+  focusedConversationId,
+  onToggleSelection,
 }: {
   workspaceId: string;
   conversations: ConversationListItem[];
+  selectedIds: string[];
+  focusedConversationId: string | null;
+  onToggleSelection: (id: string, selected: boolean) => void;
 }) {
   return (
     <div className="ledger-panel hidden overflow-hidden lg:block">
       <Table>
         <TableHeader className="bg-secondary/70">
           <TableRow className="hover:bg-transparent">
+            <TableHead className="w-10">
+              <span className="sr-only">{strings.conversations.select}</span>
+            </TableHead>
             <TableHead className="w-[27%]">{strings.conversations.title}</TableHead>
             <TableHead>{strings.conversations.bot}</TableHead>
             <TableHead className="w-32">{strings.conversations.status}</TableHead>
@@ -148,12 +186,30 @@ function DesktopConversationTable({
         <TableBody>
           {conversations.map((conversation) => {
             const timestamp = time(conversation.lastMessageAt);
+            const visitor =
+              conversation.contact.name ?? conversation.contact.email ?? conversation.id;
             return (
-              <TableRow key={conversation.id} className="group">
+              <TableRow
+                key={conversation.id}
+                className={`group ${focusedConversationId === conversation.id ? 'bg-secondary/60' : ''}`}
+              >
+                <TableCell>
+                  <input
+                    aria-label={strings.conversations.selectConversation(visitor)}
+                    checked={selectedIds.includes(conversation.id)}
+                    className="size-4 accent-primary"
+                    onChange={(event) => {
+                      onToggleSelection(conversation.id, event.target.checked);
+                    }}
+                    type="checkbox"
+                  />
+                </TableCell>
                 <TableCell className="max-w-64 whitespace-normal">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <Link
+                      aria-current={focusedConversationId === conversation.id ? 'true' : undefined}
                       className="min-w-0 font-semibold text-foreground underline-offset-4 hover:underline [overflow-wrap:anywhere]"
+                      data-inbox-conversation-id={conversation.id}
                       to="/w/$workspaceId/conversations/$conversationId"
                       params={{ workspaceId, conversationId: conversation.id }}
                     >

@@ -12,6 +12,8 @@
   "uploadReview": "Vérifier le texte extrait",
   "uploadSendText": "Envoyer le texte vérifié",
   "uploadDelete": "Supprimer la pièce jointe",
+  "downloadAttachment": "Télécharger",
+  "downloadFailed": "Impossible de télécharger la pièce jointe. Réessayez.",
   "typing": "L’assistant écrit…",
   "checking": "Vérification des informations actuelles…",
   "talkToHuman": "Parler à une personne",

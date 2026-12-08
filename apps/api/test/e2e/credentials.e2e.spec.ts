@@ -74,8 +74,8 @@ describe('credentials', () => {
     );
     expect(models.status).toBe(200);
     expect(models.body).toEqual([
-      { id: 'mock-chat', kind: 'chat' },
-      { id: 'mock-embed', kind: 'embedding' },
+      { id: 'mock-chat', kind: 'chat', supportsVision: true },
+      { id: 'mock-embed', kind: 'embedding', supportsVision: false },
     ]);
 
     const tested = await owner.post(

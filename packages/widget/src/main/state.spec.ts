@@ -14,6 +14,7 @@ const CONFIG = {
   welcomeMessage: 'Hi!',
   privacyUrl: null,
   handoffEnabled: true,
+  allowAttachments: false,
   feedbackEnabled: true,
   csatEnabled: true,
   requireChallenge: false,

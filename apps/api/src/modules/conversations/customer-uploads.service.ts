@@ -22,11 +22,18 @@ import {
   detectCustomerUploadType,
   type CustomerUploadType,
 } from '../../common/storage/detect-file-type';
+import { asWorkspaceId } from '../../db/ids';
 import { extractDocx, extractHtml, extractPdf, extractPlain } from '../knowledge';
-import { CustomerUploadsRepository, type CustomerUploadRow } from './customer-uploads.repository';
+import { notifyWorkspace } from '../realtime';
+import {
+  CustomerUploadsRepository,
+  type CustomerUploadConversation,
+  type CustomerUploadRow,
+} from './customer-uploads.repository';
 
 export interface CustomerUploadVisitor {
   claims: { workspaceId: string; botId: string; contactId: string };
+  bot: { allowAttachments: boolean };
 }
 
 export interface UploadedCustomerFile {
@@ -73,6 +80,7 @@ export class CustomerUploadsService {
     file: UploadedCustomerFile | undefined,
     consent: unknown,
   ): Promise<CustomerUpload & { previewText: string | null }> {
+    if (!visitor.bot.allowAttachments) throw new AppError('forbidden');
     if (file === undefined) {
       throw new AppError('validation_failed', {
         details: [{ path: 'file', message: 'Attach one file.' }],
@@ -98,57 +106,58 @@ export class CustomerUploadsService {
       throw new AppError('not_found');
     }
 
-    try {
-      await this.scanner.scan(file.buffer);
-    } catch (error) {
-      if (error instanceof MalwareDetectedError) {
-        throw new AppError('validation_failed', {
-          message: 'The attachment failed a security scan.',
-        });
-      }
-      throw new AppError('internal_error', {
-        status: 503,
-        message: 'File scanning is temporarily unavailable. Please try again later.',
-        cause: error,
-      });
-    }
-
+    await this.scan(file.buffer);
     const previewText = await this.preview(file.buffer, kind);
     const filename = safeFilename(file.filename);
-    const key = newStorageKey(visitor.claims.workspaceId);
-    const stored = await this.storage.put(key, file.buffer);
-    try {
-      const inserted = await this.ds.transaction((manager) =>
-        this.repository.insert(manager, {
-          workspaceId: visitor.claims.workspaceId,
-          botId: visitor.claims.botId,
-          contactId: visitor.claims.contactId,
-          conversationId,
-          storageKey: key,
-          filename,
-          mimeType: MIME_TYPES[kind],
-          sizeBytes: stored.sizeBytes,
-          sha256: stored.sha256,
-          sensitiveConsent: true,
-          expiresAt: new Date(Date.now() + UPLOAD_RETENTION_DAYS * 86_400_000),
-        }),
-      );
-      return {
-        ...this.toDto({
-          id: inserted.id,
-          filename,
-          mime_type: MIME_TYPES[kind],
-          size_bytes: String(stored.sizeBytes),
-          created_at: inserted.createdAt,
-          conversation_id: conversationId,
-          workspace_id: visitor.claims.workspaceId,
-        }),
-        previewText,
-      };
-    } catch (error) {
-      await this.storage.delete(key);
-      throw error;
+    return this.storeFile(
+      {
+        workspaceId: visitor.claims.workspaceId,
+        bot_id: visitor.claims.botId,
+        contact_id: visitor.claims.contactId,
+        conversationId,
+        sensitiveConsent: true,
+      },
+      filename,
+      MIME_TYPES[kind],
+      file.buffer,
+      previewText,
+      'visitor',
+      null,
+    );
+  }
+
+  async uploadForAgent(
+    workspaceId: string,
+    conversationId: string,
+    userId: string,
+    file: UploadedCustomerFile | undefined,
+  ): Promise<CustomerUpload> {
+    if (file === undefined) {
+      throw new AppError('validation_failed', {
+        details: [{ path: 'file', message: 'Attach one file.' }],
+      });
     }
+    const maxBytes = this.config.customerUploadMaxMb * 1024 * 1024;
+    if (file.buffer.length === 0 || file.buffer.length > maxBytes) {
+      throw new AppError('payload_too_large', {
+        message: 'This attachment is empty or larger than the configured limit.',
+      });
+    }
+    const kind = detectCustomerUploadType(file.buffer, file.filename);
+    if (kind === null) throw new AppError('unsupported_file_type');
+    const owner = await this.repository.conversationOwner(workspaceId, conversationId);
+    if (owner === null) throw new AppError('not_found');
+
+    await this.scan(file.buffer);
+    return this.storeFile(
+      { workspaceId, ...owner, conversationId, sensitiveConsent: false },
+      safeFilename(file.filename),
+      MIME_TYPES[kind],
+      file.buffer,
+      null,
+      'agent',
+      userId,
+    );
   }
 
   async listForStaff(workspaceId: string, conversationId: string): Promise<CustomerUpload[]> {
@@ -204,7 +213,7 @@ export class CustomerUploadsService {
       conversationId,
       uploadId,
     );
-    if (row === null) throw new AppError('not_found');
+    if (row?.uploader_type !== 'visitor') throw new AppError('not_found');
     await this.storage.delete(row.storage_key);
     if (!(await this.repository.delete(visitor.claims.workspaceId, conversationId, uploadId))) {
       throw new AppError('not_found');
@@ -280,6 +289,81 @@ export class CustomerUploadsService {
     }
   }
 
+  private async scan(bytes: Buffer): Promise<void> {
+    try {
+      await this.scanner.scan(bytes);
+    } catch (error) {
+      if (error instanceof MalwareDetectedError) {
+        throw new AppError('validation_failed', {
+          message: 'The attachment failed a security scan.',
+        });
+      }
+      throw new AppError('internal_error', {
+        status: 503,
+        message: 'File scanning is temporarily unavailable. Please try again later.',
+        cause: error,
+      });
+    }
+  }
+
+  private async storeFile(
+    owner: CustomerUploadConversation & {
+      workspaceId: string;
+      conversationId: string;
+      sensitiveConsent: boolean;
+    },
+    filename: string,
+    mimeType: string,
+    bytes: Buffer,
+    previewText: string | null,
+    uploaderType: 'visitor' | 'agent',
+    uploadedByUserId: string | null,
+  ): Promise<CustomerUpload & { previewText: string | null }> {
+    const key = newStorageKey(owner.workspaceId);
+    const stored = await this.storage.put(key, bytes);
+    try {
+      const inserted = await this.ds.transaction(async (manager) => {
+        const created = await this.repository.insert(manager, {
+          workspaceId: owner.workspaceId,
+          botId: owner.bot_id,
+          contactId: owner.contact_id,
+          conversationId: owner.conversationId,
+          storageKey: key,
+          filename,
+          mimeType,
+          sizeBytes: stored.sizeBytes,
+          sha256: stored.sha256,
+          sensitiveConsent: owner.sensitiveConsent,
+          expiresAt: new Date(Date.now() + UPLOAD_RETENTION_DAYS * 86_400_000),
+          uploaderType,
+          uploadedByUserId,
+        });
+        await notifyWorkspace(manager, asWorkspaceId(owner.workspaceId), {
+          type: 'upload.created',
+          conversationId: owner.conversationId,
+          uploadId: created.id,
+        });
+        return created;
+      });
+      return {
+        ...this.toDto({
+          id: inserted.id,
+          filename,
+          mime_type: mimeType,
+          size_bytes: String(stored.sizeBytes),
+          created_at: inserted.createdAt,
+          conversation_id: owner.conversationId,
+          workspace_id: owner.workspaceId,
+          uploader_type: uploaderType,
+        }),
+        previewText,
+      };
+    } catch (error) {
+      await this.storage.delete(key);
+      throw error;
+    }
+  }
+
   private toDto(
     row: Partial<CustomerUploadRow> &
       Pick<
@@ -291,7 +375,7 @@ export class CustomerUploadsService {
         | 'created_at'
         | 'conversation_id'
         | 'workspace_id'
-      >,
+      > & { uploader_type?: 'visitor' | 'agent' },
   ): CustomerUpload {
     return {
       id: row.id,
@@ -300,6 +384,7 @@ export class CustomerUploadsService {
       sizeBytes: Number.parseInt(row.size_bytes, 10),
       createdAt: new Date(row.created_at).toISOString(),
       downloadUrl: `/api/v1/workspaces/${encodeURIComponent(row.workspace_id)}/conversations/${encodeURIComponent(row.conversation_id)}/uploads/${encodeURIComponent(row.id)}`,
+      uploadedBy: row.uploader_type ?? 'visitor',
     };
   }
 }

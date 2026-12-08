@@ -81,6 +81,16 @@ describe('INVALIDATION_MAP', () => {
       }),
     ).toEqual([['internal-notes', 'c1']]);
   });
+
+  it('invalidates conversation detail when an attachment is uploaded', () => {
+    expect(
+      INVALIDATION_MAP['upload.created']({
+        type: 'upload.created',
+        conversationId: 'c1',
+        uploadId: 'u1',
+      }),
+    ).toEqual([['conversation', 'c1']]);
+  });
 });
 
 describe('connectWorkspaceEvents', () => {

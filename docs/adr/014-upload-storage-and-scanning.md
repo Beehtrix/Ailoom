@@ -27,3 +27,12 @@ conversation, and visitor/staff authorization checks, with attachment and `nosni
 - ClamAV is an operational dependency for uploads; scan outages temporarily reject uploads.
 - Malware scanning and parsing reduce risk but do not make arbitrary files safe to execute, and
   uploaded content remains subject to retention and privacy deletion.
+
+## Implementation update — agent attachments
+
+Agent attachments use the same private storage and fail-closed scanning path, with an uploader
+type and optional user attribution recorded on each upload. Visitor attachments are opt-in per
+bot and remain disabled by default. Enabling them requires vision-capable primary, fallback, and
+economy chat models so the configured model set can accept image input; unknown and custom model
+IDs are treated as incompatible. Visitors still choose which extracted text to send to the AI,
+and image bytes are currently shared with the support team without being sent to the model.

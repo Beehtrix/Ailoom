@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Controller, Get, Param, Query, Res } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  Res,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
 import type { NodeResponse } from '@nestjs/platform-node';
+import { FileInterceptor } from '@nestjs/platform-node/multer/index.js';
 import { createZodDto } from 'nestjs-zod';
 
 import type {
@@ -15,9 +25,20 @@ import { conversationInboxQuerySchema } from '@app/shared';
 import { csvRow } from '../../common/csv';
 import { AppError } from '../../common/errors';
 import type { WorkspaceId } from '../../db/ids';
-import { CurrentPrincipal, RequireApiKeyScope, RequireRole, type Principal } from '../auth';
+import {
+  CurrentPrincipal,
+  RequireApiKeyScope,
+  RequireRole,
+  SessionOnly,
+  type Principal,
+} from '../auth';
 import { ConversationsService } from './conversations.service';
 import { CustomerUploadsService } from './customer-uploads.service';
+
+interface MultipartUpload {
+  buffer: Buffer;
+  originalname: string;
+}
 
 class ConversationInboxQueryDto extends createZodDto(conversationInboxQuerySchema) {}
 
@@ -116,6 +137,23 @@ export class ConversationsController {
     @Param('conversationId') conversationId: string,
   ): Promise<ConversationDetail> {
     return this.conversations.detail(this.workspaceOf(principal), conversationId);
+  }
+
+  @Post(':conversationId/uploads')
+  @RequireApiKeyScope('conversations:write')
+  @SessionOnly()
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 20 * 1024 * 1024, files: 1 } }))
+  async uploadForAgent(
+    @CurrentPrincipal() principal: Principal,
+    @Param('conversationId') conversationId: string,
+    @UploadedFile() file: MultipartUpload | undefined,
+  ) {
+    return this.uploads.uploadForAgent(
+      this.workspaceOf(principal),
+      conversationId,
+      principal.userId,
+      file === undefined ? undefined : { buffer: file.buffer, filename: file.originalname },
+    );
   }
 
   @Get(':conversationId/uploads/:uploadId')

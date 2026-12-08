@@ -185,6 +185,7 @@ export const customerUploadSchema = z.object({
   sizeBytes: z.number().int().nonnegative(),
   createdAt: z.string(),
   downloadUrl: z.string(),
+  uploadedBy: z.enum(['visitor', 'agent']).default('visitor'),
 });
 
 /** `GET …/conversations/:conversationId`: every message, oldest first. */

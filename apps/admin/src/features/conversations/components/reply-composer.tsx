@@ -10,7 +10,7 @@ import { strings } from '@/strings';
 import type { ConversationStatus } from '@app/shared';
 import type { SuggestedReplyArtifact } from '@app/shared';
 
-import { useSendAgentMessage, useSuggestReply } from '../api';
+import { useSendAgentMessage, useSuggestReply, useUploadAgentFile } from '../api';
 
 export function ReplyComposer({
   workspaceId,
@@ -31,6 +31,7 @@ export function ReplyComposer({
 }) {
   const [content, setContent] = useState('');
   const send = useSendAgentMessage(workspaceId, conversationId);
+  const upload = useUploadAgentFile(workspaceId, conversationId);
   const savedReplies = useSavedReplies(workspaceId);
   const suggestion = useSuggestReply(workspaceId, conversationId);
   const [savedReplyId, setSavedReplyId] = useState('');
@@ -85,6 +86,28 @@ export function ReplyComposer({
         }}
       />
       <div className="composer-toolbar flex flex-wrap items-center gap-2">
+        <label className="text-sm">
+          Attach file
+          <input
+            aria-label="Attach file"
+            className="ml-2 max-w-56 text-xs"
+            type="file"
+            accept=".pdf,.docx,.txt,.md,.markdown,.html,.htm,.png,.jpg,.jpeg,.gif,.webp"
+            disabled={upload.isPending || send.isPending}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file !== undefined) {
+                upload.mutate(file, {
+                  onSuccess: () => {
+                    event.target.value = '';
+                  },
+                });
+              }
+            }}
+          />
+        </label>
+        {upload.isPending ? <span role="status">Scanning and uploading…</span> : null}
+        <FormAlert message={errorMessage(upload.error)} />
         {suggestedRepliesEnabled ? (
           <Button
             type="button"

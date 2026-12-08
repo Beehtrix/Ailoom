@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { type APIRequestContext, type APIResponse, type Page, request } from '@playwright/test';
 
-import { expect, extractLink, test } from '../fixtures';
+import { applyApiSession, expect, extractLink, test } from '../fixtures';
 import { mailpit } from '../mailpit';
 import { BASE_URL, WIDGET_PLATFORM_MODE } from '../stack';
 
@@ -28,12 +28,8 @@ async function authenticate(api: APIRequestContext): Promise<void> {
   await json(await api.post(`${API}/auth/login`, { data: OWNER }));
 }
 
-async function logIn(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(OWNER.email);
-  await page.getByLabel('Password', { exact: true }).fill(OWNER.password);
-  await page.getByRole('button', { name: 'Log in' }).click();
-  await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
+async function logIn(page: Page, api: APIRequestContext): Promise<void> {
+  await applyApiSession(page, api);
 }
 
 test('runs a bounded mock tool, records its trace, then falls back when disabled', async ({
@@ -67,7 +63,7 @@ test('runs a bounded mock tool, records its trace, then falls back when disabled
       }),
     );
     const tools = `${base}/bots/${bot.id}/tools`;
-    await logIn(page);
+    await logIn(page, api);
     await page.goto(`/w/${workspace.id}/bots/${bot.id}/tools`);
     await expect(page.getByLabel('Development/test mock result')).toHaveValue('null');
     await page.getByLabel('Tool name').fill('check_stock');

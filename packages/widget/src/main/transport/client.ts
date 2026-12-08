@@ -85,6 +85,7 @@ export interface WidgetClient {
     consent: boolean,
   ): Promise<CustomerUpload & { previewText: string | null }>;
   listUploads(conversationId: string): Promise<CustomerUpload[]>;
+  downloadUpload(conversationId: string, uploadId: string): Promise<Blob>;
   deleteUpload(conversationId: string, uploadId: string): Promise<void>;
   /** For the live channel; the caller parses the SSE with `readSse`. */
   openEvents(
@@ -188,7 +189,10 @@ export function createClient(options: CreateClientOptions): WidgetClient {
     ) {
       throw new Error('Unexpected upload response.');
     }
-    return parsed as unknown as CustomerUpload;
+    return {
+      ...(parsed as unknown as CustomerUpload),
+      uploadedBy: parsed['uploadedBy'] === 'agent' ? 'agent' : 'visitor',
+    };
   }
 
   const client: WidgetClient = {
@@ -358,6 +362,16 @@ export function createClient(options: CreateClientOptions): WidgetClient {
       const body = await json(response);
       if (!Array.isArray(body)) throw new Error('Unexpected uploads response.');
       return body.map(customerUpload);
+    },
+
+    async downloadUpload(conversationId, uploadId) {
+      const response = await request(
+        `/conversations/${encodeURIComponent(conversationId)}/uploads/${encodeURIComponent(uploadId)}`,
+        { method: 'GET' },
+        true,
+      );
+      if (!response.ok) throw await errorFrom(response);
+      return response.blob();
     },
 
     async deleteUpload(conversationId, uploadId) {

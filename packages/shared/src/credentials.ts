@@ -87,6 +87,8 @@ export const credentialDtoSchema = z.object({
 export const credentialModelSchema = z.object({
   id: z.string(),
   kind: z.enum(['chat', 'embedding']),
+  /** Catalog-reviewed multimodal capability. Custom models default to incompatible. */
+  supportsVision: z.boolean().optional(),
 });
 
 /** `POST …/credentials/:id/test`: a normalized code plus an operator hint, never a raw body. */

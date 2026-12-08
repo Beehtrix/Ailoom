@@ -19,6 +19,7 @@ const CONFIG: WidgetConfig = {
   welcomeMessage: 'Hi!',
   privacyUrl: 'https://shop.com/privacy',
   handoffEnabled: true,
+  allowAttachments: true,
   feedbackEnabled: true,
   csatEnabled: true,
   requireChallenge: false,
@@ -56,7 +57,7 @@ function readyState(overrides: Partial<WidgetState> = {}): WidgetState {
   };
 }
 
-function drawPanel(state: WidgetState) {
+function drawPanel(state: WidgetState, config = CONFIG, initialUploads: CustomerUpload[] = []) {
   const handlers = {
     onClose: vi.fn(),
     onSend: vi.fn(),
@@ -74,13 +75,16 @@ function drawPanel(state: WidgetState) {
         sizeBytes: 7,
         createdAt: '2026-01-01T00:00:00.000Z',
         downloadUrl: '/api/widget/upload',
+        uploadedBy: 'visitor',
         previewText: null,
       }),
     ),
-    onListUploads: vi.fn(() => Promise.resolve([])),
+    onListUploads: vi.fn(() => Promise.resolve(initialUploads)),
+    uploadsVersion: 0,
     onDeleteUpload: vi.fn(() => Promise.resolve()),
+    onDownloadUpload: vi.fn(() => Promise.resolve(new Blob(['file']))),
   };
-  render(<Panel state={state} config={CONFIG} {...handlers} />, container);
+  render(<Panel state={state} config={config} {...handlers} />, container);
   return handlers;
 }
 
@@ -149,6 +153,37 @@ describe('Panel', () => {
     expect(container.querySelector('textarea')).toBeNull();
   });
 
+  it('hides visitor upload controls when the bot has disabled attachments', () => {
+    drawPanel(readyState(), { ...CONFIG, allowAttachments: false });
+    expect(container.querySelector('input[type="file"]')).toBeNull();
+    expect(container.querySelector('.ailoom-upload-consent')).toBeNull();
+  });
+
+  it('shows agent attachments to visitors with download access and without visitor-delete controls', async () => {
+    drawPanel(readyState({ conversationId: 'conversation-1' }), CONFIG, [
+      {
+        id: '0193a111-2222-7333-8444-555555555577',
+        filename: 'setup-guide.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 1024,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        downloadUrl: '/api/widget/upload',
+        uploadedBy: 'agent',
+      },
+    ]);
+    await settle();
+
+    expect(container.textContent).toContain('setup-guide.pdf');
+    expect(
+      [...container.querySelectorAll('button')].some((button) => button.textContent === 'Download'),
+    ).toBe(true);
+    expect(
+      [...container.querySelectorAll('button')].some((button) =>
+        button.getAttribute('aria-label')?.includes('Remove attachment: setup-guide.pdf'),
+      ),
+    ).toBe(false);
+  });
+
   it('requires upload consent and lets the visitor review OCR text before sending it', async () => {
     const handlers = drawPanel(readyState({ conversationId: 'conversation-1' }));
     handlers.onUpload.mockResolvedValue({
@@ -158,6 +193,7 @@ describe('Panel', () => {
       sizeBytes: 10,
       createdAt: '2026-01-01T00:00:00.000Z',
       downloadUrl: '/api/widget/upload',
+      uploadedBy: 'visitor',
       previewText: 'Invoice number: 42',
     });
 
@@ -218,11 +254,14 @@ describe('Panel', () => {
             sizeBytes: 7,
             createdAt: '2026-01-01T00:00:00.000Z',
             downloadUrl: '/api/widget/upload',
+            uploadedBy: 'visitor' as const,
             previewText: null,
           }),
         )}
         onListUploads={vi.fn(() => Promise.resolve([]))}
+        uploadsVersion={0}
         onDeleteUpload={vi.fn(() => Promise.resolve())}
+        onDownloadUpload={vi.fn(() => Promise.resolve(new Blob(['file'])))}
       />,
       container,
     );

@@ -20,6 +20,7 @@ import {
   type IdentityPublicJwk,
 } from '@app/shared';
 
+import { useModels } from '../../credentials/api';
 import { useBot, useUpdateBot } from '../api';
 import { normalizeOrigins } from '../origin';
 
@@ -37,6 +38,8 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
   const [fallbackMessage, setFallbackMessage] = useState<string | null>(null);
   const [handoffMessage, setHandoffMessage] = useState<string | null>(null);
   const [handoffEnabled, setHandoffEnabled] = useState<boolean | null>(null);
+  const [allowAttachments, setAllowAttachments] = useState<boolean | null>(null);
+  const [attachmentModelError, setAttachmentModelError] = useState(false);
   const [assistEnabled, setAssistEnabled] = useState<boolean | null>(null);
   const [summariesEnabled, setSummariesEnabled] = useState<boolean | null>(null);
   const [suggestionsEnabled, setSuggestionsEnabled] = useState<boolean | null>(null);
@@ -51,9 +54,54 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
   const [dailySpendCap, setDailySpendCap] = useState<string | null>(null);
   const [monthlySpendCap, setMonthlySpendCap] = useState<string | null>(null);
 
-  if (bot.isError) return <FormAlert message={errorMessage(bot.error)} />;
   const data = bot.data;
+  const primaryModels = useModels(
+    workspaceId,
+    data?.chatCredentialId ?? '',
+    isAdmin && data !== undefined,
+  );
+  const fallbackModels = useModels(
+    workspaceId,
+    data?.fallbackChatCredentialId ?? '',
+    isAdmin &&
+      data?.fallbackChatCredentialId !== undefined &&
+      data.fallbackChatCredentialId !== null,
+  );
+  const economyModels = useModels(
+    workspaceId,
+    data?.economyChatCredentialId ?? '',
+    isAdmin && data?.economyChatCredentialId !== undefined && data.economyChatCredentialId !== null,
+  );
+
+  if (bot.isError) return <FormAlert message={errorMessage(bot.error)} />;
   if (data === undefined) return <Skeleton className="h-24 w-full" />;
+
+  const supportsVision = (
+    models: typeof primaryModels.data,
+    credentialId: string | null,
+    modelId: string | null,
+  ): boolean => {
+    if (credentialId === null || modelId === null) return true;
+    return (
+      models?.some(
+        (model) => model.kind === 'chat' && model.id === modelId && model.supportsVision === true,
+      ) ?? false
+    );
+  };
+  const attachmentModelsCompatible =
+    supportsVision(primaryModels.data, data.chatCredentialId, data.chatModel) &&
+    supportsVision(fallbackModels.data, data.fallbackChatCredentialId, data.fallbackChatModel) &&
+    supportsVision(
+      economyModels.data,
+      data.economyChatCredentialId ?? null,
+      data.economyChatModel ?? null,
+    );
+  const attachmentModelsPending =
+    primaryModels.isPending ||
+    (data.fallbackChatCredentialId !== null && fallbackModels.isPending) ||
+    (data.economyChatCredentialId !== undefined &&
+      data.economyChatCredentialId !== null &&
+      economyModels.isPending);
 
   const originLines = origins ?? data.allowedOrigins.join('\n');
 
@@ -95,12 +143,18 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
           return;
         }
         setIdentityError(null);
+        if ((allowAttachments ?? data.allowAttachments) && !attachmentModelsCompatible) {
+          setAttachmentModelError(true);
+          return;
+        }
+        setAttachmentModelError(false);
         update.mutate({
           allowedOrigins: normalized.values,
           noAnswerBehavior: noAnswer ?? data.noAnswerBehavior,
           fallbackMessage: fallbackMessage ?? data.fallbackMessage,
           handoffMessage: handoffMessage ?? data.handoffMessage,
           handoffEnabled: handoffEnabled ?? data.handoffEnabled,
+          allowAttachments: allowAttachments ?? data.allowAttachments,
           agentAssistEnabled: assistEnabled ?? data.agentAssistEnabled,
           automaticHandoffSummaries: summariesEnabled ?? data.automaticHandoffSummaries,
           suggestedRepliesEnabled: suggestionsEnabled ?? data.suggestedRepliesEnabled,
@@ -258,6 +312,34 @@ export function BotBehaviorForm({ workspaceId, botId }: { workspaceId: string; b
           />
           {strings.bots.handoffEnabled}
         </label>
+        <label className="flex min-h-11 items-start gap-3 py-2 text-sm leading-6">
+          <input
+            type="checkbox"
+            checked={allowAttachments ?? data.allowAttachments}
+            disabled={
+              !isAdmin ||
+              attachmentModelsPending ||
+              (!(allowAttachments ?? data.allowAttachments) && !attachmentModelsCompatible)
+            }
+            onChange={(event) => {
+              setAllowAttachments(event.target.checked);
+              setAttachmentModelError(false);
+            }}
+          />
+          Allow visitors to attach files
+        </label>
+        <p className="ml-7 text-xs text-muted-foreground">
+          Attachments require a vision-capable primary model and any configured fallback or economy
+          model.
+          {attachmentModelsPending
+            ? ' Checking the configured models…'
+            : !attachmentModelsCompatible
+              ? ' Change to compatible models in the model settings first.'
+              : ''}
+        </p>
+        {attachmentModelError ? (
+          <FormAlert message="Visitor attachments are unavailable with the configured chat models." />
+        ) : null}
       </section>
 
       <fieldset className="form-section space-y-4">

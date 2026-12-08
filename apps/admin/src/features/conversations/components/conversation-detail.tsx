@@ -201,15 +201,18 @@ export function ConversationDetail({
           {conversation.data.uploads.length > 0 ? (
             <section
               className="ledger-panel space-y-3 p-4 sm:p-5"
-              aria-labelledby="customer-uploads-title"
+              aria-labelledby="conversation-uploads-title"
             >
-              <h2 id="customer-uploads-title" className="ledger-heading">
-                Customer attachments
+              <h2 id="conversation-uploads-title" className="ledger-heading">
+                Attachments
               </h2>
               <ul className="space-y-2 text-sm">
                 {conversation.data.uploads.map((upload) => (
                   <li key={upload.id} className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="break-all">{upload.filename}</span>
+                    <span className="break-all">
+                      {upload.filename}{' '}
+                      <span className="text-muted-foreground">· {upload.uploadedBy}</span>
+                    </span>
                     <a
                       className="text-highlight underline underline-offset-4"
                       href={upload.downloadUrl}

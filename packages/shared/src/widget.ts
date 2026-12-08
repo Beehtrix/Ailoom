@@ -61,6 +61,7 @@ export const widgetConfigSchema = z.object({
   welcomeMessage: z.string(),
   privacyUrl: z.string().nullable(),
   handoffEnabled: z.boolean(),
+  allowAttachments: z.boolean(),
   feedbackEnabled: z.boolean(),
   csatEnabled: z.boolean(),
   requireChallenge: z.boolean(),

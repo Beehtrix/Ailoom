@@ -20,6 +20,7 @@ export interface WidgetState {
   handoffEmailFollowup: boolean;
   ratingSubmitted: boolean;
   ratingDismissed: boolean;
+  uploadsVersion: number;
 }
 
 export type WidgetAction =
@@ -47,6 +48,7 @@ export type WidgetAction =
   | { type: 'feedbackSet'; messageId: string; rating: 1 | -1 }
   | { type: 'ratingSubmitted' }
   | { type: 'ratingDismissed' }
+  | { type: 'uploadsUpdated' }
   | { type: 'unavailable' }
   | { type: 'streamInterrupted' }
   | { type: 'retry' };
@@ -65,6 +67,7 @@ export function initialState(): WidgetState {
     handoffEmailFollowup: false,
     ratingSubmitted: false,
     ratingDismissed: false,
+    uploadsVersion: 0,
   };
 }
 
@@ -284,6 +287,9 @@ export function reducer(state: WidgetState, action: WidgetAction): WidgetState {
 
     case 'ratingDismissed':
       return { ...state, ratingDismissed: true };
+
+    case 'uploadsUpdated':
+      return { ...state, uploadsVersion: state.uploadsVersion + 1 };
 
     case 'unavailable':
       return { ...state, phase: 'unavailable', checkingTool: false };

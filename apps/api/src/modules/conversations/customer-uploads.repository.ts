@@ -19,6 +19,12 @@ export interface CustomerUploadRow {
   mime_type: string;
   size_bytes: string;
   created_at: Date | string;
+  uploader_type: 'visitor' | 'agent';
+}
+
+export interface CustomerUploadConversation {
+  bot_id: string;
+  contact_id: string;
 }
 
 @Injectable()
@@ -39,6 +45,17 @@ export class CustomerUploadsRepository {
     return rows.length > 0;
   }
 
+  async conversationOwner(
+    workspaceId: string,
+    conversationId: string,
+  ): Promise<CustomerUploadConversation | null> {
+    const rows = await this.ds.query<CustomerUploadConversation[]>(
+      `SELECT bot_id, contact_id FROM conversations WHERE workspace_id = $1 AND id = $2`,
+      [workspaceId, conversationId],
+    );
+    return rows[0] ?? null;
+  }
+
   async insert(
     manager: EntityManager,
     input: {
@@ -53,6 +70,8 @@ export class CustomerUploadsRepository {
       sha256: string;
       sensitiveConsent: boolean;
       expiresAt: Date;
+      uploaderType?: 'visitor' | 'agent';
+      uploadedByUserId?: string | null;
     },
   ): Promise<{ id: string; createdAt: string }> {
     const fileRows = await manager.query<{ id: string; created_at: Date | string }[]>(
@@ -72,8 +91,8 @@ export class CustomerUploadsRepository {
     await manager.query(
       `INSERT INTO customer_uploads
          (file_id, workspace_id, bot_id, contact_id, conversation_id,
-          sensitive_consent, scanned_at, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6, now(), $7)`,
+          sensitive_consent, scanned_at, expires_at, uploader_type, uploaded_by_user_id)
+       VALUES ($1, $2, $3, $4, $5, $6, now(), $7, $8, $9)`,
       [
         file.id,
         input.workspaceId,
@@ -82,6 +101,8 @@ export class CustomerUploadsRepository {
         input.conversationId,
         input.sensitiveConsent,
         input.expiresAt,
+        input.uploaderType ?? 'visitor',
+        input.uploadedByUserId ?? null,
       ],
     );
     return { id: file.id, createdAt: new Date(file.created_at).toISOString() };
@@ -93,7 +114,8 @@ export class CustomerUploadsRepository {
   ): Promise<CustomerUploadRow[]> {
     return this.ds.query<CustomerUploadRow[]>(
       `SELECT f.id, cu.workspace_id, cu.bot_id, cu.contact_id, cu.conversation_id,
-              f.storage_key, f.filename, f.mime_type, f.size_bytes, f.created_at
+              f.storage_key, f.filename, f.mime_type, f.size_bytes, f.created_at,
+              cu.uploader_type
          FROM customer_uploads cu
          JOIN files f ON f.id = cu.file_id AND f.workspace_id = cu.workspace_id
         WHERE cu.workspace_id = $1 AND cu.conversation_id = $2
@@ -111,7 +133,8 @@ export class CustomerUploadsRepository {
   ): Promise<CustomerUploadRow | null> {
     const rows = await this.ds.query<CustomerUploadRow[]>(
       `SELECT f.id, cu.workspace_id, cu.bot_id, cu.contact_id, cu.conversation_id,
-              f.storage_key, f.filename, f.mime_type, f.size_bytes, f.created_at
+              f.storage_key, f.filename, f.mime_type, f.size_bytes, f.created_at,
+              cu.uploader_type
          FROM customer_uploads cu
          JOIN files f ON f.id = cu.file_id AND f.workspace_id = cu.workspace_id
         WHERE cu.workspace_id = $1 AND cu.bot_id = $2 AND cu.contact_id = $3
@@ -128,7 +151,8 @@ export class CustomerUploadsRepository {
   ): Promise<CustomerUploadRow | null> {
     const rows = await this.ds.query<CustomerUploadRow[]>(
       `SELECT f.id, cu.workspace_id, cu.bot_id, cu.contact_id, cu.conversation_id,
-              f.storage_key, f.filename, f.mime_type, f.size_bytes, f.created_at
+              f.storage_key, f.filename, f.mime_type, f.size_bytes, f.created_at,
+              cu.uploader_type
          FROM customer_uploads cu
          JOIN files f ON f.id = cu.file_id AND f.workspace_id = cu.workspace_id
         WHERE cu.workspace_id = $1 AND cu.conversation_id = $2 AND cu.file_id = $3`,
@@ -151,7 +175,8 @@ export class CustomerUploadsRepository {
   async expiredBatch(limit = 200): Promise<CustomerUploadRow[]> {
     return this.ds.query<CustomerUploadRow[]>(
       `SELECT f.id, cu.workspace_id, cu.bot_id, cu.contact_id, cu.conversation_id,
-              f.storage_key, f.filename, f.mime_type, f.size_bytes, f.created_at
+              f.storage_key, f.filename, f.mime_type, f.size_bytes, f.created_at,
+              cu.uploader_type
          FROM customer_uploads cu
          JOIN files f ON f.id = cu.file_id AND f.workspace_id = cu.workspace_id
         WHERE cu.expires_at <= now() ORDER BY cu.expires_at, cu.file_id LIMIT $1`,

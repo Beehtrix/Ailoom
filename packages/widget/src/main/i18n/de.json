@@ -12,6 +12,8 @@
   "uploadReview": "Extrahierten Text prüfen",
   "uploadSendText": "Geprüften Text senden",
   "uploadDelete": "Anhang entfernen",
+  "downloadAttachment": "Herunterladen",
+  "downloadFailed": "Der Anhang konnte nicht heruntergeladen werden. Versuche es erneut.",
   "typing": "Der Assistent schreibt…",
   "checking": "Aktuelle Informationen werden geprüft…",
   "talkToHuman": "Mit einem Menschen sprechen",

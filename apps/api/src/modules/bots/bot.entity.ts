@@ -65,6 +65,10 @@ export class BotEntity extends TenantEntity {
   @Column({ type: 'text', array: true, default: () => "'{}'" })
   allowedOrigins!: string[];
 
+  /** Visitor uploads stay off until an operator opts in with a compatible vision model. */
+  @Column({ type: 'boolean', default: false })
+  allowAttachments!: boolean;
+
   @Column({ type: 'uuid' })
   chatCredentialId!: string;
 

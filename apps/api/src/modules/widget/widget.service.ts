@@ -312,6 +312,7 @@ export class WidgetService {
       welcomeMessage: appearance.welcomeMessage,
       privacyUrl: appearance.privacyUrl,
       handoffEnabled: bot.handoffEnabled,
+      allowAttachments: bot.allowAttachments,
       // Phase 1 has no per-bot feedback switch; thumbs are always offered on AI answers.
       feedbackEnabled: true,
       csatEnabled: bot.csatEnabled,

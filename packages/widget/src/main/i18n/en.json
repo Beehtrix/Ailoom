@@ -12,6 +12,8 @@
   "uploadReview": "Review extracted text",
   "uploadSendText": "Send reviewed text",
   "uploadDelete": "Remove attachment",
+  "downloadAttachment": "Download",
+  "downloadFailed": "The attachment could not be downloaded. Try again.",
   "typing": "Assistant is typing…",
   "checking": "Checking current information…",
   "talkToHuman": "Talk to a human",

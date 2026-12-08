@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { type APIRequestContext, type APIResponse, type Page, request } from '@playwright/test';
+
+import { applyApiSession, expect, test } from '../fixtures';
+import { extractLink, mailpit } from '../mailpit';
+import { BASE_URL, WIDGET_PLATFORM_MODE } from '../stack';
+
+const API = '/api/v1';
+const HOST = 'http://shop.localhost:8090';
+const OWNER = { email: 'owner@acme.test', password: 'lighthouse kettle 2026' };
+
+interface Created {
+  id: string;
+  publicKey?: string;
+}
+
+async function json<T>(response: APIResponse): Promise<T> {
+  if (!response.ok()) {
+    throw new Error(
+      `${response.url()} answered ${String(response.status())}: ${await response.text()}`,
+    );
+  }
+  return (await response.json()) as T;
+}
+
+async function authenticate(api: APIRequestContext): Promise<void> {
+  const response = await api.post(`${API}/auth/login`, { data: OWNER });
+  if (response.ok()) return;
+  await api.post(`${API}/auth/signup`, {
+    data: { ...OWNER, name: 'Upload E2E Owner' },
+  });
+  const email = await mailpit.lastEmailTo(OWNER.email, /verify/i);
+  const token = new URL(extractLink(email.text, '/verify-email')).searchParams.get('token');
+  if (token === null) throw new Error('the verification link has no token');
+  await json(await api.post(`${API}/auth/verify-email`, { data: { token } }));
+  await json(await api.post(`${API}/auth/login`, { data: OWNER }));
+}
+
+async function logIn(page: Page, api: APIRequestContext): Promise<void> {
+  await applyApiSession(page, api);
+}
+
+test('admins enable compatible visitor uploads and both sides can exchange scanned files', async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const api = await request.newContext({
+    baseURL: BASE_URL,
+    extraHTTPHeaders: { Origin: BASE_URL, 'X-Requested-With': 'fetch' },
+  });
+  await authenticate(api);
+  const workspace = await json<Created>(
+    await api.post(`${API}/workspaces`, { data: { name: 'Attachment E2E' } }),
+  );
+  const base = `${API}/workspaces/${workspace.id}`;
+  const credential = await json<Created>(
+    await api.post(`${base}/credentials`, { data: { provider: 'mock', label: 'Mock' } }),
+  );
+  const bot = await json<Created>(
+    await api.post(`${base}/bots`, {
+      data: {
+        name: 'Support',
+        chatCredentialId: credential.id,
+        chatModel: 'mock-chat',
+        embeddingCredentialId: credential.id,
+        embeddingModel: 'mock-embed',
+        allowedOrigins: [HOST],
+        allowAttachments: false,
+      },
+    }),
+  );
+  if (bot.publicKey === undefined) throw new Error('the bot has no public key');
+
+  const adminContext = await browser.newContext();
+  const admin = await adminContext.newPage();
+  await logIn(admin, api);
+  await admin.goto(`/w/${workspace.id}/bots/${bot.id}/behavior`);
+  const allowUploads = admin.getByRole('checkbox', { name: 'Allow visitors to attach files' });
+  await expect(allowUploads).toBeEnabled();
+  await allowUploads.check();
+  await admin.getByRole('button', { name: 'Save changes' }).click();
+  await expect(admin.getByText('Saved.', { exact: true })).toBeVisible();
+
+  await page.goto(
+    `${HOST}/hostile.html?key=${encodeURIComponent(bot.publicKey)}&platform=${WIDGET_PLATFORM_MODE}`,
+  );
+  await page.getByRole('button', { name: 'Open chat' }).click();
+  await expect(page.getByRole('dialog', { name: 'Support' })).toBeVisible();
+  const visitorUpload = page.getByLabel('Attach a file');
+  await expect(visitorUpload).toBeVisible();
+  await page.getByLabel(/I consent to AiLoom processing this file/).check();
+  await visitorUpload.setInputFiles({
+    name: 'visitor-note.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('The order number is 42.'),
+  });
+  const conversationResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      response.url().includes('/api/widget/v1/conversations') &&
+      !response.url().includes('/uploads'),
+  );
+  await page.getByRole('button', { name: 'Attach a file', exact: true }).last().click();
+  const conversationResponseValue = await conversationResponse;
+  if (!conversationResponseValue.ok()) {
+    throw new Error(
+      `${conversationResponseValue.url()} answered ${String(conversationResponseValue.status())}`,
+    );
+  }
+  const conversation = (await conversationResponseValue.json()) as { id: string };
+  await expect(page.getByText('visitor-note.txt', { exact: true })).toBeVisible();
+
+  await admin.goto(`/w/${workspace.id}/conversations/${conversation.id}`);
+  await expect(admin.getByRole('heading', { name: 'Attachments' })).toBeVisible();
+  await admin.getByLabel('Attach file').setInputFiles({
+    name: 'agent-guide.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Here is the setup guide.'),
+  });
+  await expect(admin.getByText(/agent-guide.txt.*agent/)).toBeVisible();
+  await expect(page.getByText('agent-guide.txt', { exact: true })).toBeVisible();
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download' }).last().click();
+  expect((await download).suggestedFilename()).toBe('agent-guide.txt');
+
+  await adminContext.close();
+  await api.dispose();
+});

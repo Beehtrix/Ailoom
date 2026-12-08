@@ -60,6 +60,7 @@ export class ConversationsService {
         sizeBytes: Number.parseInt(upload.size_bytes, 10),
         createdAt: new Date(upload.created_at).toISOString(),
         downloadUrl: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/conversations/${encodeURIComponent(conversationId)}/uploads/${encodeURIComponent(upload.id)}`,
+        uploadedBy: upload.uploader_type,
       }),
     );
     const contactHistory = await this.inbox.contactHistory(

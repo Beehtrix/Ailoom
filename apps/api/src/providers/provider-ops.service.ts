@@ -8,6 +8,7 @@ import type { CredentialId, WorkspaceId } from '../db/ids';
 import { CATALOG, type CatalogProvider } from './catalog';
 import { ProviderError, toProviderError } from './errors';
 import { Llm } from './llm.service';
+import { ModelCatalog } from './model-catalog';
 // A value import: SWC's decorator metadata references the class at load time, so a type-only
 // import here would leave `ProviderRegistry` undefined in the CommonJS build.
 import { ProviderRegistry } from './registry';
@@ -71,13 +72,23 @@ export class ProviderOps {
   ): Promise<CredentialModel[]> {
     const credential = await this.credentials.resolveForUse(workspaceId, credentialId);
     const fixed = FIXED_MODELS[credential.provider];
-    if (fixed !== undefined) return fixed;
+    if (fixed !== undefined)
+      return fixed.map((model) => this.capabilities(credential.provider, model));
     // The built-in provider embeds with the model this instance ships.
     if (credential.provider === 'local') {
       return [{ id: this.config.localEmbeddingModel, kind: 'embedding' }];
     }
     const catalog = this.catalogFor(credential);
-    return catalog.listModels(credential, this.registry.providerFetch());
+    return (await catalog.listModels(credential, this.registry.providerFetch())).map((model) =>
+      this.capabilities(credential.provider, model),
+    );
+  }
+
+  private capabilities(provider: string, model: CredentialModel): CredentialModel {
+    return {
+      ...model,
+      supportsVision: model.kind === 'chat' && ModelCatalog.supportsVision(provider, model.id),
+    };
   }
 
   /**

@@ -73,4 +73,25 @@ describe('subscribeConversation', () => {
     expect(reconnectDelay(10, () => 0.5)).toBe(30_000);
     expect(reconnectDelay(10, () => 0)).toBe(24_000);
   });
+
+  it('forwards upload events so the widget refreshes its attachment list', async () => {
+    const fetchImpl = vi.fn<FetchLike>(() =>
+      Promise.resolve(new Response('event: uploads.updated\ndata: {}\n\n', { status: 200 })),
+    );
+    const client = createClient({
+      origin: 'https://chat.example.com',
+      publicKey: 'pk_live_x',
+      store,
+      fetchImpl,
+    });
+    const events: unknown[] = [];
+    const unsubscribe = subscribeConversation(client, 'c1', (event) => {
+      events.push(event);
+    });
+
+    await vi.waitFor(() => {
+      expect(events).toContainEqual({ type: 'uploads.updated' });
+    });
+    unsubscribe();
+  });
 });

@@ -43,6 +43,8 @@ export const botSettingsSchema = z.object({
   identityIssuer: z.url().max(255).nullable(),
   identityPublicJwk: identityPublicJwkSchema.nullable(),
   allowedOrigins: z.array(originSchema).max(50),
+  /** Visitor uploads are opt-in and require vision-capable chat models. */
+  allowAttachments: z.boolean(),
   noAnswerBehavior: z.enum(NO_ANSWER_BEHAVIORS),
   handoffEnabled: z.boolean(),
   csatEnabled: z.boolean(),
@@ -141,6 +143,7 @@ export const botDtoSchema = z.object({
   identityIssuer: z.string().nullable().optional(),
   identityPublicJwk: identityPublicJwkSchema.nullable().optional(),
   allowedOrigins: z.array(z.string()),
+  allowAttachments: z.boolean(),
   chatCredentialId: z.string(),
   chatModel: z.string(),
   fallbackChatCredentialId: z.string().nullable(),

@@ -9,6 +9,7 @@ const MAX_COMPOSER_HEIGHT = 120;
 
 export interface ComposerProps {
   disabled: boolean;
+  allowAttachments: boolean;
   conversationId: string | null;
   onSend: (content: string) => void;
   onUpload: (
@@ -16,16 +17,21 @@ export interface ComposerProps {
     consent: boolean,
   ) => Promise<CustomerUpload & { previewText: string | null }>;
   onListUploads: (conversationId: string) => Promise<CustomerUpload[]>;
+  uploadsVersion: number;
   onDeleteUpload: (conversationId: string, uploadId: string) => Promise<void>;
+  onDownloadUpload: (conversationId: string, uploadId: string) => Promise<Blob>;
 }
 
 export function Composer({
   disabled,
+  allowAttachments,
   conversationId,
   onSend,
   onUpload,
   onListUploads,
+  uploadsVersion,
   onDeleteUpload,
+  onDownloadUpload,
 }: ComposerProps) {
   const [value, setValue] = useState('');
   const [consent, setConsent] = useState(false);
@@ -34,6 +40,7 @@ export function Composer({
   const [previewText, setPreviewText] = useState('');
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState(false);
+  const [downloadError, setDownloadError] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
 
@@ -50,7 +57,7 @@ export function Composer({
     return () => {
       active = false;
     };
-  }, [conversationId, onListUploads]);
+  }, [conversationId, onListUploads, uploadsVersion]);
 
   useLayoutEffect(() => {
     const element = input.current;
@@ -117,41 +124,69 @@ export function Composer({
         </button>
       </div>
       <div class="ailoom-upload">
-        <p class="ailoom-upload-help">{t('uploadInstruction')}</p>
-        <label class="ailoom-upload-consent">
-          <input
-            type="checkbox"
-            checked={consent}
-            disabled={disabled || uploading}
-            onChange={(event) => {
-              setConsent((event.target as HTMLInputElement).checked);
-            }}
-          />
-          {t('uploadConsent')}
-        </label>
-        <input
-          ref={fileInput}
-          type="file"
-          aria-label={t('attachFile')}
-          accept=".pdf,.docx,.txt,.md,.markdown,.html,.htm,.png,.jpg,.jpeg,.gif,.webp,image/png,image/jpeg,image/gif,image/webp,application/pdf"
-          disabled={disabled || uploading}
-          onChange={(event) => {
-            setFile((event.target as HTMLInputElement).files?.[0] ?? null);
-          }}
-        />
-        <button
-          type="button"
-          class="ailoom-send"
-          disabled={disabled || uploading || file === null || !consent}
-          onClick={() => void upload()}
-        >
-          {uploading ? t('uploading') : t('attachFile')}
-        </button>
-        {uploadError ? <p role="alert">{t('uploadFailed')}</p> : null}
+        {allowAttachments ? (
+          <>
+            <p class="ailoom-upload-help">{t('uploadInstruction')}</p>
+            <label class="ailoom-upload-consent">
+              <input
+                type="checkbox"
+                checked={consent}
+                disabled={disabled || uploading}
+                onChange={(event) => {
+                  setConsent((event.target as HTMLInputElement).checked);
+                }}
+              />
+              {t('uploadConsent')}
+            </label>
+            <input
+              ref={fileInput}
+              type="file"
+              aria-label={t('attachFile')}
+              accept=".pdf,.docx,.txt,.md,.markdown,.html,.htm,.png,.jpg,.jpeg,.gif,.webp,image/png,image/jpeg,image/gif,image/webp,application/pdf"
+              disabled={disabled || uploading}
+              onChange={(event) => {
+                setFile((event.target as HTMLInputElement).files?.[0] ?? null);
+              }}
+            />
+            <button
+              type="button"
+              class="ailoom-send"
+              disabled={disabled || uploading || file === null || !consent}
+              onClick={() => void upload()}
+            >
+              {uploading ? t('uploading') : t('attachFile')}
+            </button>
+            {uploadError ? <p role="alert">{t('uploadFailed')}</p> : null}
+          </>
+        ) : null}
         {uploads.map((uploadItem) => (
           <div class="ailoom-upload-item" key={uploadItem.id}>
             <span>{uploadItem.filename}</span>
             {conversationId === null ? null : (
+              <button
+                type="button"
+                class="ailoom-send"
+                disabled={disabled}
+                onClick={() => {
+                  setDownloadError(false);
+                  void onDownloadUpload(conversationId, uploadItem.id)
+                    .then((blob) => {
+                      const url = URL.createObjectURL(blob);
+                      const link = document.createElement('a');
+                      link.href = url;
+                      link.download = uploadItem.filename;
+                      link.click();
+                      URL.revokeObjectURL(url);
+                    })
+                    .catch(() => {
+                      setDownloadError(true);
+                    });
+                }}
+              >
+                {t('downloadAttachment')}
+              </button>
+            )}
+            {conversationId === null || uploadItem.uploadedBy === 'agent' ? null : (
               <button
                 type="button"
                 aria-label={`${t('uploadDelete')}: ${uploadItem.filename}`}
@@ -171,6 +206,7 @@ export function Composer({
             )}
           </div>
         ))}
+        {downloadError ? <p role="alert">{t('downloadFailed')}</p> : null}
         {uploads.some((item) => item.mimeType.startsWith('image/')) ? (
           <p class="ailoom-upload-help">{t('uploadImageNote')}</p>
         ) : null}

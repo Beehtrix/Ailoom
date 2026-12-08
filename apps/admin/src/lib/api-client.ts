@@ -45,10 +45,14 @@ const REFRESHABLE = new Set(['token_expired', 'unauthorized', 'session_revoked']
 
 function send(path: string, opts: ApiOptions<unknown>): Promise<Response> {
   const headers: Record<string, string> = { 'X-Requested-With': 'fetch' };
-  let body: string | undefined;
+  let body: BodyInit | undefined;
   if (opts.body !== undefined) {
-    headers['Content-Type'] = 'application/json';
-    body = JSON.stringify(opts.body);
+    if (typeof FormData !== 'undefined' && opts.body instanceof FormData) {
+      body = opts.body;
+    } else {
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify(opts.body);
+    }
   }
   return fetch(`/api${path}`, {
     method: opts.method ?? 'GET',

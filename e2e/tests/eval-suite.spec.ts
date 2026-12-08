@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { type APIRequestContext, type APIResponse, type Page, request } from '@playwright/test';
 
-import { expect, extractLink, test } from '../fixtures';
+import { applyApiSession, expect, extractLink, test } from '../fixtures';
 import { mailpit } from '../mailpit';
 import { BASE_URL } from '../stack';
 
@@ -28,12 +28,8 @@ async function authenticate(api: APIRequestContext): Promise<void> {
   await json(await api.post(`${API}/auth/login`, { data: OWNER }));
 }
 
-async function logIn(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(OWNER.email);
-  await page.getByLabel('Password', { exact: true }).fill(OWNER.password);
-  await page.getByRole('button', { name: 'Log in' }).click();
-  await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
+async function logIn(page: Page, api: APIRequestContext): Promise<void> {
+  await applyApiSession(page, api);
 }
 
 test('creates a dataset, adds cases, runs it, and opens the results', async ({ page }) => {
@@ -64,7 +60,7 @@ test('creates a dataset, adds cases, runs it, and opens the results', async ({ p
     }),
   );
 
-  await logIn(page);
+  await logIn(page, api);
   await page.goto(`/w/${workspace.id}/bots/${bot.id}/evaluate`);
   await page.getByLabel('New dataset name').fill('Smoke cases');
   await page.getByRole('button', { name: 'Create' }).click();

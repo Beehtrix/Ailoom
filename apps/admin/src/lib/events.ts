@@ -33,6 +33,7 @@ export const INVALIDATION_MAP: InvalidationMap = {
     ['conversation', event.conversationId],
     ['conversations'],
   ],
+  'upload.created': (event) => [['conversation', event.conversationId]],
   'internal_note.created': (event) => [['internal-notes', event.conversationId]],
   'internal_note.updated': (event) => [['internal-notes', event.conversationId]],
   'internal_note.deleted': (event) => [['internal-notes', event.conversationId]],

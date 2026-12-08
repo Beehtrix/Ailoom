@@ -12,6 +12,8 @@
   "uploadReview": "Revisar el texto extraído",
   "uploadSendText": "Enviar el texto revisado",
   "uploadDelete": "Quitar archivo adjunto",
+  "downloadAttachment": "Descargar",
+  "downloadFailed": "No se pudo descargar el archivo adjunto. Inténtalo de nuevo.",
   "typing": "El asistente está escribiendo…",
   "checking": "Comprobando la información actual…",
   "talkToHuman": "Hablar con una persona",

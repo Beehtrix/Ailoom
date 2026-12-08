@@ -70,6 +70,12 @@ function call(route: Route, workspaceId: string): Test {
       break;
     case 'POST':
       request = client.post(path);
+      if (key === 'POST /api/v1/workspaces/:workspaceId/conversations/:conversationId/uploads') {
+        request.attach('file', Buffer.from('isolation test'), {
+          filename: 'isolation.txt',
+          contentType: 'text/plain',
+        });
+      }
       break;
     case 'PATCH':
       request = client.patch(path);

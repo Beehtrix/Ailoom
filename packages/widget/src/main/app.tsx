@@ -31,6 +31,7 @@ const FALLBACK_CONFIG: WidgetConfig = {
   welcomeMessage: 'Hi! How can I help?',
   privacyUrl: null,
   handoffEnabled: true,
+  allowAttachments: false,
   feedbackEnabled: true,
   csatEnabled: false,
   requireChallenge: false,
@@ -159,8 +160,11 @@ export function mountApp(shadowRoot: ShadowRoot, options: MountOptions): Promise
           emit('message');
         } else if (event.type === 'status') {
           dispatch({ type: 'statusChanged', status: event.status });
+        } else if (event.type === 'uploads.updated') {
+          dispatch({ type: 'uploadsUpdated' });
         } else {
           // Events may have been missed while the connection was down: refetch.
+          dispatch({ type: 'uploadsUpdated' });
           void created.currentConversation().then((conversation) => {
             if (conversation === null) return;
             dispatch({
@@ -280,6 +284,15 @@ export function mountApp(shadowRoot: ShadowRoot, options: MountOptions): Promise
       return created.deleteUpload(conversationId, uploadId);
     }, []);
 
+    const downloadUpload = useCallback(
+      (conversationId: string, uploadId: string): Promise<Blob> => {
+        const created = client.current;
+        if (created === null) return Promise.reject(new Error('Chat is still connecting.'));
+        return created.downloadUpload(conversationId, uploadId);
+      },
+      [],
+    );
+
     const handoffSubmit = (email?: string, followup = false): void => {
       if (followup && email === undefined) {
         dispatch({ type: 'handoffEmailFinished' });
@@ -321,7 +334,9 @@ export function mountApp(shadowRoot: ShadowRoot, options: MountOptions): Promise
         }}
         onUpload={uploadFile}
         onListUploads={listUploads}
+        uploadsVersion={state.uploadsVersion}
         onDeleteUpload={deleteUpload}
+        onDownloadUpload={downloadUpload}
         onRate={rate}
         onHandoff={() => {
           dispatch({ type: 'handoffRequested' });

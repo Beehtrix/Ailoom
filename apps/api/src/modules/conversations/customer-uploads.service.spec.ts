@@ -31,6 +31,7 @@ describe('CustomerUploadsService', () => {
   let service: CustomerUploadsService;
   let storage: MemoryStorage;
   let conversationBelongsTo: ReturnType<typeof vi.fn>;
+  let conversationOwner: ReturnType<typeof vi.fn>;
   let scan: ReturnType<typeof vi.fn>;
   let insert: ReturnType<typeof vi.fn>;
   let extractImage: ReturnType<typeof vi.fn>;
@@ -38,15 +39,18 @@ describe('CustomerUploadsService', () => {
   beforeEach(() => {
     storage = new MemoryStorage();
     conversationBelongsTo = vi.fn(() => Promise.resolve(true));
+    conversationOwner = vi.fn(() => Promise.resolve({ bot_id: BOT, contact_id: CONTACT }));
     scan = vi.fn(() => Promise.resolve(undefined));
     insert = vi.fn(() => Promise.resolve({ id: FILE, createdAt: '2026-12-05T00:00:00.000Z' }));
     extractImage = vi.fn(() => Promise.resolve('Invoice number: 42'));
     const repository = {
       conversationBelongsTo,
+      conversationOwner,
       insert,
     } as unknown as CustomerUploadsRepository;
     const ds = {
-      transaction: async <T>(callback: (manager: object) => Promise<T>) => callback({}),
+      transaction: async <T>(callback: (manager: object) => Promise<T>) =>
+        callback({ query: vi.fn(() => Promise.resolve([])) }),
     } as unknown as DataSource;
     service = new CustomerUploadsService(
       ds,
@@ -60,7 +64,7 @@ describe('CustomerUploadsService', () => {
 
   const visitor = {
     claims: { workspaceId: WORKSPACE, botId: BOT, contactId: CONTACT },
-    bot: {},
+    bot: { allowAttachments: true },
   } as unknown as CurrentVisitorData;
 
   it('scans, stores separately from knowledge, and returns text only as a visitor preview', async () => {
@@ -93,6 +97,28 @@ describe('CustomerUploadsService', () => {
     });
   });
 
+  it('stores agent attachments through the same scanner and private storage without visitor consent', async () => {
+    const result = await service.uploadForAgent(
+      WORKSPACE,
+      CONVERSATION,
+      '0190b000-0000-7000-8000-000000000006',
+      { filename: 'reply.txt', buffer: Buffer.from('Helpful instructions') },
+    );
+
+    expect(conversationOwner).toHaveBeenCalledWith(WORKSPACE, CONVERSATION);
+    expect(scan).toHaveBeenCalledWith(Buffer.from('Helpful instructions'));
+    expect(insert).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        sensitiveConsent: false,
+        uploaderType: 'agent',
+        uploadedByUserId: '0190b000-0000-7000-8000-000000000006',
+      }),
+    );
+    expect(result).toMatchObject({ filename: 'reply.txt', uploadedBy: 'agent' });
+    expect(storage.blobs.size).toBe(1);
+  });
+
   it('requires explicit consent and rejects a conversation belonging to another contact', async () => {
     await expect(
       service.upload(
@@ -112,6 +138,20 @@ describe('CustomerUploadsService', () => {
         true,
       ),
     ).rejects.toMatchObject({ code: 'not_found' });
+    expect(storage.blobs.size).toBe(0);
+  });
+
+  it('rejects visitor uploads when the bot has disabled attachments', async () => {
+    const disabledVisitor = { ...visitor, bot: { allowAttachments: false } };
+    await expect(
+      service.upload(
+        disabledVisitor,
+        CONVERSATION,
+        { filename: 'receipt.txt', buffer: Buffer.from('ok') },
+        true,
+      ),
+    ).rejects.toMatchObject({ code: 'forbidden' });
+    expect(scan).not.toHaveBeenCalled();
     expect(storage.blobs.size).toBe(0);
   });
 

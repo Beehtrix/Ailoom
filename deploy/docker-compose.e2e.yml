@@ -7,6 +7,25 @@
 #
 # Mailpit's API is published on 127.0.0.1:18025 so the tests can read the mail.
 services:
+  # Protocol-compatible clean scanner double for browser upload tests. API unit tests cover
+  # fail-closed behavior; production deployments must point at their configured ClamAV daemon.
+  scanner-test-double:
+    image: node:22-alpine
+    command: ['node', '/test/scanner-protocol-server.mjs']
+    volumes:
+      - ../e2e/scanner-protocol-server.mjs:/test/scanner-protocol-server.mjs:ro
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "require('node:net').connect(3310, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
   # Static host pages for the widget browser tests. `shop.localhost` resolves to loopback on
   # the test machine; publishing on all interfaces lets both IPv4 and IPv6 loopback reach it.
   host:
@@ -39,7 +58,10 @@ services:
       SMTP_HOST: mailpit
       SMTP_PORT: '1025'
       EMAIL_FROM: 'AiLoom <no-reply@ailoom.test>'
+      UPLOAD_SCANNER_HOST: scanner-test-double
     depends_on:
+      scanner-test-double:
+        condition: service_healthy
       mailpit:
         condition: service_healthy
 

@@ -15,7 +15,7 @@ import { WidgetService } from './widget.service';
 
 /**
  * `GET /api/widget/v1/conversations/:conversationId/events` (spec §17.9, §18.3): agent replies
- * and conversation status changes for one visitor conversation. `Last-Event-ID` replays the
+ * conversation messages, attachments and status changes for one visitor conversation. `Last-Event-ID` replays the
  * messages the widget missed while its stream was down; the live channel then only ever sends
  * complete messages, so an in-progress answer placeholder never appears as a second bubble.
  */
@@ -72,6 +72,7 @@ export class WidgetEventsController {
     if (event.type === 'message.created' || event.type === 'conversation.updated') {
       return event.conversationId === conversationId;
     }
+    if (event.type === 'upload.created') return event.conversationId === conversationId;
     return false;
   }
 
@@ -87,6 +88,10 @@ export class WidgetEventsController {
     }
     if (event.type === 'conversation.updated') {
       sse.send('status', { status: event.status });
+      return;
+    }
+    if (event.type === 'upload.created') {
+      sse.send('uploads.updated', {});
       return;
     }
     if (event.type === 'message.created') {

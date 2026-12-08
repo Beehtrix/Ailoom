@@ -37,6 +37,8 @@ export const modelsFileSchema = z.object({
       contextWindow: z.number().int().positive(),
       /** Explicitly reviewed capability; unknown/custom model IDs are never assumed compatible. */
       toolCalling: z.boolean().default(false),
+      /** The model accepts image inputs; unknown/custom model IDs are never assumed compatible. */
+      vision: z.boolean().default(false),
     }),
   ),
 });
@@ -89,6 +91,9 @@ export const ModelCatalog = {
   defaultThreshold: DEFAULT_RETRIEVAL_THRESHOLD,
   supportsToolCalling(provider: string, model: string): boolean {
     return MODELS.chat[`${provider}:${model}`]?.toolCalling === true;
+  },
+  supportsVision(provider: string, model: string): boolean {
+    return MODELS.chat[`${provider}:${model}`]?.vision === true;
   },
   embedding(provider: string, model: string): EmbeddingModelInfo | null {
     const info = MODELS.embedding[`${provider}:${model}`];

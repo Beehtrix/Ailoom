@@ -12,6 +12,8 @@ import {
   type ConversationCounts,
   conversationCountsSchema,
   type ConversationDetail,
+  type CustomerUpload,
+  customerUploadSchema,
   type ConversationListItem,
   conversationDetailSchema,
   conversationListItemSchema,
@@ -289,6 +291,22 @@ export function useSendAgentMessage(workspaceId: string, conversationId: string)
         body: { content },
         schema: adminMessageSchema,
       }),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUploadAgentFile(workspaceId: string, conversationId: string) {
+  const invalidate = useInvalidateConversation(workspaceId, conversationId);
+  return useMutation({
+    mutationFn: (file: File): Promise<CustomerUpload> => {
+      const form = new FormData();
+      form.append('file', file, file.name);
+      return api(`${path(workspaceId, conversationId)}/uploads`, {
+        method: 'POST',
+        body: form,
+        schema: customerUploadSchema,
+      });
+    },
     onSuccess: invalidate,
   });
 }

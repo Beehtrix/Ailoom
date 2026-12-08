@@ -48,35 +48,43 @@
   "chat": {
     "openai:gpt-4o-mini": {
       "contextWindow": 128000,
-      "toolCalling": true
+      "toolCalling": true,
+      "vision": true
     },
     "openai:gpt-4o": {
       "contextWindow": 128000,
-      "toolCalling": true
+      "toolCalling": true,
+      "vision": true
     },
     "openai:gpt-4.1-mini": {
       "contextWindow": 1047576,
-      "toolCalling": true
+      "toolCalling": true,
+      "vision": true
     },
     "anthropic:claude-sonnet-4-5": {
       "contextWindow": 200000,
-      "toolCalling": true
+      "toolCalling": true,
+      "vision": true
     },
     "anthropic:claude-haiku-4-5": {
       "contextWindow": 200000,
-      "toolCalling": true
+      "toolCalling": true,
+      "vision": true
     },
     "gemini:gemini-2.5-flash": {
       "contextWindow": 1048576,
-      "toolCalling": true
+      "toolCalling": true,
+      "vision": true
     },
     "gemini:gemini-3.8-flash": {
       "contextWindow": 1048576,
-      "toolCalling": true
+      "toolCalling": true,
+      "vision": true
     },
     "gemini:gemini-2.5-pro": {
       "contextWindow": 1048576,
-      "toolCalling": true
+      "toolCalling": true,
+      "vision": true
     },
     "groq:llama-3.3-70b-versatile": {
       "contextWindow": 131072,
@@ -96,7 +104,8 @@
     },
     "mock:mock-chat": {
       "contextWindow": 8192,
-      "toolCalling": true
+      "toolCalling": true,
+      "vision": true
     }
   }
 }

@@ -43,6 +43,7 @@ const BOT: BotDto = {
   identityIssuer: null,
   identityPublicJwk: null,
   allowedOrigins: [],
+  allowAttachments: false,
   chatCredentialId: 'c1',
   chatModel: 'mock-chat',
   csatEnabled: true,
@@ -110,6 +111,10 @@ const botRoutes = (): Record<string, [number, unknown?]> => ({
         updatedAt: '2026-01-01T00:00:00Z',
       },
     ],
+  ],
+  [`GET /api/v1/workspaces/${WS}/credentials/c1/models`]: [
+    200,
+    [{ id: 'mock-chat', kind: 'chat', supportsVision: true }],
   ],
 });
 
@@ -344,6 +349,40 @@ describe('BotModelForm', () => {
 });
 
 describe('BotBehaviorForm', () => {
+  it('lets an admin enable visitor attachments when the configured model supports vision', async () => {
+    const calls = mockApi(botRoutes());
+    renderWithQuery(asRole(ADMIN, <BotBehaviorForm workspaceId={WS} botId={BOT_ID} />));
+
+    const attachments = await screen.findByRole('checkbox', {
+      name: 'Allow visitors to attach files',
+    });
+    await waitFor(() => expect(attachments).toBeEnabled());
+    await userEvent.click(attachments);
+    await userEvent.click(screen.getByRole('button', { name: strings.bots.save }));
+
+    await screen.findByText(strings.bots.saved);
+    expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({
+      allowAttachments: true,
+    });
+  });
+
+  it('keeps visitor attachments disabled when the selected model has no vision capability', async () => {
+    const routes = botRoutes();
+    routes[`GET /api/v1/workspaces/${WS}/credentials/c1/models`] = [
+      200,
+      [{ id: 'mock-chat', kind: 'chat', supportsVision: false }],
+    ];
+    mockApi(routes);
+    renderWithQuery(asRole(ADMIN, <BotBehaviorForm workspaceId={WS} botId={BOT_ID} />));
+
+    expect(
+      await screen.findByRole('checkbox', { name: 'Allow visitors to attach files' }),
+    ).toBeDisabled();
+    expect(
+      await screen.findByText(/Change to compatible models in the model settings first/),
+    ).toBeInTheDocument();
+  });
+
   it('saves the host assertion issuer and public signing key together', async () => {
     const calls = mockApi(botRoutes());
     renderWithQuery(asRole(ADMIN, <BotBehaviorForm workspaceId={WS} botId={BOT_ID} />));

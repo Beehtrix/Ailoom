@@ -12,6 +12,7 @@ export function toBotDto(bot: BotEntity): BotDto {
     identityIssuer: bot.identityIssuer,
     identityPublicJwk: bot.identityPublicJwk,
     allowedOrigins: bot.allowedOrigins,
+    allowAttachments: bot.allowAttachments,
     chatCredentialId: bot.chatCredentialId,
     chatModel: bot.chatModel,
     fallbackChatCredentialId: bot.fallbackChatCredentialId,

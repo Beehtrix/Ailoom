@@ -71,6 +71,11 @@ export class BotsService {
     }
 
     await this.credential(workspaceId, body.chatCredentialId, 'chat');
+    if (body.allowAttachments === true) {
+      await this.assertAttachmentModelsCompatible(workspaceId, [
+        { credentialId: body.chatCredentialId, model: body.chatModel },
+      ]);
+    }
     const selection = await this.resolveEmbedding(workspaceId, body);
     const embedding = await this.credentials.get(workspaceId, selection.embeddingCredentialId);
     const info = ModelCatalog.embedding(embedding.provider, selection.embeddingModel);
@@ -93,6 +98,7 @@ export class BotsService {
           allowedOrigins: (body.allowedOrigins ?? BOT_DEFAULTS.allowedOrigins).map(
             normalizeOriginPattern,
           ),
+          allowAttachments: body.allowAttachments ?? BOT_DEFAULTS.allowAttachments,
           chatCredentialId: body.chatCredentialId,
           chatModel: body.chatModel,
           economyChatCredentialId: null,
@@ -307,6 +313,14 @@ export class BotsService {
         ],
       });
     }
+
+    if (body.allowAttachments ?? existing.allowAttachments) {
+      await this.assertAttachmentModelsCompatible(workspaceId, [
+        nextPrimary,
+        ...(nextFallback === null ? [] : [nextFallback]),
+        ...(nextEconomy === null ? [] : [nextEconomy]),
+      ]);
+    }
     if (
       nextFallback !== null &&
       nextEconomy !== null &&
@@ -341,6 +355,10 @@ export class BotsService {
     if (body.allowedOrigins !== undefined) {
       patch.allowedOrigins = body.allowedOrigins.map(normalizeOriginPattern);
       changed.push('allowedOrigins');
+    }
+    if (body.allowAttachments !== undefined) {
+      patch.allowAttachments = body.allowAttachments;
+      changed.push('allowAttachments');
     }
     if (body.chatCredentialId !== undefined) {
       patch.chatCredentialId = body.chatCredentialId;
@@ -610,6 +628,29 @@ export class BotsService {
     const bot = await this.repository.getById(workspaceId, botId);
     if (bot.deletedAt !== null) throw new AppError('not_found');
     return bot;
+  }
+
+  private async assertAttachmentModelsCompatible(
+    workspaceId: WorkspaceId,
+    selections: { credentialId: string; model: string }[],
+  ): Promise<void> {
+    const compatible = await Promise.all(
+      selections.map(async ({ credentialId, model }) => {
+        const credential = await this.credentials.get(workspaceId, credentialId);
+        return ModelCatalog.supportsVision(credential.provider, model);
+      }),
+    );
+    if (compatible.every(Boolean)) return;
+    throw new AppError('validation_failed', {
+      message: 'Visitor attachments require vision-capable chat models.',
+      details: [
+        {
+          path: 'allowAttachments',
+          message:
+            'The primary, fallback, and economy chat models must all support image input before visitor attachments can be enabled.',
+        },
+      ],
+    });
   }
 
   /** The chat credential, or `embeddings_not_supported` when it cannot do what it is for. */

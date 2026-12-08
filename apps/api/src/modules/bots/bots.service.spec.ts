@@ -18,6 +18,11 @@ function build(chunkCount: number) {
     deletedAt: null,
     fallbackChatCredentialId: null,
     fallbackChatModel: null,
+    economyChatCredentialId: null,
+    economyChatModel: null,
+    chatCredentialId: CRED,
+    chatModel: 'gpt-4o-mini',
+    allowAttachments: false,
     embeddingCredentialId: CRED,
     embeddingModel: 'text-embedding-3-small',
     embeddingDim: 1536,
@@ -113,4 +118,45 @@ describe('BotsService embedding change', () => {
     expect(fakes.repository.clearReembedPending).not.toHaveBeenCalled();
     expect(fakes.repository.markReembedPending).not.toHaveBeenCalled();
   });
+
+  it('enables visitor attachments only when configured chat models support vision', async () => {
+    const fakes = build(0);
+    await fakes.service.update(WS as never, BOT, { allowAttachments: true }, ACTOR as never);
+    expect(fakes.repository.updateById).toHaveBeenCalledWith(
+      WS,
+      BOT,
+      expect.objectContaining({ allowAttachments: true }),
+      fakes.manager,
+    );
+  });
+
+  it('rejects visitor attachments when the selected chat model is not cataloged for vision', async () => {
+    const fakes = build(0);
+    const existing = await fakes.repository.getById();
+    Object.assign(existing, { chatModel: 'custom-text-model' });
+
+    await expect(
+      fakes.service.update(WS as never, BOT, { allowAttachments: true }, ACTOR as never),
+    ).rejects.toMatchObject({ code: 'validation_failed' });
+    expect(fakes.repository.updateById).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['fallbackChatCredentialId', 'fallbackChatModel'],
+    ['economyChatCredentialId', 'economyChatModel'],
+  ] as const)(
+    'rejects visitor attachments when the configured %s model is text-only',
+    async (credentialField, modelField) => {
+      const fakes = build(0);
+      Object.assign(await fakes.repository.getById(), {
+        [credentialField]: CRED,
+        [modelField]: 'custom-text-model',
+      });
+
+      await expect(
+        fakes.service.update(WS as never, BOT, { allowAttachments: true }, ACTOR as never),
+      ).rejects.toMatchObject({ code: 'validation_failed' });
+      expect(fakes.repository.updateById).not.toHaveBeenCalled();
+    },
+  );
 });

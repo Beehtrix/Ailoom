@@ -3,6 +3,7 @@ import type { Appearance, NoAnswerBehavior } from '@app/shared';
 
 export interface BotDefaults {
   allowedOrigins: string[];
+  allowAttachments: boolean;
   noAnswerBehavior: NoAnswerBehavior;
   handoffEnabled: boolean;
   csatEnabled: boolean;
@@ -27,6 +28,7 @@ export interface BotDefaults {
  */
 export const BOT_DEFAULTS: BotDefaults = {
   allowedOrigins: [],
+  allowAttachments: false,
   noAnswerBehavior: 'offer_handoff',
   handoffEnabled: true,
   csatEnabled: true,

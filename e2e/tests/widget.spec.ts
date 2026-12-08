@@ -116,7 +116,9 @@ async function authenticate(api: APIRequestContext): Promise<void> {
     data: { email: OWNER.email, password: OWNER.password, name: 'Widget Owner' },
   });
   if (!signup.ok())
-    throw new Error(`signup answered ${String(signup.status())}: ${await signup.text()}`);
+    throw new Error(
+      `login answered ${String(login.status())}: ${await login.text()}; signup answered ${String(signup.status())}: ${await signup.text()}`,
+    );
 
   const email = await mailpit.lastEmailTo(OWNER.email, /verify/i);
   const token = new URL(extractLink(email.text, '/verify-email')).searchParams.get('token');
@@ -422,9 +424,8 @@ test.describe('widget on host pages', () => {
     await expect(page.getByRole('button', { name: 'Close chat' })).toBeFocused();
     await page.keyboard.press('Shift+Tab');
     await expect(page.getByRole('button', { name: 'Talk to a human' })).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
-    // Send and Upload are disabled. The enabled file input is the panel's last focusable control.
-    await expect(page.getByLabel('Attach a file')).toBeFocused();
+    // Attachments are disabled by default, so the file control is absent from the tab order.
+    await expect(page.getByLabel('Attach a file')).toHaveCount(0);
 
     const rail = page.locator('.ailoom-card-rail');
     await page.getByRole('button', { name: 'Next links' }).click();

@@ -23,7 +23,9 @@ export interface PanelProps {
     consent: boolean,
   ) => Promise<CustomerUpload & { previewText: string | null }>;
   onListUploads: (conversationId: string) => Promise<CustomerUpload[]>;
+  uploadsVersion: number;
   onDeleteUpload: (conversationId: string, uploadId: string) => Promise<void>;
+  onDownloadUpload: (conversationId: string, uploadId: string) => Promise<Blob>;
   onRate: (messageId: string, rating: 1 | -1) => void;
   onHandoff: () => void;
   onHandoffSubmit: (email?: string, followup?: boolean) => void;
@@ -160,11 +162,14 @@ export function Panel(props: PanelProps) {
           )}
           <Composer
             disabled={state.phase === 'streaming'}
+            allowAttachments={config.allowAttachments}
             conversationId={state.conversationId}
             onSend={props.onSend}
             onUpload={props.onUpload}
             onListUploads={props.onListUploads}
+            uploadsVersion={props.uploadsVersion}
             onDeleteUpload={props.onDeleteUpload}
+            onDownloadUpload={props.onDownloadUpload}
           />
         </>
       )}

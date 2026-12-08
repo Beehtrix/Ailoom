@@ -70,8 +70,8 @@ describe('ProviderOps', () => {
 
   it('lists the models a keyless provider offers', async () => {
     expect(await fakes.ops.listModels(WS, ID)).toEqual([
-      { id: 'mock-chat', kind: 'chat' },
-      { id: 'mock-embed', kind: 'embedding' },
+      { id: 'mock-chat', kind: 'chat', supportsVision: true },
+      { id: 'mock-embed', kind: 'embedding', supportsVision: false },
     ]);
   });
 

@@ -439,6 +439,7 @@ describe('widget sessions, config and conversations', () => {
     expect(res.status).toBe(200);
     expect(Object.keys(res.body as Record<string, unknown>).sort()).toEqual(
       [
+        'allowAttachments',
         'avatarUrl',
         'csatEnabled',
         'displayName',

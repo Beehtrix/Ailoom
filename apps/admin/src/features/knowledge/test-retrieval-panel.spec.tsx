@@ -20,6 +20,7 @@ const BOT_DTO: BotDto = {
   name: 'Help',
   publicKey: 'pk_live_abc',
   allowedOrigins: [],
+  allowAttachments: false,
   chatCredentialId: 'c1',
   chatModel: 'mock-chat',
   fallbackChatCredentialId: null,

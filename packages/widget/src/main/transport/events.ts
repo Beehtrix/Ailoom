@@ -28,6 +28,7 @@ export type WidgetStreamEvent =
 export type WidgetLiveEvent =
   | { type: 'message'; message: WidgetMessage }
   | { type: 'status'; status: ConversationStatus }
+  | { type: 'uploads.updated' }
   | { type: 'resync' };
 
 type Record_ = Record<string, unknown>;
@@ -115,6 +116,7 @@ export function parseStreamEvent(name: string, raw: string): WidgetStreamEvent |
 /** Parses one live-channel frame; `message` frames carry a full `WidgetMessage`. */
 export function parseLiveEvent(name: string, raw: string): WidgetLiveEvent | null {
   if (name === 'resync') return { type: 'resync' };
+  if (name === 'uploads.updated') return { type: 'uploads.updated' };
   let data: unknown;
   try {
     data = JSON.parse(raw);

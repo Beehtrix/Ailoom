@@ -41,6 +41,14 @@ function query(params: Record<string, string | number | undefined>): string {
   return text === '' ? '' : `?${text}`;
 }
 
+export function usageExportUrl(workspaceId: string, range: UsageRange): string {
+  return `/api/v1/workspaces/${workspaceId}/usage/export${query({
+    from: range.from,
+    to: range.to,
+    botId: range.botId,
+  })}`;
+}
+
 export function useCursorPager() {
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [stack, setStack] = useState<(string | undefined)[]>([]);

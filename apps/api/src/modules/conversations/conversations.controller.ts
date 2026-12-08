@@ -4,6 +4,7 @@ import type { NodeResponse } from '@nestjs/platform-node';
 import { createZodDto } from 'nestjs-zod';
 
 import type {
+  ConversationInboxQuery,
   ConversationCounts,
   ConversationDetail,
   ConversationListItem,
@@ -11,6 +12,7 @@ import type {
 } from '@app/shared';
 import { conversationInboxQuerySchema } from '@app/shared';
 
+import { csvRow } from '../../common/csv';
 import { AppError } from '../../common/errors';
 import type { WorkspaceId } from '../../db/ids';
 import { CurrentPrincipal, RequireApiKeyScope, RequireRole, type Principal } from '../auth';
@@ -35,6 +37,72 @@ export class ConversationsController {
     @Query() query: ConversationInboxQueryDto,
   ): Promise<Page<ConversationListItem>> {
     return this.conversations.list(this.workspaceOf(principal), query, principal.userId);
+  }
+
+  @Get('export')
+  async export(
+    @CurrentPrincipal() principal: Principal,
+    @Query() query: ConversationInboxQueryDto,
+    @Res() response: NodeResponse,
+  ): Promise<void> {
+    response.statusCode = 200;
+    response.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    response.setHeader('Content-Disposition', 'attachment; filename="ailoom-conversations.csv"');
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    await writeCsv(response, '\uFEFF');
+    await writeCsv(
+      response,
+      csvRow([
+        'conversation_id',
+        'visitor_name',
+        'visitor_email',
+        'bot',
+        'status',
+        'assigned_agent',
+        'priority',
+        'tags',
+        'last_message_at',
+        'last_message_preview',
+      ]),
+    );
+
+    const filters: ConversationInboxQuery = {
+      ...(query.botId === undefined ? {} : { botId: query.botId }),
+      ...(query.status === undefined ? {} : { status: query.status }),
+      ...(query.assignedTo === undefined ? {} : { assignedTo: query.assignedTo }),
+      ...(query.priority === undefined ? {} : { priority: query.priority }),
+      ...(query.tag === undefined ? {} : { tag: query.tag }),
+      ...(query.q === undefined ? {} : { q: query.q }),
+      limit: 100,
+    };
+    let cursor: string | null = null;
+    do {
+      const page = await this.conversations.list(
+        this.workspaceOf(principal),
+        { ...filters, ...(cursor === null ? {} : { cursor }) },
+        principal.userId,
+      );
+      for (const row of page.data) {
+        await writeCsv(
+          response,
+          csvRow([
+            row.id,
+            row.contact.name,
+            row.contact.email,
+            row.botName,
+            row.status,
+            row.assignedTo?.name,
+            row.priority,
+            row.tags.join('|'),
+            row.lastMessageAt,
+            row.lastMessagePreview,
+          ]),
+        );
+      }
+      cursor = page.nextCursor;
+    } while (cursor !== null);
+    response.end();
   }
 
   @Get('counts')
@@ -81,4 +149,12 @@ export class ConversationsController {
     if (workspaceId === undefined) throw new AppError('not_found');
     return workspaceId;
   }
+}
+
+async function writeCsv(response: NodeResponse, chunk: string): Promise<void> {
+  if (response.write(chunk)) return;
+  await new Promise<void>((resolve, reject) => {
+    response.once('drain', resolve);
+    response.once('error', reject);
+  });
 }

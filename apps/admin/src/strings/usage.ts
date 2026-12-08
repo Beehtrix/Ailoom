@@ -136,6 +136,7 @@ export const usage = {
   definitions: 'Definition',
   seconds: 'seconds',
   intro: 'Cost and message volume by UTC day.',
+  exportCsv: 'Export CSV',
   apply: 'Apply range',
   chart: 'Cost per day',
   messages: 'Messages per day',

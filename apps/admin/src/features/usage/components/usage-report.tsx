@@ -11,7 +11,7 @@ import { useBots } from '@/features/bots/api';
 import { errorMessage } from '@/lib/error-message';
 import { strings } from '@/strings';
 
-import { defaultUsageRange, useUsage, type UsageRange } from '../api';
+import { defaultUsageRange, usageExportUrl, useUsage, type UsageRange } from '../api';
 import { UsageChart } from './usage-chart';
 import { UsageTotals } from './usage-totals';
 
@@ -84,6 +84,11 @@ export function UsageReport({ workspaceId }: { workspaceId: string }) {
         </div>
         <Button type="submit" className="w-full sm:w-auto">
           {strings.usage.apply}
+        </Button>
+        <Button asChild variant="outline" className="w-full sm:w-auto">
+          <a href={usageExportUrl(workspaceId, range)} download>
+            {strings.usage.exportCsv}
+          </a>
         </Button>
       </form>
 

@@ -55,6 +55,13 @@ function queryString(filters: InboxFilters): string {
   return text === '' ? '' : `?${text}`;
 }
 
+export function conversationExportUrl(workspaceId: string, filters: InboxFilters): string {
+  const exportFilters = Object.fromEntries(
+    Object.entries(filters).filter(([key]) => key !== 'cursor' && key !== 'limit'),
+  ) as InboxFilters;
+  return `/api/v1/workspaces/${workspaceId}/conversations/export${queryString(exportFilters)}`;
+}
+
 function path(workspaceId: string, conversationId: string, action?: string): string {
   return `/v1/workspaces/${workspaceId}/conversations/${conversationId}${action === undefined ? '' : `/${action}`}`;
 }

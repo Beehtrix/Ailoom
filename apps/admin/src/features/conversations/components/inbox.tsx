@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/error-message';
 import { strings } from '@/strings';
 
-import { type InboxFilters as Filters, useConversations } from '../api';
+import { conversationExportUrl, type InboxFilters as Filters, useConversations } from '../api';
 import { ConversationList } from './conversation-list';
 import { InboxFilters } from './inbox-filters';
 import { NotificationToggle } from './notification-toggle';
@@ -29,7 +29,14 @@ export function Inbox({
           <h1 className="page-heading">{strings.conversations.title}</h1>
           <p className="page-description">{strings.conversations.intro}</p>
         </div>
-        <NotificationToggle />
+        <div className="flex items-center gap-2">
+          <Button asChild variant="outline">
+            <a href={conversationExportUrl(workspaceId, filters)} download>
+              {strings.conversations.exportCsv}
+            </a>
+          </Button>
+          <NotificationToggle />
+        </div>
       </header>
 
       <InboxFilters workspaceId={workspaceId} filters={filters} onChange={onFiltersChange} />

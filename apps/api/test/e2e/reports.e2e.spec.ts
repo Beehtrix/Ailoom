@@ -162,6 +162,28 @@ describe('usage and quality reports', () => {
     expect(body.monthToDate).toEqual({ costUsd: '3.750000', capUsd: '10.000000' });
   });
 
+  it('exports daily usage and totals as CSV with the requested bot filter', async () => {
+    const day = today();
+    await t.ds.query(
+      `INSERT INTO usage_daily
+         (workspace_id, bot_id, day, conversations, visitor_messages, ai_messages, escalations,
+          input_tokens, output_tokens, embedding_tokens, cost_usd)
+       VALUES ($1, $2, $3, 2, 5, 4, 1, 100, 40, 7, 1.500000),
+              ($1, $4, $3, 1, 2, 0, 0, 20, 0, 0, 2.250000)`,
+      [workspaceId, botId, day, secondBotId],
+    );
+
+    const res = await agent.get(
+      `/api/v1/workspaces/${workspaceId}/usage/export?from=${day}&to=${day}&botId=${botId}`,
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('text/csv');
+    expect(res.headers['content-disposition']).toContain(`${day}-to-${day}.csv`);
+    expect(res.text).toContain(`"${day}","2","5","4","1","100","40","7","1.500000"`);
+    expect(res.text).toContain('"TOTAL","2","5","4","1","100","40","7","1.500000"');
+  });
+
   it('counts playground cost and feedback without inventing conversations', async () => {
     const day = today();
     await t.ds.query(

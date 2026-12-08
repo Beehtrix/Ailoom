@@ -289,6 +289,33 @@ describe('conversations inbox', () => {
     expect(page.nextCursor).toBeNull();
   });
 
+  it('exports all matching conversations as spreadsheet-safe CSV', async () => {
+    await t.ds.query(`UPDATE contacts SET name = '=2+2' WHERE id = $1`, [buyerId]);
+    await seedConversation({
+      botId: botAId,
+      contactId: buyerId,
+      status: 'needs_human',
+      assignedUserId: agentId,
+      lastMessageAt: '2026-11-15T10:00:00.000Z',
+      messages: [
+        {
+          role: 'visitor',
+          content: '=HYPERLINK("https://bad.example")',
+          createdAt: '2026-11-15T10:00:00.000Z',
+        },
+      ],
+    });
+
+    const res = await agent.get(listUrl('/export?status=needs_human'));
+
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('text/csv');
+    expect(res.headers['content-disposition']).toContain('attachment;');
+    expect(res.text).toContain('"conversation_id","visitor_name"');
+    expect(res.text).toContain('"\'=2+2"');
+    expect(res.text).toContain('"\'=HYPERLINK(');
+  });
+
   it('flags a conversation whose latest visitor message has no human reply', async () => {
     const conversationId = await seedConversation({
       botId: botAId,

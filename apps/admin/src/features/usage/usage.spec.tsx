@@ -142,6 +142,17 @@ describe('UsageReport', () => {
     expect(screen.getByText('$0.1500')).toBeInTheDocument();
   });
 
+  it('offers a CSV download for the selected report range', async () => {
+    mockApi({ [`GET /api/v1/workspaces/${WS}/usage`]: [200, REPORT] });
+    renderWithQuery(<UsageReport workspaceId={WS} />);
+
+    const link = await screen.findByRole('link', { name: strings.usage.exportCsv });
+    const url = new URL(link.getAttribute('href') ?? '', 'http://localhost');
+    expect(url.pathname).toBe(`/api/v1/workspaces/${WS}/usage/export`);
+    expect(url.searchParams.get('from')).toMatch(/^\d{4}-\d{2}-01$/);
+    expect(url.searchParams.has('to')).toBe(true);
+  });
+
   it('offers the same data as a table', async () => {
     mockApi({ [`GET /api/v1/workspaces/${WS}/usage`]: [200, REPORT] });
     renderWithQuery(<UsageReport workspaceId={WS} />);

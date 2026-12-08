@@ -2,6 +2,7 @@
 export const conversations = {
   title: 'Conversations',
   intro: 'Every visitor conversation, with the ones that need a person first.',
+  exportCsv: 'Export CSV',
   filters: 'Filters',
   clearFilters: 'Clear filters',
   activeFilterCount: (count: number) =>

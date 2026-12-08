@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
+import type { NodeResponse } from '@nestjs/platform-node';
 import { createZodDto } from 'nestjs-zod';
 
 import type {
@@ -17,6 +18,7 @@ import {
   usageQuerySchema,
 } from '@app/shared';
 
+import { csvRow } from '../../common/csv';
 import { asUserId, asWorkspaceId } from '../../db/ids';
 import { CurrentPrincipal, RequireRole, SessionOnly, type Principal } from '../auth';
 import { OutcomesService } from './outcomes.service';
@@ -44,6 +46,66 @@ export class UsageController {
     @Query() query: UsageQueryDto,
   ): Promise<UsageReport> {
     return this.usage.report(asWorkspaceId(workspaceId), query);
+  }
+
+  @Get('export')
+  async export(
+    @Param('workspaceId') workspaceId: string,
+    @Query() query: UsageQueryDto,
+    @Res() response: NodeResponse,
+  ): Promise<void> {
+    const report = await this.usage.report(asWorkspaceId(workspaceId), query);
+    response.statusCode = 200;
+    response.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    response.setHeader(
+      'Content-Disposition',
+      `attachment; filename="ailoom-usage-${query.from}-to-${query.to}.csv"`,
+    );
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.write('\uFEFF');
+    response.write(
+      csvRow([
+        'day',
+        'conversations',
+        'visitor_messages',
+        'ai_messages',
+        'escalations',
+        'input_tokens',
+        'output_tokens',
+        'embedding_tokens',
+        'cost_usd',
+      ]),
+    );
+    for (const day of report.days) {
+      response.write(
+        csvRow([
+          day.day,
+          day.conversations,
+          day.visitorMessages,
+          day.aiMessages,
+          day.escalations,
+          day.inputTokens,
+          day.outputTokens,
+          day.embeddingTokens,
+          day.costUsd,
+        ]),
+      );
+    }
+    response.write(
+      csvRow([
+        'TOTAL',
+        report.totals.conversations,
+        report.totals.visitorMessages,
+        report.totals.aiMessages,
+        report.totals.escalations,
+        report.totals.inputTokens,
+        report.totals.outputTokens,
+        report.totals.embeddingTokens,
+        report.totals.costUsd,
+      ]),
+    );
+    response.end();
   }
 
   @Get('outcomes')

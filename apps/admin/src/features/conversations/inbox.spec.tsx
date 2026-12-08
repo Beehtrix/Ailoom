@@ -90,6 +90,25 @@ describe('Inbox', () => {
     expect(calls[0]?.url).toContain('q=refund');
   });
 
+  it('exports all matching rows while ignoring the inbox cursor and page size', async () => {
+    mockApi(routes());
+    renderWithQuery(
+      <Inbox
+        workspaceId={WS}
+        filters={{ status: 'needs_human', tag: 'billing', cursor: 'page-2', limit: 25 }}
+        onFiltersChange={() => undefined}
+      />,
+    );
+
+    const link = await screen.findByRole('link', { name: strings.conversations.exportCsv });
+    const url = new URL(link.getAttribute('href') ?? '', 'http://localhost');
+    expect(url.pathname).toBe(`/api/v1/workspaces/${WS}/conversations/export`);
+    expect(url.searchParams.get('status')).toBe('needs_human');
+    expect(url.searchParams.get('tag')).toBe('billing');
+    expect(url.searchParams.has('cursor')).toBe(false);
+    expect(url.searchParams.has('limit')).toBe(false);
+  });
+
   it('passes a tag filter to the list request', async () => {
     const calls = mockApi(routes());
     renderWithQuery(

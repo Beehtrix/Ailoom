@@ -143,7 +143,29 @@ describe('OutcomesService', () => {
         { day: '2026-11-01', conversations: 0, aiResolved: 0, handedOff: 0 },
         { day: '2026-11-02', conversations: 0, aiResolved: 0, handedOff: 0 },
       ],
+      tags: [],
     });
+  });
+
+  it('counts tags over the same visitor conversation population used in outcomes', async () => {
+    const conversationId = await addConversation({
+      status: 'closed',
+      createdAt: '2026-11-10T08:00:00Z',
+      closedAt: '2026-11-10T09:00:00Z',
+      ai: {},
+    });
+    await ds.query(
+      `UPDATE conversations SET tags = ARRAY['billing', 'returns']::text[] WHERE id = $1`,
+      [conversationId],
+    );
+    await addConversation({ status: 'closed', createdAt: '2026-11-10T08:00:00Z' });
+
+    const report = await service.compute(workspaceId, { from: '2026-11-10', to: '2026-11-10' });
+
+    expect(report.tags).toEqual([
+      { tag: 'billing', conversations: 1 },
+      { tag: 'returns', conversations: 1 },
+    ]);
   });
 
   it('matches the resolution, handoff, response, resolution-time, CSAT and cost definitions', async () => {

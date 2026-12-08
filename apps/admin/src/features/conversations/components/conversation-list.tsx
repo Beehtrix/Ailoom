@@ -93,6 +93,16 @@ export function ConversationList({
                     {conversation.lastMessagePreview}
                   </p>
 
+                  {conversation.tags.length === 0 ? null : (
+                    <div className="flex flex-wrap gap-1">
+                      {conversation.tags.map((tag) => (
+                        <Badge key={tag} variant="secondary" className="text-[10px]">
+                          {tag}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <StatusBadge status={conversation.status} />
                     {conversation.priority === 'normal' ? null : (
@@ -157,6 +167,15 @@ function DesktopConversationTable({
                     <p className="mt-1 truncate text-xs text-muted-foreground">
                       {conversation.contact.email}
                     </p>
+                  )}
+                  {conversation.tags.length === 0 ? null : (
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {conversation.tags.map((tag) => (
+                        <Badge key={tag} variant="secondary" className="text-[10px]">
+                          {tag}
+                        </Badge>
+                      ))}
+                    </div>
                   )}
                   <div className="mt-2">
                     <SlaIndicator sla={conversation.sla} />

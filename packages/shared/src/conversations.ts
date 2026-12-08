@@ -21,7 +21,29 @@ export const conversationInboxQuerySchema = pageQuerySchema.extend({
   /** `me`, `none`, or a workspace member's id. */
   assignedTo: z.union([z.literal('me'), z.literal('none'), z.uuid()]).optional(),
   priority: z.enum(PRIORITIES).optional(),
+  tag: z
+    .string()
+    .trim()
+    .min(1)
+    .max(32)
+    .regex(/^[a-z0-9][a-z0-9-]*$/)
+    .optional(),
   q: z.string().trim().min(1).max(500).optional(),
+});
+
+export const conversationTagsRequestSchema = z.object({
+  tags: z
+    .array(
+      z
+        .string()
+        .trim()
+        .toLowerCase()
+        .min(1)
+        .max(32)
+        .regex(/^[a-z0-9][a-z0-9-]*$/),
+    )
+    .max(20)
+    .refine((tags) => new Set(tags).size === tags.length),
 });
 
 const assigneeSchema = z.object({
@@ -89,6 +111,8 @@ export const conversationPriorityResponseSchema = z.object({
   workflowVersion: z.number().int().min(1),
 });
 
+export const conversationTagsResponseSchema = z.object({ tags: z.array(z.string()) });
+
 /** One row of the agent inbox (spec §17.7). */
 export const conversationListItemSchema = z.object({
   id: z.string(),
@@ -97,6 +121,7 @@ export const conversationListItemSchema = z.object({
   status: z.enum(CONVERSATION_STATUSES),
   workflowVersion: z.number().int().min(1),
   priority: z.enum(PRIORITIES),
+  tags: z.array(z.string()),
   contact: inboxContactSchema,
   assignedTo: assigneeSchema.nullable(),
   handoffReason: z.string().nullable(),
@@ -144,6 +169,7 @@ export const adminConversationSchema = z.object({
   handoffReason: z.string().nullable(),
   handoffRequestedAt: z.string().nullable(),
   priority: z.enum(PRIORITIES),
+  tags: z.array(z.string()),
   lastMessageAt: z.string(),
   closedAt: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()),
@@ -180,6 +206,8 @@ export type ConversationAssignmentRequest = z.infer<typeof conversationAssignmen
 export type ConversationAssignmentResponse = z.infer<typeof conversationAssignmentResponseSchema>;
 export type ConversationPriorityRequest = z.infer<typeof conversationPriorityRequestSchema>;
 export type ConversationPriorityResponse = z.infer<typeof conversationPriorityResponseSchema>;
+export type ConversationTagsRequest = z.infer<typeof conversationTagsRequestSchema>;
+export type ConversationTagsResponse = z.infer<typeof conversationTagsResponseSchema>;
 export type ConversationStatusResponse = z.infer<typeof conversationStatusResponseSchema>;
 export type ConversationInboxQuery = z.infer<typeof conversationInboxQuerySchema>;
 export type ConversationListItem = z.infer<typeof conversationListItemSchema>;

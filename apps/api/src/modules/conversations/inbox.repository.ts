@@ -42,6 +42,7 @@ export interface InboxRow {
   unanswered_by_human: boolean;
   channel: string;
   priority: Priority;
+  tags: string[];
   closed_at: Date | null;
   metadata: Record<string, unknown>;
   created_at: Date;
@@ -162,6 +163,9 @@ export class InboxQuery {
     }
     if (filters.priority !== undefined) {
       query.andWhere('c.priority = :priority', { priority: filters.priority });
+    }
+    if (filters.tag !== undefined) {
+      query.andWhere('c.tags @> ARRAY[:tag]::text[]', { tag: filters.tag });
     }
     if (filters.assignedTo !== undefined) {
       if (filters.assignedTo === 'none') {
@@ -374,6 +378,7 @@ export class InboxQuery {
       )
       .addSelect('c.channel', 'channel')
       .addSelect('c.priority', 'priority')
+      .addSelect('c.tags', 'tags')
       .addSelect('c.closed_at', 'closed_at')
       .addSelect('c.metadata', 'metadata')
       .addSelect('c.created_at', 'created_at')

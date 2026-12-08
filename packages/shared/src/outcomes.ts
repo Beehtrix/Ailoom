@@ -43,6 +43,7 @@ export const outcomesDtoSchema = z.object({
   }),
   costPerResolvedUsd: z.string().nullable(),
   daily: z.array(outcomeDaySchema),
+  tags: z.array(z.object({ tag: z.string(), conversations: z.number().int().nonnegative() })),
 });
 
 export type OutcomesQuery = z.infer<typeof outcomesQuerySchema>;

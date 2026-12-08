@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
@@ -42,6 +43,7 @@ const CONVERSATION: ConversationListItem = {
   status: 'needs_human',
   workflowVersion: 1,
   priority: 'normal',
+  tags: ['billing'],
   contact: { id: 'ct1', name: 'Ada', email: 'ada@example.com' },
   assignedTo: null,
   handoffReason: 'explicit_request',
@@ -88,6 +90,15 @@ describe('Inbox', () => {
     expect(calls[0]?.url).toContain('q=refund');
   });
 
+  it('passes a tag filter to the list request', async () => {
+    const calls = mockApi(routes());
+    renderWithQuery(
+      <Inbox workspaceId={WS} filters={{ tag: 'billing' }} onFiltersChange={() => undefined} />,
+    );
+    await screen.findAllByText('Ada');
+    expect(calls[0]?.url).toContain('tag=billing');
+  });
+
   it('shows the filtered empty state instead of the first-run one', async () => {
     mockApi({
       [`GET /api/v1/workspaces/${WS}/conversations`]: [200, { data: [], nextCursor: null }],
@@ -117,5 +128,26 @@ describe('InboxFilters', () => {
     );
 
     expect(onChange).toHaveBeenCalledWith({});
+  });
+
+  it('clears pagination when the tag filter changes', async () => {
+    const onChange = vi.fn<(next: InboxFilters) => void>();
+    function ControlledFilter() {
+      const [filters, setFilters] = useState<InboxFilters>({ cursor: 'abc', tag: 'billing' });
+      return (
+        <FiltersForm
+          workspaceId={WS}
+          filters={filters}
+          onChange={(next) => {
+            onChange(next);
+            setFilters(next);
+          }}
+        />
+      );
+    }
+    renderWithQuery(<ControlledFilter />);
+    await userEvent.clear(screen.getByLabelText(strings.conversations.tag));
+    await userEvent.type(screen.getByLabelText(strings.conversations.tag), 'support');
+    expect(onChange).toHaveBeenLastCalledWith({ tag: 'support' });
   });
 });

@@ -31,15 +31,21 @@ export interface OutcomeDayRow {
   handedOff: number;
 }
 
+export interface OutcomeTagRow {
+  tag: string;
+  conversations: number;
+}
+
 export interface OutcomesQueryRow {
   summary: OutcomeSummaryRow;
   daily: OutcomeDayRow[];
+  tags: OutcomeTagRow[];
 }
 
 const POPULATION_CTE = `
   WITH population AS (
     SELECT c.id, c.created_at, c.status, c.handoff_requested_at, c.closed_at,
-           c.last_message_at, c.csat_score,
+           c.last_message_at, c.csat_score, c.tags,
            c.outcome_has_complete_ai_answer AS has_complete_ai,
            c.outcome_has_ai_downvote AS has_ai_downvote,
            c.outcome_first_agent_reply_at AS first_agent_at,
@@ -129,10 +135,15 @@ export class OutcomesRepository {
               count(*) FILTER (WHERE handoff_requested_at IS NOT NULL)::int AS "handedOff"
          FROM outcomes
         GROUP BY 1
+      ), tag_breakdown AS (
+       SELECT tag, count(*)::int AS conversations
+         FROM outcomes CROSS JOIN LATERAL unnest(tags) AS tag
+        GROUP BY tag
       )
        SELECT jsonb_build_object(
                 'summary', (SELECT to_jsonb(summary) FROM summary),
-                'daily', coalesce((SELECT jsonb_agg(to_jsonb(daily) ORDER BY daily.day) FROM daily), '[]'::jsonb)
+                'daily', coalesce((SELECT jsonb_agg(to_jsonb(daily) ORDER BY daily.day) FROM daily), '[]'::jsonb),
+                'tags', coalesce((SELECT jsonb_agg(to_jsonb(tag_breakdown) ORDER BY tag_breakdown.conversations DESC, tag_breakdown.tag) FROM tag_breakdown), '[]'::jsonb)
               ) AS report`;
     const parameters = [workspaceId, from, toExclusive, botId ?? null, now];
     const rows = await this.ds.query<{ report: OutcomesQueryRow }[]>(sql, parameters);

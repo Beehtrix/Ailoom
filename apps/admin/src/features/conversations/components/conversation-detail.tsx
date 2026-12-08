@@ -21,6 +21,7 @@ import {
 import { ContactSidebar } from './contact-sidebar';
 import { ConversationActions } from './conversation-actions';
 import { ConversationQueue } from './conversation-queue';
+import { ConversationTagsEditor } from './conversation-tags-editor';
 import { InternalNotes } from './internal-notes';
 import { MessageTimeline } from './message-timeline';
 import { ProcedureRunsPanel } from './procedure-runs-panel';
@@ -112,6 +113,12 @@ export function ConversationDetail({
                 conversation={header}
               />
             </header>
+
+            <ConversationTagsEditor
+              workspaceId={workspaceId}
+              conversationId={conversationId}
+              value={header.tags}
+            />
 
             <div className="grid gap-4 border-t bg-muted/25 p-4 sm:grid-cols-2 sm:px-5">
               <div className="space-y-2">

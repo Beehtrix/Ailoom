@@ -18,6 +18,8 @@ import {
   conversationPriorityResponseSchema,
   conversationAssignmentResponseSchema,
   conversationStatusResponseSchema,
+  conversationTagsRequestSchema,
+  conversationTagsResponseSchema,
   type InternalNote,
   internalNoteSchema,
   type ReviewAnswerRequest,
@@ -31,6 +33,7 @@ export interface InboxFilters {
   status?: string | undefined;
   assignedTo?: string | undefined;
   priority?: string | undefined;
+  tag?: string | undefined;
   q?: string | undefined;
   cursor?: string | undefined;
   limit?: number | undefined;
@@ -76,6 +79,24 @@ export function useConversationCounts(workspaceId: string) {
       api(`/v1/workspaces/${workspaceId}/conversations/counts`, {
         schema: conversationCountsSchema,
       }),
+  });
+}
+
+export function useSetConversationTags(workspaceId: string, conversationId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (tags: string[]) =>
+      api(`${path(workspaceId, conversationId)}/tags`, {
+        method: 'PATCH',
+        body: conversationTagsRequestSchema.parse({ tags }),
+        schema: conversationTagsResponseSchema,
+      }),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: conversationKey(workspaceId, conversationId) }),
+        client.invalidateQueries({ queryKey: ['workspaces', workspaceId, 'conversations'] }),
+      ]);
+    },
   });
 }
 export function fetchConversation(

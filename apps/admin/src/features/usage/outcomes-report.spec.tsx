@@ -32,6 +32,7 @@ const OUTCOMES: OutcomesDto = {
     { day: '2026-11-01', conversations: 2, aiResolved: 1, handedOff: 1 },
     { day: '2026-11-02', conversations: 2, aiResolved: 1, handedOff: 0 },
   ],
+  tags: [{ tag: 'billing', conversations: 2 }],
 };
 
 function renderReport(range = RANGE, onRangeChange = vi.fn<(next: UsageRange) => void>()) {
@@ -73,6 +74,7 @@ describe('OutcomesReport', () => {
       csat: { satisfiedRate: null, averageScore: null, responseRate: null, ratings: 0 },
       costPerResolvedUsd: null,
       daily: [],
+      tags: [],
     };
     mockApi({ [`GET /api/v1/workspaces/${WS}/usage/outcomes`]: [200, empty] });
     renderReport({ from: RANGE.from, to: RANGE.to });

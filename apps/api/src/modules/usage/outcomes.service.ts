@@ -34,13 +34,11 @@ export class OutcomesService {
     const endDay = new Date(`${query.to}T00:00:00.000Z`);
     const toExclusive = new Date(endDay.getTime() + 86_400_000);
     const now = this.clock.now();
-    const { summary, daily: rows } = await this.outcomes.compute(
-      workspaceId,
-      from,
-      toExclusive,
-      query.botId,
-      now,
-    );
+    const {
+      summary,
+      daily: rows,
+      tags,
+    } = await this.outcomes.compute(workspaceId, from, toExclusive, query.botId, now);
     const byDay = new Map(
       rows.map((row) => [
         row.day,
@@ -89,6 +87,7 @@ export class OutcomesService {
           ? null
           : new Big(summary.totalCostUsd).div(summary.costResolvedCount).toFixed(6),
       daily,
+      tags,
     };
   }
 }

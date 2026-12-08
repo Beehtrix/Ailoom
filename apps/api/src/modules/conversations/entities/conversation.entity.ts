@@ -39,6 +39,7 @@ import { ContactEntity } from './contact.entity';
 @Index('conversations_inbox_priority_status', { synchronize: false })
 @Index('conversations_sla_due_idx', { synchronize: false })
 @Index('conversations_outcomes_range', { synchronize: false })
+@Index('conversations_tags_idx', { synchronize: false })
 @Index('conversations_contact_id', ['contactId'])
 @Index('conversations_bot_id', ['botId'])
 @Check('conversations_csat_score_check', '"csat_score" IS NULL OR "csat_score" BETWEEN 1 AND 5')
@@ -46,6 +47,7 @@ import { ContactEntity } from './contact.entity';
   'conversations_csat_comment_length_check',
   '"csat_comment" IS NULL OR char_length("csat_comment") <= 1000',
 )
+@Check('conversations_tags_limit_check', 'cardinality("tags") <= 20')
 export class ConversationEntity extends TenantEntity {
   @PrimaryColumn({ type: 'uuid', default: () => 'uuidv7()' })
   override id!: string;
@@ -123,6 +125,9 @@ export class ConversationEntity extends TenantEntity {
 
   @Column({ type: 'enum', enum: PRIORITIES, enumName: 'priority', default: 'normal' })
   priority!: Priority;
+
+  @Column({ type: 'text', array: true, default: () => "'{}'" })
+  tags!: string[];
 
   /** Inbox sort key. */
   @Column({ type: 'timestamptz', default: () => 'now()' })

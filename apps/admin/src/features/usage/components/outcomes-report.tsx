@@ -305,6 +305,24 @@ export function OutcomesReport({
             </Metric>
           </div>
           <DailyChart report={data} />
+          <section className="space-y-3 rounded-lg border p-4">
+            <h2 className="text-sm font-medium">{strings.usage.tagBreakdown}</h2>
+            {data.tags.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{strings.usage.noTaggedConversations}</p>
+            ) : (
+              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {data.tags.map((item) => (
+                  <li
+                    key={item.tag}
+                    className="flex items-center justify-between rounded-md bg-muted/50 px-3 py-2 text-sm"
+                  >
+                    <span>{item.tag}</span>
+                    <span className="font-medium tabular-nums">{item.conversations}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </>
       )}
     </div>

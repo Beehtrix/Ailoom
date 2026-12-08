@@ -130,6 +130,8 @@ export const usage = {
   ratings: 'Ratings',
   costPerResolved: 'Cost per estimated resolved conversation',
   outcomesChart: 'Daily estimated AI-resolved and handed-off conversations',
+  tagBreakdown: 'Conversations by tag',
+  noTaggedConversations: 'No tagged conversations in this date range.',
   outcomesEmpty: 'No conversations in this range.',
   definitions: 'Definition',
   seconds: 'seconds',

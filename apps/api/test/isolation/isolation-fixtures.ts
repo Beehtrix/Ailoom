@@ -649,6 +649,9 @@ export const ISOLATION_BODIES: Record<string, (ids: Record<string, string>) => u
     expectedWorkflowVersion: 1,
     mutationId: newId(),
   }),
+  'PATCH /api/v1/workspaces/:workspaceId/conversations/:conversationId/tags': () => ({
+    tags: ['billing'],
+  }),
   'PATCH /api/v1/workspaces/:workspaceId/private-egress/connections/:connectionId': () => ({
     enabled: false,
   }),

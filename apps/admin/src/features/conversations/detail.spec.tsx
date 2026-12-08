@@ -51,6 +51,7 @@ const DETAIL: Detail = {
     handoffReason: 'explicit_request',
     handoffRequestedAt: '2026-11-15T10:01:00Z',
     priority: 'normal',
+    tags: [],
     lastMessageAt: '2026-11-15T10:02:00Z',
     closedAt: null,
     metadata: {},

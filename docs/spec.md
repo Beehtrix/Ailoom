@@ -232,7 +232,7 @@ pnpm workspaces + Turborepo monorepo. The full annotated tree, per-package licen
 
 ### Architecture decision records
 
-ADRs live in `docs/adr/NNN-title.md` (MADR template). Initial set:
+ADRs live in `docs/adr/NNN-title.md` (MADR template). Current records:
 
 - **ADR-001: TypeORM, used in a disciplined way.** Chosen by preference and for first-class NestJS integration (`@nestjs/typeorm`). Rules:
   - `synchronize: false` in **every** environment, including dev and tests. Schema changes only via migrations.
@@ -253,6 +253,11 @@ ADRs live in `docs/adr/NNN-title.md` (MADR template). Initial set:
 - **ADR-008: Admin as a static SPA (Vite), not Next.js.** The admin is behind login and has no SEO need. A SPA removes a Node runtime service, SSR-vs-cookie-path problems, and CSP nonce plumbing.
 - **ADR-009: Split licensing.** Server and admin AGPL-3.0-only; widget, shared types, SDKs, and configs MIT, because they run inside other people's websites and applications. See section 24.
 - **ADR-010: Built-in local embedding models.** Two small ONNX models (`bge-small-en-v1.5`, English, default; `multilingual-e5-small`, ~100 languages; both 384 dims, MIT) are baked into the api image and run in-process; `LOCAL_EMBEDDING_MODEL` picks the default for new bots, so a fresh install with only a chat key (or no key, with Ollama) has working retrieval. No network download at runtime. Operators can switch any bot to a provider embedding model.
+- **ADR-011: Durable action idempotency.** Persist action runs under a workspace/action-scoped idempotency key and request hash, then forward that key to the remote endpoint; retries converge locally, while ambiguous external outcomes remain unknown unless the remote system deduplicates them.
+- **ADR-012: Persisted procedure state machine.** Store encrypted run state, use versioned compare-and-swap transitions and durable events, and resume waits/retries through leases and scheduled jobs.
+- **ADR-013: One controlled outbound HTTP boundary.** External requests use `safeFetch` and explicit policies for DNS validation/pinning, redirects, destinations, size and time limits.
+- **ADR-014: Upload storage and scanning.** Bytes live behind pluggable private storage, are signature-checked and scanned by ClamAV before acceptance, and are downloaded only through scoped routes.
+- **ADR-015: Node-SAML directly.** Use `@node-saml/node-saml` with strict signed response, audience, request correlation, replay, age and SQL-cache settings, keeping tenant identity mapping in the enterprise-auth service.
 
 ---
 

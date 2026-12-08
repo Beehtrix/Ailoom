@@ -66,5 +66,10 @@ the configured identity provider. See [Customer uploads](/customer-uploads/),
 | Admin as static Vite SPA                  | ADR-008 |
 | Split licensing (AGPL/MIT)                | ADR-009 |
 | Built-in local embedding model            | ADR-010 |
+| Durable action idempotency                | ADR-011 |
+| Persisted procedure state machine         | ADR-012 |
+| Controlled outbound HTTP                  | ADR-013 |
+| Upload storage and malware scanning       | ADR-014 |
+| Node-SAML service-provider implementation | ADR-015 |
 
 See `docs/adr/` for full decision records.

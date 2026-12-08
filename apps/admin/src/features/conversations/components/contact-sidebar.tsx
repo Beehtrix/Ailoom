@@ -2,9 +2,14 @@
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
+import { FormAlert } from '@/components/form-alert';
+import { hasRole, useWorkspaceRole } from '@/components/role-gate';
 import { Button } from '@/components/ui/button';
+import { errorMessage } from '@/lib/error-message';
 import { strings } from '@/strings';
 import type { ConversationDetail } from '@app/shared';
+
+import { useDeleteContactData } from '../api';
 
 const SENSITIVE_KEY = /secret|token|password|auth|phone|address|birth|ssn|credit|card/i;
 
@@ -13,13 +18,17 @@ export function ContactSidebar({
   contact,
   history,
   crmLinks,
+  onErased,
 }: {
   workspaceId: string;
   contact: ConversationDetail['contact'];
   history: ConversationDetail['contactHistory'];
   crmLinks: ConversationDetail['crmLinks'];
+  onErased: () => void;
 }) {
   const [revealed, setRevealed] = useState(false);
+  const canErase = hasRole(useWorkspaceRole(), 'admin');
+  const erase = useDeleteContactData(workspaceId, contact.id);
 
   return (
     <aside
@@ -152,6 +161,32 @@ export function ContactSidebar({
           </ul>
         )}
       </section>
+
+      {canErase ? (
+        <section className="space-y-3 border-t border-border pt-4">
+          <h3 className="text-sm font-medium">{strings.conversations.detail.privacy}</h3>
+          <p className="text-xs text-muted-foreground">
+            {strings.conversations.detail.eraseContactHint}
+          </p>
+          <Button
+            variant="destructive"
+            disabled={erase.isPending}
+            onClick={() => {
+              if (!window.confirm(strings.conversations.detail.confirmEraseContact)) return;
+              erase.mutate(undefined, { onSuccess: onErased });
+            }}
+          >
+            {erase.isPending
+              ? strings.conversations.detail.erasingContact
+              : strings.conversations.detail.eraseContact}
+          </Button>
+          {erase.error === null ? null : (
+            <FormAlert
+              message={errorMessage(erase.error) ?? strings.conversations.detail.eraseFailed}
+            />
+          )}
+        </section>
+      ) : null}
 
       <section className="space-y-3 border-t border-border pt-4">
         <h3 className="text-sm font-medium">{strings.conversations.history}</h3>

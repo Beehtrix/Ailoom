@@ -70,6 +70,16 @@ export const ISOLATION_FIXTURES: Record<string, (ctx: IsolationContext) => Promi
   },
   /** A bot of workspace A, with its own chat and embedding credentials in that workspace. */
   botId: async ({ t, wsA }) => insertBot(t, wsA),
+  /** A contact in workspace A; used by contact erasure isolation checks. */
+  contactId: async ({ t, wsA }) => {
+    const rows = await t.ds.query<{ id: string }[]>(
+      'INSERT INTO contacts (workspace_id, email) VALUES ($1, $2) RETURNING id',
+      [wsA, `visitor-${wsA}@example.com`],
+    );
+    const id = rows[0]?.id;
+    if (id === undefined) throw new Error('contactId fixture: insert returned no id');
+    return id;
+  },
   /** A published procedure owned by the workspace A bot. */
   procedureId: async ({ t, wsA, userA, ids }) => {
     const botId = ids['botId'];

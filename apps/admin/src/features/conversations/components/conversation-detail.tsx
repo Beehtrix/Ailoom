@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 
 import { FormAlert } from '@/components/form-alert';
@@ -37,6 +37,7 @@ export function ConversationDetail({
   conversationId: string;
 }) {
   const conversation = useConversation(workspaceId, conversationId);
+  const navigate = useNavigate();
   const me = useMe();
   const role = useWorkspaceRole();
   const canRoute = hasRole(role, 'admin');
@@ -319,6 +320,9 @@ export function ConversationDetail({
           contact={contact}
           history={conversation.data.contactHistory}
           crmLinks={conversation.data.crmLinks}
+          onErased={() =>
+            void navigate({ to: '/w/$workspaceId/conversations', params: { workspaceId } })
+          }
         />
       </div>
     </div>

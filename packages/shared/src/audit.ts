@@ -78,6 +78,7 @@ export const AUDIT_ACTIONS = [
   'conversation.auto_assigned',
   'conversation.priority_changed',
   'conversation.tags_changed',
+  'contact.data_erased',
   'conversation.sla_breached',
   'agent_operations.updated',
   'member.presence_changed',

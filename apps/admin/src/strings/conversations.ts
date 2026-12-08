@@ -126,6 +126,14 @@ export const conversations = {
     cancelNote: 'Cancel',
     deleteNote: 'Delete note',
     confirmDeleteNote: 'Delete this note? Its text will be cleared for everyone.',
+    privacy: 'Privacy',
+    eraseContact: 'Erase visitor data',
+    erasingContact: 'Erasing…',
+    eraseContactHint:
+      'Removes this visitor’s profile, conversations, attachments, AI traces and local CRM links. Records already sent to an external CRM are not removed there.',
+    confirmEraseContact:
+      'Erase this visitor’s profile, every conversation, attachments and local CRM links? This cannot be undone.',
+    eraseFailed: 'Visitor data could not be erased. Try again.',
     internalNoteComposer: 'Write an internal note',
     internalNotePlaceholder: 'Write a note for your workspace…',
     addInternalNote: 'Add internal note',

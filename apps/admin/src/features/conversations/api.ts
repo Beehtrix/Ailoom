@@ -99,6 +99,21 @@ export function useSetConversationTags(workspaceId: string, conversationId: stri
     },
   });
 }
+
+export function useDeleteContactData(workspaceId: string, contactId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api(`/v1/workspaces/${workspaceId}/contacts/${contactId}`, {
+        method: 'DELETE',
+        schema: z.void(),
+      }),
+    onSuccess: async () => {
+      client.removeQueries({ queryKey: ['workspaces', workspaceId, 'conversation'] });
+      await client.invalidateQueries({ queryKey: ['workspaces', workspaceId, 'conversations'] });
+    },
+  });
+}
 export function fetchConversation(
   workspaceId: string,
   conversationId: string,

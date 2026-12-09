@@ -14,19 +14,20 @@ The Caddy image still contains a HIGH-severity golang.org/x/net version below th
 
 ## Review evidence
 
-| Check                                                             | Result                                                                                                                                                              |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Focused review of the six code paths below                        | Completed                                                                                                                                                           |
-| API security unit selection                                       | 116 passed; 3 could not run successfully because the sandbox returns listen EPERM for loopback tests (ClamAvScanner protocol tests and safe-fetch/swc-load.spec.ts) |
-| Action, private-egress, and procedure unit selection on this tree | 27 passed across four files                                                                                                                                         |
-| TypeScript checks for API, admin, widget and browser E2E changes  | Passed for the changed surfaces                                                                                                                                     |
-| Widget typing-event component/transport tests                     | 14 passed                                                                                                                                                           |
-| Full Playwright browser suite                                     | Not run; the stack requires Docker                                                                                                                                  |
-| New visitor-confirmed action browser scenario                     | Added and typechecked/linted; Playwright global setup was blocked by Docker socket permissions                                                                      |
-| bash deploy/scripts/upgrade-test.sh v0.1.0 HEAD                   | Blocked before image build: permission denied on /var/run/docker.sock                                                                                               |
-| Fresh dependency audit and image scan                             | Not run in this review                                                                                                                                              |
+| Check                                                             | Result                                                                                                                          |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Focused review of the six code paths below                        | Completed                                                                                                                       |
+| API unit suite on this tree                                       | 925 passed; 8 failed, 1 skipped, 7 todo. Two ClamAV tests could not bind loopback; six subprocess tests were denied with EPERM. |
+| API security unit selection                                       | 116 passed; 3 sandbox failures: two ClamAV loopback binds and one safe-fetch SWC child process denied with EPERM                |
+| Action, private-egress, and procedure unit selection on this tree | 27 passed across four files                                                                                                     |
+| TypeScript checks for API, admin, widget and browser E2E changes  | Passed for the changed surfaces                                                                                                 |
+| Widget typing-event component/transport tests                     | 14 passed                                                                                                                       |
+| Full Playwright browser suite                                     | Not run; the stack requires Docker                                                                                              |
+| New visitor-confirmed action browser scenario                     | Added and typechecked/linted; Playwright global setup was blocked by Docker socket permissions                                  |
+| bash deploy/scripts/upgrade-test.sh v0.1.0 HEAD                   | Blocked before image build: permission denied on /var/run/docker.sock                                                           |
+| Fresh dependency audit and image scan                             | Not run in this review                                                                                                          |
 
-The focused API command selected enterprise-auth schema, action policy/runtime/private-egress, upload service, ClamAV scanner, and safe-fetch unit tests. It produced 116 passing tests and the three sandbox socket failures above.
+The focused API command selected enterprise-auth schema, action policy/runtime/private-egress, upload service, ClamAV scanner, and safe-fetch unit tests. It produced 116 passing tests and the three sandbox failures above. The full API unit run produced 925 passing tests, 8 failures, 1 skipped test, and 7 todo tests. Two ClamAV protocol tests failed because the sandbox denied binding `127.0.0.1`; the other six tests spawn Node subprocesses, and a direct `spawnSync(process.execPath, ...)` check returned `EPERM`. A top-level dependency-cruiser invocation completed successfully across 923 modules and 4,796 dependencies.
 
 The local checkout contains 70 migration files, 34 added after v0.1.0. The planned upgrade drill covers those migrations only when Docker can build and start both release images.
 

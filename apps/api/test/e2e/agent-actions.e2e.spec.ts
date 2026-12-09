@@ -279,13 +279,18 @@ describe('agent actions', () => {
       content: 'I can help with that.',
       author: { id: agentOneId, name: 'Alex Agent' },
     });
-    await waitFor(() => parseSse(events.chunks.join('')).some((e) => e.event === 'message'));
+    await waitFor(() =>
+      parseSse(events.chunks.join('')).some(
+        (e) =>
+          e.event === 'message' &&
+          (e.data as { content?: string }).content === 'I can help with that.',
+      ),
+    );
 
     const received = parseSse(events.chunks.join('')).filter((e) => e.event === 'message');
-    expect(received.at(-1)?.data).toMatchObject({
-      role: 'agent',
-      content: 'I can help with that.',
-    });
+    expect(received.map((event) => event.data)).toContainEqual(
+      expect.objectContaining({ role: 'agent', content: 'I can help with that.' }),
+    );
     const row = await t.ds.query<{ status: string; assigned_user_id: string }[]>(
       `SELECT status, assigned_user_id FROM conversations WHERE id = $1`,
       [conversationId],
@@ -296,6 +301,35 @@ describe('agent actions', () => {
       [conversationId],
     );
     expect(system).toEqual([{ content: 'Alex Agent joined the conversation.' }]);
+  });
+
+  it('shows when an agent is composing and clears the typing state', async () => {
+    const { token } = await session();
+    const conversationId = await createConversation(token);
+    const stream = openStream(`/api/widget/v1/conversations/${conversationId}/events`, {
+      Authorization: `Bearer ${token}`,
+      Origin: ALLOWED,
+      Accept: 'text/event-stream',
+    });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    const active = await owner.post(url(conversationId, 'typing')).send({ active: true });
+    expect(active.status).toBe(201);
+    expect(active.body).toMatchObject({ active: true });
+    await waitFor(() =>
+      parseSse(stream.chunks.join('')).some(
+        (event) => event.event === 'agent.typing' && (event.data as { active?: boolean }).active,
+      ),
+    );
+
+    const inactive = await owner.post(url(conversationId, 'typing')).send({ active: false });
+    expect(inactive.status).toBe(201);
+    expect(inactive.body).toEqual({ active: false, expiresAt: null });
+    await waitFor(() =>
+      parseSse(stream.chunks.join('')).some(
+        (event) => event.event === 'agent.typing' && !(event.data as { active?: boolean }).active,
+      ),
+    );
   });
 
   it('only one agent wins a simultaneous takeover', async () => {

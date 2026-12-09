@@ -72,6 +72,7 @@ export class WidgetEventsController {
     if (event.type === 'message.created' || event.type === 'conversation.updated') {
       return event.conversationId === conversationId;
     }
+    if (event.type === 'agent.typing') return event.conversationId === conversationId;
     if (event.type === 'upload.created') return event.conversationId === conversationId;
     return false;
   }
@@ -90,11 +91,18 @@ export class WidgetEventsController {
       sse.send('status', { status: event.status });
       return;
     }
+    if (event.type === 'agent.typing') {
+      sse.send('agent.typing', { active: event.active, expiresAt: event.expiresAt });
+      return;
+    }
     if (event.type === 'upload.created') {
       sse.send('uploads.updated', {});
       return;
     }
     if (event.type === 'message.created') {
+      if (event.role === 'agent') {
+        sse.send('agent.typing', { active: false, expiresAt: null });
+      }
       void this.sendMessage(event.messageId, conversationId, sse, workspaceId);
     }
   }

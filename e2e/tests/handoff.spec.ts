@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { type APIRequestContext, type APIResponse, type Page } from '@playwright/test';
 import { request as playwrightRequest } from '@playwright/test';
 
-import { expect, extractLink, test } from '../fixtures';
+import { expect, test } from '../fixtures';
 import { mailpit } from '../mailpit';
 import { BASE_URL, WIDGET_PLATFORM_MODE } from '../stack';
 
@@ -28,30 +28,12 @@ async function json<T>(response: APIResponse): Promise<T> {
 }
 
 /** The first test user exists after the account spec; when run alone, create and verify it. */
-async function authenticate(api: APIRequestContext): Promise<void> {
-  const login = await api.post(`${API}/auth/login`, { data: OWNER });
-  if (login.ok()) return;
-
-  await json(
-    await api.post(`${API}/auth/signup`, {
-      data: { ...OWNER, name: 'Handoff Owner' },
-    }),
-  );
-  const email = await mailpit.lastEmailTo(OWNER.email, /verify/i);
-  const token = new URL(extractLink(email.text, '/verify-email')).searchParams.get('token');
-  if (token === null) throw new Error('the verification link has no token');
-  await json(await api.post(`${API}/auth/verify-email`, { data: { token } }));
-  await json(await api.post(`${API}/auth/login`, { data: OWNER }));
-}
-
 async function seed(api: APIRequestContext): Promise<{
   workspaceId: string;
   publicKey: string;
   base: string;
   botId: string;
 }> {
-  await authenticate(api);
-
   const workspace = await json<Created>(
     await api.post(`${API}/workspaces`, { data: { name: 'Handoff E2E' } }),
   );
@@ -138,10 +120,12 @@ async function ask(page: Page, text: string): Promise<void> {
 test('a visitor hands off, an agent replies, hands back, and the next answer is inspectable', async ({
   browser,
   page,
+  adminApi,
 }) => {
   test.setTimeout(180_000);
   const api = await playwrightRequest.newContext({
     baseURL: BASE_URL,
+    storageState: await adminApi.storageState(),
     extraHTTPHeaders: { Origin: BASE_URL, 'X-Requested-With': 'fetch' },
   });
   const seeded = await seed(api);
@@ -192,6 +176,11 @@ test('a visitor hands off, an agent replies, hands back, and the next answer is 
   // Opening the link from the email lands on the same conversation.
   await agent.goto(conversationUrl);
   await expect(agent.getByText('Needs human').first()).toBeVisible();
+  const agentComposer = agent.getByLabel('Reply to the visitor');
+  await agentComposer.fill('I am checking that for you.');
+  await expect(page.getByText('An agent is typing…')).toBeVisible();
+  await agentComposer.fill('');
+  await expect(page.getByText('An agent is typing…')).toHaveCount(0);
   await agent.getByLabel('Priority').selectOption('urgent');
   await expect(agent.getByText('Urgent', { exact: true }).first()).toBeVisible();
   await agent.goto(`/w/${seeded.workspaceId}/conversations?priority=urgent&assignedTo=none`);

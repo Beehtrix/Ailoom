@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { type APIRequestContext, type APIResponse, type Page, request } from '@playwright/test';
 
-import { applyApiSession, expect, extractLink, test } from '../fixtures';
-import { mailpit } from '../mailpit';
+import { applyApiSession, expect, test } from '../fixtures';
 import { BASE_URL, WIDGET_PLATFORM_MODE } from '../stack';
 
 const API = '/api/v1';
 const HOST = 'http://shop.localhost:8090';
-const OWNER = { email: 'owner@acme.test', password: 'lighthouse kettle 2026' };
 
 async function json<T>(response: APIResponse): Promise<T> {
   if (!response.ok())
@@ -17,31 +15,21 @@ async function json<T>(response: APIResponse): Promise<T> {
   return (await response.json()) as T;
 }
 
-async function authenticate(api: APIRequestContext): Promise<void> {
-  const login = await api.post(`${API}/auth/login`, { data: OWNER });
-  if (login.ok()) return;
-  await json(await api.post(`${API}/auth/signup`, { data: { ...OWNER, name: 'Tool Owner' } }));
-  const email = await mailpit.lastEmailTo(OWNER.email, /verify/i);
-  const token = new URL(extractLink(email.text, '/verify-email')).searchParams.get('token');
-  if (token === null) throw new Error('the verification link has no token');
-  await json(await api.post(`${API}/auth/verify-email`, { data: { token } }));
-  await json(await api.post(`${API}/auth/login`, { data: OWNER }));
-}
-
 async function logIn(page: Page, api: APIRequestContext): Promise<void> {
   await applyApiSession(page, api);
 }
 
 test('runs a bounded mock tool, records its trace, then falls back when disabled', async ({
   page,
+  adminApi,
 }) => {
   test.setTimeout(180_000);
   const api = await request.newContext({
     baseURL: BASE_URL,
+    storageState: await adminApi.storageState(),
     extraHTTPHeaders: { Origin: BASE_URL, 'X-Requested-With': 'fetch' },
   });
   try {
-    await authenticate(api);
     const workspace = await json<{ id: string }>(
       await api.post(`${API}/workspaces`, { data: { name: 'Tool Calling E2E' } }),
     );

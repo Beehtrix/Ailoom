@@ -27,6 +27,12 @@ export type RealtimeEvent =
       status: ConversationStatus;
     }
   | { type: 'message.created'; conversationId: string; messageId: string; role: MessageRole }
+  | {
+      type: 'agent.typing';
+      conversationId: string;
+      active: boolean;
+      expiresAt: string | null;
+    }
   | { type: 'upload.created'; conversationId: string; uploadId: string }
   | { type: 'internal_note.created'; conversationId: string; noteId: string }
   | { type: 'internal_note.updated'; conversationId: string; noteId: string }
@@ -45,6 +51,7 @@ export const REALTIME_EVENT_TYPES = [
   'conversation.created',
   'conversation.updated',
   'message.created',
+  'agent.typing',
   'upload.created',
   'internal_note.created',
   'internal_note.updated',

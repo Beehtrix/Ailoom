@@ -389,6 +389,27 @@ export class AgentActionsService {
     return toAdminMessage(message, null, authorName);
   }
 
+  async setTyping(
+    workspaceId: WorkspaceId,
+    conversationId: string,
+    actorUserId: UserId,
+    active: boolean,
+  ): Promise<{ active: boolean; expiresAt: string | null }> {
+    return this.ds.transaction(async (manager) => {
+      const conversation = await this.lock(workspaceId, conversationId, manager);
+      await this.assertNotOwnedByOther(conversation, actorUserId);
+      const isActive = active && conversation.status !== 'closed';
+      const expiresAt = isActive ? new Date(Date.now() + 10_000).toISOString() : null;
+      await notifyWorkspace(manager, workspaceId, {
+        type: 'agent.typing',
+        conversationId,
+        active: isActive,
+        expiresAt,
+      });
+      return { active: isActive, expiresAt };
+    });
+  }
+
   async takeOver(
     workspaceId: WorkspaceId,
     conversationId: string,

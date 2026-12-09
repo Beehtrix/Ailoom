@@ -15,6 +15,7 @@
   "downloadAttachment": "Télécharger",
   "downloadFailed": "Impossible de télécharger la pièce jointe. Réessayez.",
   "typing": "L’assistant écrit…",
+  "agentTyping": "Un agent est en train d’écrire…",
   "checking": "Vérification des informations actuelles…",
   "talkToHuman": "Parler à une personne",
   "handoffOfferQuestion": "Souhaitez-vous parler à une personne ?",

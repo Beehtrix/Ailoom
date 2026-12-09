@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from 'vitest';
 
-import { createBotActionSchema, createBotActionRequestSchema } from './actions.js';
+import {
+  createBotActionSchema,
+  createBotActionRequestSchema,
+  updateBotActionRequestSchema,
+} from './actions.js';
 
 const action = {
   name: 'update_order_address',
@@ -185,5 +189,9 @@ describe('controlled action schema', () => {
         authToken: 'sandbox-token',
       }).success,
     ).toBe(false);
+  });
+
+  it('keeps action update patches sparse instead of applying creation defaults', () => {
+    expect(updateBotActionRequestSchema.parse({ enabled: true })).toEqual({ enabled: true });
   });
 });

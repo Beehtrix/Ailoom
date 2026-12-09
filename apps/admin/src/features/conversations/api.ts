@@ -318,6 +318,17 @@ export function useSendAgentMessage(workspaceId: string, conversationId: string)
   });
 }
 
+export function useSetAgentTyping(workspaceId: string, conversationId: string) {
+  return useMutation({
+    mutationFn: (active: boolean) =>
+      api(path(workspaceId, conversationId, 'typing'), {
+        method: 'POST',
+        body: { active },
+        schema: z.object({ active: z.boolean(), expiresAt: z.string().nullable() }),
+      }),
+  });
+}
+
 export function useUploadAgentFile(workspaceId: string, conversationId: string) {
   const invalidate = useInvalidateConversation(workspaceId, conversationId);
   return useMutation({

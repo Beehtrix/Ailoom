@@ -160,6 +160,8 @@ export function mountApp(shadowRoot: ShadowRoot, options: MountOptions): Promise
           emit('message');
         } else if (event.type === 'status') {
           dispatch({ type: 'statusChanged', status: event.status });
+        } else if (event.type === 'agent.typing') {
+          dispatch({ type: 'agentTyping', active: event.active, expiresAt: event.expiresAt });
         } else if (event.type === 'uploads.updated') {
           dispatch({ type: 'uploadsUpdated' });
         } else {

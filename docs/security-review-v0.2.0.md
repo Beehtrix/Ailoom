@@ -1,7 +1,7 @@
 # Security review — v0.2.0 release candidate
 
 Date: 2026-12-09
-Reviewed tree: 7b70ca7 (feat(widget): show agent typing updates)
+Reviewed tree: 3c1ca2a (test(e2e): cover confirmed action writes in widget)
 Reviewer: engineering self-review, Codex-assisted
 
 This is a focused update of the v0.1.0 review. It examines SAML, OIDC, SCIM, action execution, private egress, uploads and the Caddy base image. It records the checks actually run in this environment and does not treat CI or prior audit results as current evidence.
@@ -21,6 +21,7 @@ The Caddy image still contains a HIGH-severity golang.org/x/net version below th
 | TypeScript checks for API, admin, widget and browser E2E changes | Passed for the changed surfaces                                                                                                                                     |
 | Widget typing-event component/transport tests                    | 14 passed                                                                                                                                                           |
 | Full Playwright browser suite                                    | Not run; the stack requires Docker                                                                                                                                  |
+| New visitor-confirmed action browser scenario                    | Added and typechecked/linted; Playwright global setup was blocked by Docker socket permissions                                                                      |
 | bash deploy/scripts/upgrade-test.sh v0.1.0 HEAD                  | Blocked before image build: permission denied on /var/run/docker.sock                                                                                               |
 | Fresh dependency audit and image scan                            | Not run in this review                                                                                                                                              |
 
@@ -50,7 +51,7 @@ The token has no built-in expiry; operators must protect it as a bearer secret a
 
 ActionRuntimeService checks workspace enablement, tested definition/version, argument schema, verified contact identity, resource ownership and conversation ownership before creating a durable run. The idempotency key is paired with a request hash; reusing the key with different inputs conflicts. Customer confirmation and agent approval are separate states with database-guarded transitions and expiry. Before the write, execution rechecks the action version, workspace stop control, visitor identity and preconditions. The write includes the idempotency key, is issued once, and is followed by a read-back; ambiguous results stay unknown instead of being retried or reported as success.
 
-Public destinations go through the SSRF-safe safeFetch action policy. Private destinations require an explicitly configured egress route. Existing unit/integration coverage includes competing confirmation/approval attempts and tenant-scoped action runs. Browser scenarios now cover a visitor confirming a procedure and an agent approving a waiting procedure. A browser test of the direct action-run confirmation endpoint through a real action side effect remains unverified.
+Public destinations go through the SSRF-safe safeFetch action policy. Private destinations require an explicitly configured egress route. Existing unit/integration coverage includes competing confirmation/approval attempts and tenant-scoped action runs. Browser scenarios cover procedure confirmation and the agent approval panel. The latest tree adds a browser scenario that verifies visitor email ownership, configures and tests a private-egress action, and asserts that the action writes nothing before the visitor confirms and writes once after confirmation. Its Playwright run was blocked before test startup by Docker socket permissions, so it has no runtime pass result yet. A direct action-run confirmation endpoint test through a real action side effect remains unverified.
 
 ## Private egress
 
@@ -74,7 +75,7 @@ The current Caddy routes serve the admin bundle and proxy API JSON/SSE; they do 
 
 1. Run the v0.1.0 to release-candidate upgrade drill in a Docker-enabled environment and inspect the migration logs and data checks.
 2. Re-run production dependency audit and scan both release images; refresh this review with the actual output.
-3. Add/confirm a browser scenario for customer action confirmation and signed SAML callback; the browser stack could not run here.
+3. Run the visitor-confirmed action scenario in a Docker-enabled environment and add a signed SAML callback browser scenario; the browser stack could not run here.
 4. Recheck the Caddy dependency and retain the accepted-risk record until the image contains golang.org/x/net v0.62.0 or later.
 
 Security disposition: **not cleared for a v0.2.0 release yet**. The code review found no new exploitable issue in the examined flows, but the base-image HIGH remains open and the required upgrade drill and current image/dependency scans are unverified.

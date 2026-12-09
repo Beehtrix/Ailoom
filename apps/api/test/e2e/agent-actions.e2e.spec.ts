@@ -281,16 +281,16 @@ describe('agent actions', () => {
     });
     await waitFor(() =>
       parseSse(events.chunks.join('')).some(
-        (e) => e.event === 'message' && e.data?.content === 'I can help with that.',
+        (e) =>
+          e.event === 'message' &&
+          (e.data as { content?: string }).content === 'I can help with that.',
       ),
     );
 
     const received = parseSse(events.chunks.join('')).filter((e) => e.event === 'message');
-    expect(
-      received.some(
-        (event) => event.data?.role === 'agent' && event.data.content === 'I can help with that.',
-      ),
-    ).toBe(true);
+    expect(received.map((event) => event.data)).toContainEqual(
+      expect.objectContaining({ role: 'agent', content: 'I can help with that.' }),
+    );
     const row = await t.ds.query<{ status: string; assigned_user_id: string }[]>(
       `SELECT status, assigned_user_id FROM conversations WHERE id = $1`,
       [conversationId],

@@ -4,7 +4,7 @@ import type { TraceToolCall } from '@app/shared';
 
 import type { ModelMessage, ProviderToolDefinition } from '../../providers';
 import type { BotEntity } from '../bots';
-import type { ProcedureTurnResult } from '../procedures/procedure-runtime.service';
+import type { ProcedureTurnResult } from '../procedures';
 import type { RetrievalResult } from '../retrieval';
 import type { AnswerSink } from './answer-sink';
 import type { AnswerVerificationResult } from './answer-verifier.service';

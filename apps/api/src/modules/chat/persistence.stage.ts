@@ -31,7 +31,7 @@ export class PersistenceStage {
 
   async completeProcedure(
     prepared: PreparedChatTurn,
-    procedure: import('../procedures/procedure-runtime.service').ProcedureTurnResult,
+    procedure: import('../procedures').ProcedureTurnResult,
   ): Promise<void> {
     const { input, bot, turn, sink } = prepared;
     const content = redactPii(procedure.message, bot.piiRedactionCategories);

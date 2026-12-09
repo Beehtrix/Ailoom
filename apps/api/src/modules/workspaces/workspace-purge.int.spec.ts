@@ -63,6 +63,11 @@ async function seed(workspaceId: string, userId: string): Promise<void> {
   );
   const contact = await one('INSERT INTO contacts (workspace_id) VALUES ($1)', [workspaceId]);
   await ds.query(
+    `INSERT INTO visitor_blocks (workspace_id, ip_hash, source_contact_id)
+     VALUES ($1, $2, $3)`,
+    [workspaceId, `v2:${randomBytes(32).toString('hex')}`, contact],
+  );
+  await ds.query(
     `INSERT INTO visitor_identity_codes
        (workspace_id, bot_id, contact_id, email_hash, code_hash, expires_at)
      VALUES ($1, $2, $3, $4, $5, now() + interval '10 minutes')`,

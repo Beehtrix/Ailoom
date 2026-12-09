@@ -28,6 +28,7 @@ import { ProcedureRunsPanel } from './procedure-runs-panel';
 import { ReplyComposer } from './reply-composer';
 import { SlaIndicator } from './sla-indicator';
 import { StatusBadge } from './status-badge';
+import { VisitorBlockControls } from './visitor-block-controls';
 
 export function ConversationDetail({
   workspaceId,
@@ -108,11 +109,18 @@ export function ConversationDetail({
                   </p>
                 )}
               </div>
-              <ConversationActions
-                workspaceId={workspaceId}
-                conversationId={conversationId}
-                conversation={header}
-              />
+              <div className="flex flex-wrap items-start gap-3">
+                <ConversationActions
+                  workspaceId={workspaceId}
+                  conversationId={conversationId}
+                  conversation={header}
+                />
+                <VisitorBlockControls
+                  workspaceId={workspaceId}
+                  conversationId={conversationId}
+                  status={conversation.data.visitorBlocks}
+                />
+              </div>
             </header>
 
             <ConversationTagsEditor

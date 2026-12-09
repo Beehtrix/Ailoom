@@ -84,6 +84,7 @@ const DETAIL: Detail = {
   suggestedRepliesEnabled: false,
   suggestedReply: null,
   uploads: [],
+  visitorBlocks: { visitor: false, ip: false, ipAvailable: false },
   messages: [
     {
       id: '0193a111-2222-7333-8444-555555555566',

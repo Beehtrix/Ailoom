@@ -12,6 +12,8 @@ import {
   type ConversationCounts,
   conversationCountsSchema,
   type ConversationDetail,
+  type VisitorBlockRequest,
+  type VisitorBlockStatus,
   type CustomerUpload,
   customerUploadSchema,
   type ConversationListItem,
@@ -22,6 +24,8 @@ import {
   conversationStatusResponseSchema,
   conversationTagsRequestSchema,
   conversationTagsResponseSchema,
+  visitorBlockRequestSchema,
+  visitorBlockStatusSchema,
   type InternalNote,
   internalNoteSchema,
   type ReviewAnswerRequest,
@@ -105,6 +109,25 @@ export function useSetConversationTags(workspaceId: string, conversationId: stri
         client.invalidateQueries({ queryKey: conversationKey(workspaceId, conversationId) }),
         client.invalidateQueries({ queryKey: ['workspaces', workspaceId, 'conversations'] }),
       ]);
+    },
+  });
+}
+
+export function useSetVisitorBlock(workspaceId: string, conversationId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: VisitorBlockRequest): Promise<VisitorBlockStatus> =>
+      api(path(workspaceId, conversationId, 'visitor-blocks'), {
+        method: 'PATCH',
+        body: visitorBlockRequestSchema.parse(body),
+        schema: visitorBlockStatusSchema,
+      }),
+    onSuccess: async (visitorBlocks) => {
+      client.setQueryData<ConversationDetail>(
+        conversationKey(workspaceId, conversationId),
+        (current) => (current === undefined ? current : { ...current, visitorBlocks }),
+      );
+      await client.invalidateQueries({ queryKey: ['workspaces', workspaceId, 'conversations'] });
     },
   });
 }

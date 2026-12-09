@@ -645,6 +645,10 @@ export const ISOLATION_BODIES: Record<string, (ids: Record<string, string>) => u
   'POST /api/v1/workspaces/:workspaceId/conversations/:conversationId/messages': () => ({
     content: 'Isolation reply',
   }),
+  'PATCH /api/v1/workspaces/:workspaceId/conversations/:conversationId/visitor-blocks': () => ({
+    target: 'visitor',
+    blocked: true,
+  }),
   'POST /api/v1/workspaces/:workspaceId/conversations/:conversationId/messages/:messageId/review':
     () => ({ verdict: 'incorrect', question: 'Question', answer: 'Correction' }),
   'POST /api/v1/workspaces/:workspaceId/knowledge/suggestions/:suggestionId/approve': () => ({}),

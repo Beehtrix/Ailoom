@@ -29,7 +29,11 @@ export const CurrentVisitor = createParamDecorator(
   (_data: unknown, context: ExecutionContext): CurrentVisitorData => {
     const visitor = visitorOf(context);
     if (visitor.claims === null) throw new AppError('unauthorized');
-    return { claims: visitor.claims, bot: visitor.bot };
+    return {
+      claims: visitor.claims,
+      bot: visitor.bot,
+      ...(visitor.ipHash === undefined ? {} : { ipHash: visitor.ipHash }),
+    };
   },
 );
 

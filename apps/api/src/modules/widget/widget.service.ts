@@ -45,6 +45,7 @@ import {
   type ContactEntity,
   type ConversationEntity,
   MessagesRepository,
+  VisitorBlocksService,
 } from '../conversations';
 import { OutboxService } from '../integrations';
 import { ProcedureRuntimeService } from '../procedures';
@@ -93,6 +94,7 @@ export class WidgetService {
     @Optional() private readonly outbox?: OutboxService,
     @Optional() private readonly procedureRuntime?: ProcedureRuntimeService,
     @Optional() private readonly agentOperations?: AgentOperationsService,
+    @Optional() private readonly visitorBlocks?: VisitorBlocksService,
   ) {}
 
   /**
@@ -113,6 +115,7 @@ export class WidgetService {
     }
 
     const contact = await this.resumeOrCreate(bot, parsed.data.token);
+    await this.visitorBlocks?.assertContactAllowed(bot.workspaceId, contact.id);
     const token = await this.tokens.issue({
       contactId: asContactId(contact.id),
       botId: asBotId(bot.id),
@@ -365,6 +368,7 @@ export class WidgetService {
           status: 'ai',
           lastMessageAt: now,
           metadata,
+          ...(visitor.ipHash === undefined ? {} : { visitorIpHash: visitor.ipHash }),
         },
         manager,
       );

@@ -128,3 +128,88 @@ test('admins enable compatible visitor uploads and both sides can exchange scann
   await adminContext.close();
   await api.dispose();
 });
+
+test('agents can block a visitor or the conversation IP from the inbox', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const api = await request.newContext({
+    baseURL: BASE_URL,
+    extraHTTPHeaders: { Origin: BASE_URL, 'X-Requested-With': 'fetch' },
+  });
+  await authenticate(api);
+  const workspace = await json<Created>(
+    await api.post(`${API}/workspaces`, { data: { name: 'Visitor blocking E2E' } }),
+  );
+  const base = `${API}/workspaces/${workspace.id}`;
+  const credential = await json<Created>(
+    await api.post(`${base}/credentials`, { data: { provider: 'mock', label: 'Mock' } }),
+  );
+  const bot = await json<Created>(
+    await api.post(`${base}/bots`, {
+      data: {
+        name: 'Support',
+        chatCredentialId: credential.id,
+        chatModel: 'mock-chat',
+        embeddingCredentialId: credential.id,
+        embeddingModel: 'mock-embed',
+        allowedOrigins: [HOST],
+      },
+    }),
+  );
+  if (bot.publicKey === undefined) throw new Error('the bot has no public key');
+
+  const widgetHeaders = { Origin: HOST };
+  const session = await json<{ token: string }>(
+    await api.post('/api/widget/v1/sessions', {
+      headers: widgetHeaders,
+      data: { publicKey: bot.publicKey },
+    }),
+  );
+  const conversation = await json<{ id: string }>(
+    await api.post('/api/widget/v1/conversations', {
+      headers: { ...widgetHeaders, Authorization: `Bearer ${session.token}` },
+      data: {},
+    }),
+  );
+
+  const adminContext = await browser.newContext();
+  const admin = await adminContext.newPage();
+  await logIn(admin, api);
+  await admin.goto(`/w/${workspace.id}/conversations/${conversation.id}`);
+  await expect(admin.getByRole('region', { name: 'Visitor access' })).toBeVisible();
+
+  await admin.getByRole('button', { name: 'Block visitor', exact: true }).click();
+  await expect(admin.getByRole('button', { name: 'Unblock visitor', exact: true })).toBeVisible();
+  const contactBlocked = await api.get('/api/widget/v1/conversations/current', {
+    headers: { ...widgetHeaders, Authorization: `Bearer ${session.token}` },
+  });
+  expect(contactBlocked.status()).toBe(403);
+
+  await admin.getByRole('button', { name: 'Unblock visitor', exact: true }).click();
+  await expect(admin.getByRole('button', { name: 'Block visitor', exact: true })).toBeVisible();
+  await expect(
+    await api.get('/api/widget/v1/conversations/current', {
+      headers: { ...widgetHeaders, Authorization: `Bearer ${session.token}` },
+    }),
+  ).toBeOK();
+
+  await admin.getByRole('button', { name: 'Block visitor IP', exact: true }).click();
+  await expect(
+    admin.getByRole('button', { name: 'Unblock visitor IP', exact: true }),
+  ).toBeVisible();
+  const ipBlocked = await api.post('/api/widget/v1/sessions', {
+    headers: widgetHeaders,
+    data: { publicKey: bot.publicKey },
+  });
+  expect(ipBlocked.status()).toBe(403);
+
+  await admin.getByRole('button', { name: 'Unblock visitor IP', exact: true }).click();
+  await expect(admin.getByRole('button', { name: 'Block visitor IP', exact: true })).toBeEnabled();
+  const unblockedSession = await api.post('/api/widget/v1/sessions', {
+    headers: widgetHeaders,
+    data: { publicKey: bot.publicKey },
+  });
+  expect(unblockedSession.ok()).toBe(true);
+
+  await adminContext.close();
+  await api.dispose();
+});

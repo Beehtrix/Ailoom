@@ -4,7 +4,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { type CanActivate, type ExecutionContext, Injectable } from '@nestjs/common';
 
 import { AppError } from '../../common/errors';
+import { clientIp } from '../../common/security/client-ip';
 import { BotsRepository, matchesAllowedOrigin, type BotEntity } from '../bots';
+import { VisitorBlocksService } from '../conversations';
 import { VisitorTokenService, type VisitorClaims } from './visitor-token.service';
 import { CURRENT_VISITOR, type PublicVisitorData } from './widget-rate-limits';
 
@@ -53,6 +55,7 @@ export class VisitorGuard implements CanActivate {
   constructor(
     private readonly tokens: VisitorTokenService,
     private readonly bots: BotsRepository,
+    private readonly visitorBlocks: VisitorBlocksService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -74,7 +77,18 @@ export class VisitorGuard implements CanActivate {
     response.setHeader('Access-Control-Allow-Origin', origin);
     response.setHeader('Vary', 'Origin');
     response.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-    request[CURRENT_VISITOR] = { claims: resolution.claims, bot: resolution.bot };
+    const ip = clientIp(request);
+    await this.visitorBlocks.assertAllowed(
+      resolution.bot.workspaceId,
+      resolution.claims?.contactId ?? null,
+      ip,
+    );
+    const ipHash = this.visitorBlocks.hashIp(ip);
+    request[CURRENT_VISITOR] = {
+      claims: resolution.claims,
+      bot: resolution.bot,
+      ...(ipHash === null ? {} : { ipHash }),
+    };
     return true;
   }
 

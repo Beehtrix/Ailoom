@@ -25,6 +25,7 @@ export { InternalNotesRepository } from './internal-notes.repository';
 export { InternalNotesService } from './internal-notes.service';
 export { InternalNoteEntity } from './entities/internal-note.entity';
 export { VisitorPresence } from './visitor-presence';
+export { VisitorBlocksService, type VisitorBlockTarget } from './visitor-blocks.service';
 export { CONVERSATION_RETENTION_JOB } from './conversation-retention.job';
 export { CONVERSATION_AUTO_CLOSE_JOB } from './conversation-auto-close.job';
 export { CONVERSATION_TRANSCRIPT_EMAIL_JOB } from './conversation-transcript-email.job';

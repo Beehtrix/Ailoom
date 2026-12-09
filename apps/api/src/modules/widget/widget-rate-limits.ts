@@ -20,10 +20,14 @@ export const CURRENT_VISITOR = 'currentVisitor';
 export interface PublicVisitorData {
   claims: VisitorClaims | null;
   bot: BotEntity;
+  /** Keyed IP digest used for abuse controls; never sent back to the widget. */
+  ipHash?: string;
 }
 
 /** A token-authenticated widget route always has visitor claims. */
 export interface CurrentVisitorData {
   claims: VisitorClaims;
   bot: BotEntity;
+  /** Keyed IP digest used for abuse controls; never sent back to the widget. */
+  ipHash?: string;
 }

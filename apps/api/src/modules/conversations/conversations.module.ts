@@ -35,6 +35,8 @@ import { InternalNotesController } from './internal-notes.controller';
 import { InternalNotesRepository } from './internal-notes.repository';
 import { InternalNotesService } from './internal-notes.service';
 import { MessagesRepository } from './messages.repository';
+import { VisitorBlocksRepository } from './visitor-blocks.repository';
+import { VisitorBlocksService } from './visitor-blocks.service';
 import { VisitorPresence } from './visitor-presence';
 
 /** Conversations, their messages and the visitors they belong to (spec §9.4). */
@@ -72,6 +74,8 @@ import { VisitorPresence } from './visitor-presence';
     ConversationTagsService,
     CustomerUploadsRepository,
     CustomerUploadsService,
+    VisitorBlocksRepository,
+    VisitorBlocksService,
     MembershipsRepository,
     { provide: Clock, useClass: SystemClock },
   ],
@@ -84,6 +88,7 @@ import { VisitorPresence } from './visitor-presence';
     AgentOperationsService,
     CustomerUploadsService,
     VisitorPresence,
+    VisitorBlocksService,
   ],
 })
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- Nest module

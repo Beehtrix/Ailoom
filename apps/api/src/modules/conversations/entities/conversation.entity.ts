@@ -129,6 +129,10 @@ export class ConversationEntity extends TenantEntity {
   @Column({ type: 'text', array: true, default: () => "'{}'" })
   tags!: string[];
 
+  /** Keyed digest of the visitor IP for workspace blocking; the raw address is never stored. */
+  @Column({ type: 'text', nullable: true })
+  visitorIpHash!: string | null;
+
   /** Inbox sort key. */
   @Column({ type: 'timestamptz', default: () => 'now()' })
   lastMessageAt!: Date;

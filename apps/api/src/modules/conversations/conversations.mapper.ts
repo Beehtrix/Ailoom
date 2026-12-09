@@ -147,6 +147,11 @@ export function toConversationDetail(
   suggestedRepliesEnabled: boolean,
   suggestedReply: ConversationDetail['suggestedReply'],
   uploads: ConversationDetail['uploads'] = [],
+  visitorBlocks: ConversationDetail['visitorBlocks'] = {
+    visitor: false,
+    ip: false,
+    ipAvailable: false,
+  },
 ): ConversationDetail {
   return {
     conversation: toAdminConversation(row),
@@ -185,5 +190,6 @@ export function toConversationDetail(
     suggestedRepliesEnabled,
     suggestedReply,
     uploads,
+    visitorBlocks,
   };
 }

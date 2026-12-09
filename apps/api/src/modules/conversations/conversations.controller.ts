@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
+  Body,
   Controller,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   Res,
@@ -19,8 +21,9 @@ import type {
   ConversationDetail,
   ConversationListItem,
   Page,
+  VisitorBlockStatus,
 } from '@app/shared';
-import { conversationInboxQuerySchema } from '@app/shared';
+import { conversationInboxQuerySchema, visitorBlockRequestSchema } from '@app/shared';
 
 import { csvRow } from '../../common/csv';
 import { AppError } from '../../common/errors';
@@ -34,6 +37,7 @@ import {
 } from '../auth';
 import { ConversationsService } from './conversations.service';
 import { CustomerUploadsService } from './customer-uploads.service';
+import { VisitorBlocksService } from './visitor-blocks.service';
 
 interface MultipartUpload {
   buffer: Buffer;
@@ -41,6 +45,7 @@ interface MultipartUpload {
 }
 
 class ConversationInboxQueryDto extends createZodDto(conversationInboxQuerySchema) {}
+class VisitorBlockDto extends createZodDto(visitorBlockRequestSchema) {}
 
 /** The agent inbox and conversation timeline (spec §17.7). */
 @RequireRole('agent')
@@ -50,6 +55,7 @@ export class ConversationsController {
   constructor(
     private readonly conversations: ConversationsService,
     private readonly uploads: CustomerUploadsService,
+    private readonly visitorBlocks: VisitorBlocksService,
   ) {}
 
   @Get()
@@ -137,6 +143,23 @@ export class ConversationsController {
     @Param('conversationId') conversationId: string,
   ): Promise<ConversationDetail> {
     return this.conversations.detail(this.workspaceOf(principal), conversationId);
+  }
+
+  @Patch(':conversationId/visitor-blocks')
+  @RequireApiKeyScope('conversations:write')
+  @SessionOnly()
+  async setVisitorBlock(
+    @CurrentPrincipal() principal: Principal,
+    @Param('conversationId') conversationId: string,
+    @Body() body: VisitorBlockDto,
+  ): Promise<VisitorBlockStatus> {
+    return this.visitorBlocks.setFromConversation(
+      this.workspaceOf(principal),
+      conversationId,
+      principal.userId,
+      body.target,
+      body.blocked,
+    );
   }
 
   @Post(':conversationId/uploads')

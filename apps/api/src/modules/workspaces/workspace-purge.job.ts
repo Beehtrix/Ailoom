@@ -49,6 +49,7 @@ export const PURGE_ORDER: readonly string[] = [
   'customer_uploads',
   'conversations',
   'visitor_identity_codes',
+  'visitor_blocks',
   'bot_action_receipts',
   'bot_action_runs',
   'bot_procedure_followup_preferences',

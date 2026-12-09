@@ -113,6 +113,17 @@ export const conversationPriorityResponseSchema = z.object({
 
 export const conversationTagsResponseSchema = z.object({ tags: z.array(z.string()) });
 
+export const visitorBlockRequestSchema = z.object({
+  target: z.enum(['visitor', 'ip']),
+  blocked: z.boolean(),
+});
+
+export const visitorBlockStatusSchema = z.object({
+  visitor: z.boolean(),
+  ip: z.boolean(),
+  ipAvailable: z.boolean(),
+});
+
 /** One row of the agent inbox (spec §17.7). */
 export const conversationListItemSchema = z.object({
   id: z.string(),
@@ -200,6 +211,11 @@ export const conversationDetailSchema = z.object({
   suggestedRepliesEnabled: z.boolean(),
   suggestedReply: suggestedReplyArtifactSchema.nullable(),
   uploads: z.array(customerUploadSchema).default([]),
+  visitorBlocks: visitorBlockStatusSchema.default({
+    visitor: false,
+    ip: false,
+    ipAvailable: false,
+  }),
 });
 
 export type AgentMessageRequest = z.infer<typeof agentMessageRequestSchema>;
@@ -209,6 +225,8 @@ export type ConversationPriorityRequest = z.infer<typeof conversationPriorityReq
 export type ConversationPriorityResponse = z.infer<typeof conversationPriorityResponseSchema>;
 export type ConversationTagsRequest = z.infer<typeof conversationTagsRequestSchema>;
 export type ConversationTagsResponse = z.infer<typeof conversationTagsResponseSchema>;
+export type VisitorBlockRequest = z.infer<typeof visitorBlockRequestSchema>;
+export type VisitorBlockStatus = z.infer<typeof visitorBlockStatusSchema>;
 export type ConversationStatusResponse = z.infer<typeof conversationStatusResponseSchema>;
 export type ConversationInboxQuery = z.infer<typeof conversationInboxQuerySchema>;
 export type ConversationListItem = z.infer<typeof conversationListItemSchema>;

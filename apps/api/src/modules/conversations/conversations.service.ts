@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 
 import type {
   ConversationCounts,
@@ -20,6 +20,7 @@ import {
 import { CustomerUploadsRepository } from './customer-uploads.repository';
 import { InboxQuery } from './inbox.repository';
 import { MessagesRepository } from './messages.repository';
+import { VisitorBlocksService } from './visitor-blocks.service';
 
 /** The agent inbox read paths (spec §17.7). All queries are workspace-scoped. */
 @Injectable()
@@ -29,6 +30,7 @@ export class ConversationsService {
     private readonly messages: MessagesRepository,
     private readonly assist: AgentAssistService,
     private readonly uploads: CustomerUploadsRepository,
+    @Optional() private readonly visitorBlocks?: VisitorBlocksService,
   ) {}
 
   async list(
@@ -112,6 +114,7 @@ export class ConversationsService {
       await this.assist.suggestedRepliesEnabled(workspaceId, row.bot_id),
       await this.assist.latestSuggestedReply(workspaceId, conversationId),
       uploads,
+      await this.visitorBlocks?.statusForConversation(workspaceId, conversationId),
     );
   }
 }

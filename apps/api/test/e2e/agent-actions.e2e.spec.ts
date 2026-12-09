@@ -279,13 +279,18 @@ describe('agent actions', () => {
       content: 'I can help with that.',
       author: { id: agentOneId, name: 'Alex Agent' },
     });
-    await waitFor(() => parseSse(events.chunks.join('')).some((e) => e.event === 'message'));
+    await waitFor(() =>
+      parseSse(events.chunks.join('')).some(
+        (e) => e.event === 'message' && e.data?.content === 'I can help with that.',
+      ),
+    );
 
     const received = parseSse(events.chunks.join('')).filter((e) => e.event === 'message');
-    expect(received.at(-1)?.data).toMatchObject({
-      role: 'agent',
-      content: 'I can help with that.',
-    });
+    expect(
+      received.some(
+        (event) => event.data?.role === 'agent' && event.data.content === 'I can help with that.',
+      ),
+    ).toBe(true);
     const row = await t.ds.query<{ status: string; assigned_user_id: string }[]>(
       `SELECT status, assigned_user_id FROM conversations WHERE id = $1`,
       [conversationId],

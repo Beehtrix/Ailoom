@@ -21,6 +21,7 @@ The Caddy image still contains a HIGH-severity golang.org/x/net version below th
 | API security unit selection                                       | 116 passed; 3 sandbox failures: two ClamAV loopback binds and one safe-fetch SWC child process denied with EPERM                |
 | Action, private-egress, and procedure unit selection on this tree | 27 passed across four files                                                                                                     |
 | TypeScript checks for API, admin, widget and browser E2E changes  | Passed for the changed surfaces                                                                                                 |
+| Full E2E TypeScript project and targeted browser-spec ESLint      | Passed; action, procedure, upload, and SAML/MFA specs were linted                                                                 |
 | Admin component suite                                               | 188 passed across 35 files                                                                                                       |
 | Widget suite                                                        | 67 passed across 12 files                                                                                                        |
 | Widget typing-event component/transport tests                     | 14 passed                                                                                                                       |

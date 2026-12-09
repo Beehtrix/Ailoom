@@ -14,16 +14,17 @@ The Caddy image still contains a HIGH-severity golang.org/x/net version below th
 
 ## Review evidence
 
-| Check                                                            | Result                                                                                                                                                              |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Focused review of the six code paths below                       | Completed                                                                                                                                                           |
-| API security unit selection                                      | 116 passed; 3 could not run successfully because the sandbox returns listen EPERM for loopback tests (ClamAvScanner protocol tests and safe-fetch/swc-load.spec.ts) |
-| TypeScript checks for API, admin, widget and browser E2E changes | Passed for the changed surfaces                                                                                                                                     |
-| Widget typing-event component/transport tests                    | 14 passed                                                                                                                                                           |
-| Full Playwright browser suite                                    | Not run; the stack requires Docker                                                                                                                                  |
-| New visitor-confirmed action browser scenario                    | Added and typechecked/linted; Playwright global setup was blocked by Docker socket permissions                                                                      |
-| bash deploy/scripts/upgrade-test.sh v0.1.0 HEAD                  | Blocked before image build: permission denied on /var/run/docker.sock                                                                                               |
-| Fresh dependency audit and image scan                            | Not run in this review                                                                                                                                              |
+| Check                                                             | Result                                                                                                                                                              |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Focused review of the six code paths below                        | Completed                                                                                                                                                           |
+| API security unit selection                                       | 116 passed; 3 could not run successfully because the sandbox returns listen EPERM for loopback tests (ClamAvScanner protocol tests and safe-fetch/swc-load.spec.ts) |
+| Action, private-egress, and procedure unit selection on this tree | 27 passed across four files                                                                                                                                         |
+| TypeScript checks for API, admin, widget and browser E2E changes  | Passed for the changed surfaces                                                                                                                                     |
+| Widget typing-event component/transport tests                     | 14 passed                                                                                                                                                           |
+| Full Playwright browser suite                                     | Not run; the stack requires Docker                                                                                                                                  |
+| New visitor-confirmed action browser scenario                     | Added and typechecked/linted; Playwright global setup was blocked by Docker socket permissions                                                                      |
+| bash deploy/scripts/upgrade-test.sh v0.1.0 HEAD                   | Blocked before image build: permission denied on /var/run/docker.sock                                                                                               |
+| Fresh dependency audit and image scan                             | Not run in this review                                                                                                                                              |
 
 The focused API command selected enterprise-auth schema, action policy/runtime/private-egress, upload service, ClamAV scanner, and safe-fetch unit tests. It produced 116 passing tests and the three sandbox socket failures above.
 

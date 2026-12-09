@@ -4,6 +4,12 @@ name: Release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing version tag to publish
+        required: true
+        type: string
 
 # Read-only by default; each job requests only the write scopes it uses.
 permissions:
@@ -18,7 +24,7 @@ env:
   IMAGE_OWNER: li4nee
   API_IMAGE: ghcr.io/li4nee/ailoom-api
   WEB_IMAGE: ghcr.io/li4nee/ailoom-web
-  VERSION: ${{ github.ref_name }}
+  VERSION: ${{ inputs.version || github.ref_name }}
 
 jobs:
   release-notes:
@@ -33,25 +39,26 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          ref: ${{ inputs.version || github.ref }}
       - name: Build release body since the previous tag
         id: notes
         shell: bash
         run: |
           set -euo pipefail
           previous="$(git tag --list 'v*' --sort=-version:refname |
-            grep -v -x "$GITHUB_REF_NAME" | head -n 1 || true)"
+            grep -v -x "$VERSION" | head -n 1 || true)"
           if [ -z "$previous" ]; then
             range="HEAD"
           else
             range="${previous}..HEAD"
           fi
           {
-            echo "## $GITHUB_REF_NAME"
+            echo "## $VERSION"
             echo ""
             git log --format='- %s (%h)' "$range" |
               grep -E '^(feat|fix|perf|revert)(\(|:)|BREAKING CHANGE' || true
             echo ""
-            echo "Container images: \`ghcr.io/${{ env.IMAGE_OWNER }}/ailoom-api:$GITHUB_REF_NAME\` and \`ghcr.io/${{ env.IMAGE_OWNER }}/ailoom-web:$GITHUB_REF_NAME\`."
+            echo "Container images: \`ghcr.io/${{ env.IMAGE_OWNER }}/ailoom-api:$VERSION\` and \`ghcr.io/${{ env.IMAGE_OWNER }}/ailoom-web:$VERSION\`."
             echo ""
             echo "See [CHANGELOG.md](CHANGELOG.md) for upgrade notes."
           } > "$RUNNER_TEMP/notes.md"
@@ -75,6 +82,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.version || github.ref }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -168,15 +177,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.version || github.ref }}
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@72f2c25fcb47643c292f7107632f7a47c1df5cd8 # v2.3.2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: ${{ github.ref_name }}
+          tag_name: ${{ env.VERSION }}
+          name: ${{ env.VERSION }}
           body: ${{ needs.release-notes.outputs.notes }}
           draft: false
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: ${{ contains(env.VERSION, '-') }}
           generate_release_notes: false
           files: |
             deploy/docker-compose.yml

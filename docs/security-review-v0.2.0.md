@@ -50,7 +50,7 @@ The token has no built-in expiry; operators must protect it as a bearer secret a
 
 ActionRuntimeService checks workspace enablement, tested definition/version, argument schema, verified contact identity, resource ownership and conversation ownership before creating a durable run. The idempotency key is paired with a request hash; reusing the key with different inputs conflicts. Customer confirmation and agent approval are separate states with database-guarded transitions and expiry. Before the write, execution rechecks the action version, workspace stop control, visitor identity and preconditions. The write includes the idempotency key, is issued once, and is followed by a read-back; ambiguous results stay unknown instead of being retried or reported as success.
 
-Public destinations go through the SSRF-safe safeFetch action policy. Private destinations require an explicitly configured egress route. Existing unit/integration coverage includes competing confirmation/approval attempts and tenant-scoped action runs. A browser-level customer-confirmation flow remains unverified; current new browser coverage exercises the agent approval view.
+Public destinations go through the SSRF-safe safeFetch action policy. Private destinations require an explicitly configured egress route. Existing unit/integration coverage includes competing confirmation/approval attempts and tenant-scoped action runs. Browser scenarios now cover a visitor confirming a procedure and an agent approving a waiting procedure. A browser test of the direct action-run confirmation endpoint through a real action side effect remains unverified.
 
 ## Private egress
 

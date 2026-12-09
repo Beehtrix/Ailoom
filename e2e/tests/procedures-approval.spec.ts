@@ -3,7 +3,7 @@ import { type APIRequestContext, type APIResponse, request } from '@playwright/t
 
 import { applyApiSession, expect, extractLink, test } from '../fixtures';
 import { mailpit } from '../mailpit';
-import { BASE_URL } from '../stack';
+import { BASE_URL, WIDGET_PLATFORM_MODE } from '../stack';
 
 const API = '/api/v1';
 const HOST = 'http://shop.localhost:8090';
@@ -90,6 +90,96 @@ test('admin saves, simulates, publishes, and enables a procedure in the browser'
     expect(procedures).toEqual([
       expect.objectContaining({ name: 'resend_invoice', enabled: true, publishedVersion: 1 }),
     ]);
+  } finally {
+    await api.dispose();
+  }
+});
+
+test('visitor confirms a procedure through the embedded widget', async ({ page }) => {
+  const api = await request.newContext({
+    baseURL: BASE_URL,
+    extraHTTPHeaders: { Origin: BASE_URL, 'X-Requested-With': 'fetch' },
+  });
+  try {
+    await authenticate(api);
+    const { workspaceId, base, bot } = await createWorkspaceBot(api, 'Procedure Confirmation E2E');
+    const procedure = await json<{ id: string }>(
+      await api.post(`${base}/bots/${bot.id}/procedures`, {
+        data: {
+          name: 'confirm_request',
+          description: 'Confirm a request before completing it.',
+          deadlineMinutes: 30,
+          triggerPhrases: ['change my request'],
+          variables: [],
+          knowledgeSourceIds: [],
+          steps: [
+            { type: 'confirm', prompt: 'Should I submit this request?' },
+            { type: 'finish', message: 'Your request is confirmed.' },
+          ],
+          testScenarios: [
+            {
+              name: 'visitor confirms the request',
+              identityVerified: false,
+              turns: [
+                { role: 'visitor', content: 'Please change my request' },
+                { role: 'visitor', content: 'yes' },
+              ],
+              toolFixtures: [],
+              actionFixtures: [],
+              expected: {
+                selected: true,
+                status: 'completed',
+                actionIds: [],
+                finalMessageIncludes: 'confirmed',
+              },
+            },
+          ],
+        },
+      }),
+    );
+    const procedures = `${base}/bots/${bot.id}/procedures`;
+    const simulation = await json<{ passed: boolean }>(
+      await api.post(`${procedures}/${procedure.id}/simulate`),
+    );
+    expect(simulation.passed).toBe(true);
+    await json(await api.post(`${procedures}/${procedure.id}/publish`));
+    await json(await api.patch(`${procedures}/${procedure.id}/enabled`, { data: { enabled: true } }));
+    await json(await api.patch(`${procedures}/control`, { data: { enabled: true } }));
+
+    await page.goto(
+      `${HOST}/hostile.html?key=${encodeURIComponent(bot.publicKey)}&platform=${WIDGET_PLATFORM_MODE}`,
+    );
+    await page.getByRole('button', { name: 'Open chat' }).click();
+    await expect(page.getByRole('dialog', { name: 'Procedure support' })).toBeVisible();
+    const composer = page.getByRole('textbox', { name: 'Type your message…' });
+    const conversationResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        response.url().includes('/api/widget/v1/conversations') &&
+        !response.url().includes('/uploads'),
+    );
+    await composer.fill('Please change my request');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    const conversationResponseValue = await conversationResponse;
+    if (!conversationResponseValue.ok()) {
+      throw new Error(
+        `${conversationResponseValue.url()} answered ${String(conversationResponseValue.status())}`,
+      );
+    }
+    const conversation = (await conversationResponseValue.json()) as { id: string };
+    await expect(
+      page.getByText('Should I submit this request? Please reply “yes” or “no”.'),
+    ).toBeVisible();
+
+    await composer.fill('yes');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByText('Your request is confirmed.')).toBeVisible();
+    const runs = await json<{ status: string }[]>(
+      await api.get(`${API}/workspaces/${workspaceId}/procedure-runs`, {
+        params: { conversationId: conversation.id },
+      }),
+    );
+    expect(runs).toEqual([expect.objectContaining({ status: 'completed' })]);
   } finally {
     await api.dispose();
   }

@@ -7,6 +7,7 @@ import { BASE_URL, WIDGET_PLATFORM_MODE } from '../stack';
 
 const API = '/api/v1';
 const HOST = 'http://shop.localhost:8090';
+const ACTION_ORIGIN = 'https://orders.example.test';
 const OWNER = { email: 'owner@acme.test', password: 'lighthouse kettle 2026' };
 
 async function json<T>(response: APIResponse): Promise<T> {
@@ -53,6 +54,83 @@ async function createWorkspaceBot(api: APIRequestContext, name: string) {
     }),
   );
   return { workspaceId: workspace.id, base, bot };
+}
+
+interface MockEgressJob {
+  id: string;
+  url: string;
+  method: string;
+  body: Record<string, unknown> | null;
+}
+
+function startMockEgressAgent(api: APIRequestContext, token: string) {
+  const control = { stopped: false };
+  let failure: Error | undefined;
+  let currentOrderStatus = 'pending';
+  const writes: Record<string, unknown>[] = [];
+  const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+  const loop = (async () => {
+    while (!control.stopped) {
+      try {
+        const claim = await api.post(`${API}/private-egress/agent/jobs/claim`, {
+          headers: { Authorization: `Bearer ${token}` },
+          data: {},
+        });
+        const { job } = await json<{ job: MockEgressJob | null }>(claim);
+        if (job === null) {
+          await delay(40);
+          continue;
+        }
+
+        const url = new URL(job.url);
+        const email = url.searchParams.get('email');
+        let result: { status: number; ok: boolean; body: unknown };
+        if (email === null) {
+          result = { status: 400, ok: false, body: null };
+        } else if (job.method === 'GET' && url.pathname === '/orders/eligibility') {
+          result = { status: 200, ok: true, body: { order: { email }, eligible: true } };
+        } else if (job.method === 'GET' && url.pathname === '/orders/status') {
+          result = {
+            status: 200,
+            ok: true,
+            body: { order: { email }, status: currentOrderStatus, receipt: 'order-42' },
+          };
+        } else if (job.method === 'POST' && url.pathname === '/orders/update') {
+          writes.push(job.body ?? {});
+          currentOrderStatus = 'updated';
+          result = { status: 200, ok: true, body: null };
+        } else {
+          result = { status: 404, ok: false, body: null };
+        }
+
+        const completed = await api.post(`${API}/private-egress/agent/jobs/${job.id}/complete`, {
+          headers: { Authorization: `Bearer ${token}` },
+          data: result,
+        });
+        if (!completed.ok()) {
+          throw new Error(
+            `${completed.url()} answered ${String(completed.status())}: ${await completed.text()}`,
+          );
+        }
+      } catch (error) {
+        failure = error instanceof Error ? error : new Error('The mock egress request failed.');
+        return;
+      }
+    }
+  })();
+
+  return {
+    writes,
+    assertHealthy() {
+      if (failure !== undefined) throw failure;
+    },
+    async stop() {
+      control.stopped = true;
+      await loop;
+      if (failure !== undefined) throw failure;
+    },
+  };
 }
 
 test('admin saves, simulates, publishes, and enables a procedure in the browser', async ({
@@ -184,6 +262,256 @@ test('visitor confirms a procedure through the embedded widget', async ({ page }
     expect(runs).toEqual([expect.objectContaining({ status: 'completed' })]);
   } finally {
     await api.dispose();
+  }
+});
+
+test('visitor confirmation in the browser gates a real action write', async ({ page }) => {
+  test.setTimeout(180_000);
+  const api = await request.newContext({
+    baseURL: BASE_URL,
+    extraHTTPHeaders: { Origin: BASE_URL, 'X-Requested-With': 'fetch' },
+  });
+  let egress: ReturnType<typeof startMockEgressAgent> | undefined;
+  try {
+    await authenticate(api);
+    const { workspaceId, base, bot } = await createWorkspaceBot(api, 'Confirmed Action E2E');
+    const { token: egressToken, id: agentId } = await json<{ token: string; id: string }>(
+      await api.post(`${base}/private-egress/agents`, { data: { name: 'E2E orders agent' } }),
+    );
+    const connection = await json<{ id: string }>(
+      await api.post(`${base}/private-egress/connections`, {
+        data: { agentId, name: 'E2E orders', origin: ACTION_ORIGIN },
+      }),
+    );
+    await json(
+      await api.patch(`${base}/private-egress/connections/${connection.id}`, {
+        data: { enabled: true },
+      }),
+    );
+    egress = startMockEgressAgent(api, egressToken);
+    await expect
+      .poll(async () => {
+        const agents = await json<{ id: string; online: boolean }[]>(
+          await api.get(`${base}/private-egress/agents`),
+        );
+        return agents.find((agent) => agent.id === agentId)?.online ?? false;
+      })
+      .toBe(true);
+
+    const email = `orders-${workspaceId.slice(0, 8)}@example.test`;
+    const action = await json<{ id: string; version: number }>(
+      await api.post(`${base}/bots/${bot.id}/actions`, {
+        data: {
+          name: 'update_delivery_address',
+          description: 'Update the delivery address for the verified customer.',
+          enabled: false,
+          endpoint: `${ACTION_ORIGIN}/orders/update`,
+          privateConnectionId: connection.id,
+          method: 'POST',
+          authHeaderName: null,
+          inputs: [
+            {
+              name: 'address',
+              description: 'The new delivery address.',
+              type: 'string',
+              required: true,
+              maxLength: 200,
+            },
+          ],
+          query: [{ source: 'identity', parameter: 'email', field: 'email' }],
+          body: [
+            { path: 'email', binding: { source: 'identity', field: 'email' } },
+            { path: 'address', binding: { source: 'input', input: 'address' } },
+          ],
+          resourceOwner: { path: 'order.email', identityField: 'email' },
+          precondition: {
+            endpoint: `${ACTION_ORIGIN}/orders/eligibility`,
+            query: [{ source: 'identity', parameter: 'email', field: 'email' }],
+            resourceOwner: { path: 'order.email', identityField: 'email' },
+            eligiblePath: 'eligible',
+            eligibleValue: true,
+          },
+          verification: {
+            endpoint: `${ACTION_ORIGIN}/orders/status`,
+            query: [{ source: 'identity', parameter: 'email', field: 'email' }],
+            resourceOwner: { path: 'order.email', identityField: 'email' },
+            statusPath: 'status',
+            succeededValues: ['updated'],
+            notAppliedValues: ['pending'],
+            receiptFields: [{ path: 'receipt', name: 'receipt' }],
+          },
+          riskTier: 'medium',
+          requiresCustomerConfirmation: true,
+          requiresAgentApproval: false,
+          callsPerHour: 5,
+          valueInput: null,
+          maxValue: null,
+          timeoutMs: 5_000,
+        },
+      }),
+    );
+    await json(
+      await api.post(`${base}/bots/${bot.id}/actions/${action.id}/test`, {
+        data: { arguments: { address: '14 Cedar Street' }, identity: { externalId: null, email } },
+      }),
+    );
+    const enabledAction = await json<{ version: number }>(
+      await api.patch(`${base}/bots/${bot.id}/actions/${action.id}`, { data: { enabled: true } }),
+    );
+    await json(await api.patch(`${base}/actions/control`, { data: { enabled: true } }));
+
+    const procedure = await json<{ id: string }>(
+      await api.post(`${base}/bots/${bot.id}/procedures`, {
+        data: {
+          name: 'update_delivery_address',
+          description: 'Change a verified customer’s delivery address after explicit confirmation.',
+          deadlineMinutes: 30,
+          triggerPhrases: ['change my delivery address'],
+          variables: [{ name: 'address', type: 'string', maxLength: 200, sensitive: true }],
+          knowledgeSourceIds: [],
+          steps: [
+            { type: 'collect', variable: 'address', prompt: 'What is the new address?' },
+            { type: 'confirm', prompt: 'Change the address to the value you provided?' },
+            {
+              type: 'act',
+              actionId: action.id,
+              actionVersion: enabledAction.version,
+              arguments: { address: { source: 'variable', variable: 'address' } },
+            },
+            { type: 'verify' },
+            { type: 'finish', message: 'Your delivery address has been verified.' },
+          ],
+          testScenarios: [
+            {
+              name: 'verified visitor confirms the address change',
+              identityVerified: true,
+              turns: [
+                { role: 'visitor', content: 'Please change my delivery address' },
+                { role: 'visitor', content: '14 Cedar Street' },
+                { role: 'visitor', content: 'yes' },
+              ],
+              toolFixtures: [],
+              actionFixtures: [
+                {
+                  actionId: action.id,
+                  version: enabledAction.version,
+                  ownerMatches: true,
+                  eligible: true,
+                  requiresCustomerConfirmation: true,
+                  requiresAgentApproval: false,
+                  outcome: 'verified',
+                },
+              ],
+              expected: {
+                selected: true,
+                status: 'completed',
+                actionIds: [action.id],
+                verificationStatus: 'verified',
+                finalMessageIncludes: 'verified',
+              },
+            },
+          ],
+        },
+      }),
+    );
+    const procedures = `${base}/bots/${bot.id}/procedures`;
+    const simulation = await json<{ passed: boolean }>(
+      await api.post(`${procedures}/${procedure.id}/simulate`),
+    );
+    expect(simulation.passed).toBe(true);
+    await json(await api.post(`${procedures}/${procedure.id}/publish`));
+    await json(
+      await api.patch(`${procedures}/${procedure.id}/enabled`, { data: { enabled: true } }),
+    );
+    await json(await api.patch(`${procedures}/control`, { data: { enabled: true } }));
+
+    const sessionResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        response.url().includes('/api/widget/v1/sessions'),
+    );
+    await page.goto(
+      `${HOST}/hostile.html?key=${encodeURIComponent(bot.publicKey)}&platform=${WIDGET_PLATFORM_MODE}`,
+    );
+    await page.getByRole('button', { name: 'Open chat' }).click();
+    await expect(page.getByRole('dialog', { name: 'Procedure support' })).toBeVisible();
+    const sessionResponseValue = await sessionResponse;
+    if (!sessionResponseValue.ok()) {
+      throw new Error(
+        `${sessionResponseValue.url()} answered ${String(sessionResponseValue.status())}`,
+      );
+    }
+    const session = (await sessionResponseValue.json()) as { token: string };
+    const visitorHeaders = { Origin: HOST, Authorization: `Bearer ${session.token}` };
+    await json(
+      await api.post('/api/widget/v1/contacts/identity-code', {
+        headers: visitorHeaders,
+        data: { email },
+      }),
+    );
+    const identityEmail = await mailpit.lastEmailTo(email, /verification code/i);
+    const code = /verification code is (\d{6})/.exec(identityEmail.text)?.[1];
+    if (code === undefined) throw new Error('the visitor email had no verification code');
+    await json(
+      await api.post('/api/widget/v1/contacts/identify', {
+        headers: visitorHeaders,
+        data: { email, code },
+      }),
+    );
+
+    const composer = page.getByRole('textbox', { name: 'Type your message…' });
+    const conversationResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        response.url().includes('/api/widget/v1/conversations') &&
+        !response.url().includes('/uploads'),
+    );
+    await composer.fill('Please change my delivery address');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    const conversationResponseValue = await conversationResponse;
+    if (!conversationResponseValue.ok()) {
+      throw new Error(
+        `${conversationResponseValue.url()} answered ${String(conversationResponseValue.status())}`,
+      );
+    }
+    const createdConversation = (await conversationResponseValue.json()) as { id: string };
+    await expect(page.getByText('What is the new address?')).toBeVisible();
+    await composer.fill('14 Cedar Street');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(
+      page.getByText('Change the address to the value you provided? Please reply “yes” or “no”.'),
+    ).toBeVisible();
+    expect(egress.writes).toHaveLength(0);
+
+    const waitingRuns = await json<{ status: string }[]>(
+      await api.get(`${API}/workspaces/${workspaceId}/procedure-runs`, {
+        params: { conversationId: createdConversation.id },
+      }),
+    );
+    expect(waitingRuns).toEqual([expect.objectContaining({ status: 'waiting_confirmation' })]);
+
+    await composer.fill('yes');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByText('Your delivery address has been verified.')).toBeVisible();
+    await expect
+      .poll(async () => {
+        const runs = await json<{ status: string; verificationStatus: string }[]>(
+          await api.get(`${API}/workspaces/${workspaceId}/procedure-runs`, {
+            params: { conversationId: createdConversation.id },
+          }),
+        );
+        const run = runs.at(0);
+        return run?.status === 'completed' && run.verificationStatus === 'verified';
+      })
+      .toBe(true);
+    egress.assertHealthy();
+    expect(egress.writes).toEqual([expect.objectContaining({ email, address: '14 Cedar Street' })]);
+  } finally {
+    try {
+      if (egress !== undefined) await egress.stop();
+    } finally {
+      await api.dispose();
+    }
   }
 });
 

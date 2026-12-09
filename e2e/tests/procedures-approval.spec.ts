@@ -143,7 +143,9 @@ test('visitor confirms a procedure through the embedded widget', async ({ page }
     );
     expect(simulation.passed).toBe(true);
     await json(await api.post(`${procedures}/${procedure.id}/publish`));
-    await json(await api.patch(`${procedures}/${procedure.id}/enabled`, { data: { enabled: true } }));
+    await json(
+      await api.patch(`${procedures}/${procedure.id}/enabled`, { data: { enabled: true } }),
+    );
     await json(await api.patch(`${procedures}/control`, { data: { enabled: true } }));
 
     await page.goto(

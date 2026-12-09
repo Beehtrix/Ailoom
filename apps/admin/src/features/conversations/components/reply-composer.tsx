@@ -10,7 +10,12 @@ import { strings } from '@/strings';
 import type { ConversationStatus } from '@app/shared';
 import type { SuggestedReplyArtifact } from '@app/shared';
 
-import { useSendAgentMessage, useSetAgentTyping, useSuggestReply, useUploadAgentFile } from '../api';
+import {
+  useSendAgentMessage,
+  useSetAgentTyping,
+  useSuggestReply,
+  useUploadAgentFile,
+} from '../api';
 
 export function ReplyComposer({
   workspaceId,

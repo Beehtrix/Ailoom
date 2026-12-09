@@ -15,7 +15,9 @@ describe('parseLiveEvent', () => {
       active: true,
       expiresAt: '2026-12-09T12:00:10.000Z',
     });
-    expect(parseLiveEvent('agent.typing', JSON.stringify({ active: false, expiresAt: null }))).toEqual({
+    expect(
+      parseLiveEvent('agent.typing', JSON.stringify({ active: false, expiresAt: null })),
+    ).toEqual({
       type: 'agent.typing',
       active: false,
       expiresAt: null,
@@ -23,8 +25,8 @@ describe('parseLiveEvent', () => {
   });
 
   it('skips malformed agent typing events', () => {
-    expect(parseLiveEvent('agent.typing', JSON.stringify({ active: true, expiresAt: 'soon' }))).toBe(
-      null,
-    );
+    expect(
+      parseLiveEvent('agent.typing', JSON.stringify({ active: true, expiresAt: 'soon' })),
+    ).toBe(null);
   });
 });

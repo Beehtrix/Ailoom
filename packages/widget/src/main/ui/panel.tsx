@@ -83,8 +83,7 @@ export function Panel(props: PanelProps) {
       (message) =>
         message.role === 'ai' && message.status === 'streaming' && message.content !== '',
     );
-  const agentTyping =
-    state.agentTypingUntil !== null && state.agentTypingUntil > typingClock;
+  const agentTyping = state.agentTypingUntil !== null && state.agentTypingUntil > typingClock;
 
   const handleKeyDown = (event: KeyboardEvent): void => {
     if (event.key === 'Escape') {
@@ -154,7 +153,11 @@ export function Panel(props: PanelProps) {
               Your details were added to the conversation.
             </p>
           ) : null}
-          {agentTyping ? <Typing agent /> : typing ? <Typing checkingTool={state.checkingTool} /> : null}
+          {agentTyping ? (
+            <Typing agent />
+          ) : typing ? (
+            <Typing checkingTool={state.checkingTool} />
+          ) : null}
           {showOffer && (
             <HandoffOffer
               onYes={props.onHandoff}

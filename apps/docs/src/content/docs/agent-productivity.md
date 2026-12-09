@@ -58,9 +58,9 @@ sidebar.
 
 ## Saved replies and internal notes
 
-Owners and admins create, edit, reorder, archive, and search saved replies in workspace settings.
-Agents can insert a saved reply into the composer and edit it before sending. Inserting never sends
-it.
+Owners and admins create, edit, reorder, and archive saved replies in workspace settings. Agents
+can insert a saved reply into the composer and edit it before sending. Inserting never sends it.
+Search in the saved-reply manager is tracked in [issue #120](https://github.com/li4nee/Ailoom/issues/120).
 
 Internal notes are visible to everyone in the workspace and never to the customer. Notes are stored
 separately from messages, do not change conversation activity or trigger visitor delivery, and are

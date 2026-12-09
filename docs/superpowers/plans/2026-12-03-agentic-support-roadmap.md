@@ -1,5 +1,9 @@
 # Agentic support roadmap: shared platform
 
+> Historical proposal dated 2026-12-03. It records the target design and original work decomposition;
+> it is not a current implementation checklist. See the [v0.2.0 product overview](../../project-overview-v0.2.0.md)
+> and [dated roadmap/open-work snapshot](../../roadmap-v0.2.0.md) for what shipped and what remains.
+
 ## Goal and scope
 
 Turn AiLoom's grounded answer and human handoff product into a support agent that can complete

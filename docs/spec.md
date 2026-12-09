@@ -4,9 +4,9 @@
 >
 > Status: Historical design baseline (v1.1) · Scope: original full vision + detailed Phase 0 and Phase 1 · License: AGPL-3.0-only (server, admin) + MIT (widget, SDKs, shared types)
 >
-> **Current product status:** this spec records the original phase assumptions and is not the current feature inventory. Since it was written, AiLoom has added controlled customer actions, customer uploads with local, S3-compatible, and Cloudinary storage, private egress, staff MFA, OIDC/SAML sign-in, and SCIM provisioning. Phase tables and future-phase notes below are historical planning. For current behavior, use the [product documentation](https://li4nee.github.io/Ailoom/); see the [agentic support roadmap](./superpowers/plans/2026-12-03-agentic-support-roadmap.md) for the implementation plan.
+> **Current product status:** this spec records the original phase assumptions and is not the current feature inventory. Since it was written, AiLoom has added controlled customer actions, customer uploads with local, S3-compatible, and Cloudinary storage, private egress, staff MFA, OIDC/SAML sign-in, and SCIM provisioning. Phase tables and future-phase notes below are historical planning. For current behavior, use the [product documentation](https://li4nee.github.io/Ailoom/) and the [v0.2.0 maintainer overview](project-overview-v0.2.0.md); remaining work is tracked in the [dated roadmap](roadmap-v0.2.0.md).
 >
-> Companion document: [`architecture.md`](./architecture.md) holds the engineering architecture, coding standards, open-source repository structure, and the build plan. Where the two overlap, `architecture.md` is authoritative for _how_; this spec is authoritative for _what_.
+> Companion documents: [`project-overview-v0.2.0.md`](project-overview-v0.2.0.md) is the current maintainer overview, [`roadmap-v0.2.0.md`](roadmap-v0.2.0.md) is the dated open-work snapshot, and [`architecture.md`](architecture.md) is the historical engineering baseline. The original phase assumptions below are not current commitments.
 
 ---
 

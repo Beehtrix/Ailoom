@@ -3,6 +3,8 @@
 > Companion to [`spec.md`](./spec.md). The spec says **what** the platform does; this document says **how** it is built, how the code is organized, the standards every change must meet, how the open-source project is run, and the order of work.
 >
 > Status: Historical implementation baseline. It documents the original Phase 0 and Phase 1 architecture and build plan; later feature notes and phase references are not a current roadmap. For current behavior and configuration, use the [product documentation](https://li4nee.github.io/Ailoom/), especially [architecture](https://li4nee.github.io/Ailoom/architecture/), [customer uploads](https://li4nee.github.io/Ailoom/customer-uploads/), [controlled actions](https://li4nee.github.io/Ailoom/controlled-actions/), [private egress](https://li4nee.github.io/Ailoom/private-egress/), and [enterprise authentication](https://li4nee.github.io/Ailoom/enterprise-auth/).
+>
+> Current maintainer references: [v0.2.0 product and architecture overview](project-overview-v0.2.0.md), [roadmap and open work](roadmap-v0.2.0.md), and [accepted ADR index](adr/README.md).
 
 ---
 

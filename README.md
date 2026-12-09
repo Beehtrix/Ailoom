@@ -176,11 +176,11 @@ See [Contributing](CONTRIBUTING.md) for development and review guidelines.
 - **Build your support workflow:** [Widget](https://li4nee.github.io/Ailoom/widget/), [customer uploads](https://li4nee.github.io/Ailoom/customer-uploads/), [controlled actions](https://li4nee.github.io/Ailoom/controlled-actions/), [private egress](https://li4nee.github.io/Ailoom/private-egress/), [agent productivity](https://li4nee.github.io/Ailoom/agent-productivity/), [analytics](https://li4nee.github.io/Ailoom/analytics/), and [knowledge freshness](https://li4nee.github.io/Ailoom/knowledge-freshness/).
 - **Review AI behavior:** [Evaluation suite](https://li4nee.github.io/Ailoom/eval-suite/), [answer verification](https://li4nee.github.io/Ailoom/answer-verification/), and [tool calling](https://li4nee.github.io/Ailoom/tool-calling/).
 - **Understand trust and integrations:** [Data handling](https://li4nee.github.io/Ailoom/data-handling/), [security](https://li4nee.github.io/Ailoom/security/), [staff MFA](https://li4nee.github.io/Ailoom/security/staff-authentication/), [enterprise authentication and SCIM](https://li4nee.github.io/Ailoom/enterprise-auth/), [providers](https://li4nee.github.io/Ailoom/providers/), and [integrations](https://li4nee.github.io/Ailoom/integrations/).
-- **Technical references:** [Architecture](docs/architecture.md), [system specification](docs/spec.md), and [ADRs](docs/adr/).
+- **Technical references:** [Maintainer documentation index](docs/README.md), [current v0.2.0 product and architecture overview](docs/project-overview-v0.2.0.md), [open-work roadmap](docs/roadmap-v0.2.0.md), [architecture decisions](docs/adr/README.md), [historical system specification](docs/spec.md), and [historical architecture baseline](docs/architecture.md).
 
 ## Status
 
-AiLoom is in public beta and remains on `0.x`; APIs, configuration, and database schema may change between releases. AiLoom is self-hosted, not a managed service. Operators manage their infrastructure, access controls, backups, and model-provider terms. Read the [upgrade notes](https://li4nee.github.io/Ailoom/upgrades/) before upgrading.
+The latest release is `v0.2.0`. AiLoom is in public beta and remains on `0.x`; APIs, configuration, and database schema may change between releases. AiLoom is self-hosted, not a managed service. Operators manage their infrastructure, access controls, backups, and model-provider terms. Read the [upgrade notes](https://li4nee.github.io/Ailoom/upgrades/) before upgrading. See the [current product overview](docs/project-overview-v0.2.0.md) and [open-work roadmap](docs/roadmap-v0.2.0.md) for shipped scope, architecture, known limits, and remaining work.
 
 ## License
 

@@ -192,6 +192,11 @@ test('a visitor hands off, an agent replies, hands back, and the next answer is 
   // Opening the link from the email lands on the same conversation.
   await agent.goto(conversationUrl);
   await expect(agent.getByText('Needs human').first()).toBeVisible();
+  const agentComposer = agent.getByLabel('Reply to the visitor');
+  await agentComposer.fill('I am checking that for you.');
+  await expect(page.getByText('An agent is typing…')).toBeVisible();
+  await agentComposer.fill('');
+  await expect(page.getByText('An agent is typing…')).toHaveCount(0);
   await agent.getByLabel('Priority').selectOption('urgent');
   await expect(agent.getByText('Urgent', { exact: true }).first()).toBeVisible();
   await agent.goto(`/w/${seeded.workspaceId}/conversations?priority=urgent&assignedTo=none`);

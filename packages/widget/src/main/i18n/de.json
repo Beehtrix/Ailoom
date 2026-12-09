@@ -15,6 +15,7 @@
   "downloadAttachment": "Herunterladen",
   "downloadFailed": "Der Anhang konnte nicht heruntergeladen werden. Versuche es erneut.",
   "typing": "Der Assistent schreibt…",
+  "agentTyping": "Ein Teammitglied schreibt…",
   "checking": "Aktuelle Informationen werden geprüft…",
   "talkToHuman": "Mit einem Menschen sprechen",
   "handoffOfferQuestion": "Möchtest du mit einer Person sprechen?",

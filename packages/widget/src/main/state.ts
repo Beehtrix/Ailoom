@@ -15,6 +15,7 @@ export interface WidgetState {
   status: ConversationStatus | null;
   messages: UiMessage[];
   checkingTool: boolean;
+  agentTypingUntil: number | null;
   handoffOffer: { messageId: string } | null;
   emailPrompt: boolean;
   handoffEmailFollowup: boolean;
@@ -36,6 +37,7 @@ export type WidgetAction =
   | { type: 'sendRequested'; localId: string; content: string; createdAt: string }
   | { type: 'streamEvent'; event: WidgetStreamEvent }
   | { type: 'liveMessage'; message: WidgetMessage }
+  | { type: 'agentTyping'; active: boolean; expiresAt: string | null }
   | { type: 'statusChanged'; status: ConversationStatus }
   | { type: 'handoffRequested' }
   | {
@@ -62,6 +64,7 @@ export function initialState(): WidgetState {
     status: null,
     messages: [],
     checkingTool: false,
+    agentTypingUntil: null,
     handoffOffer: null,
     emailPrompt: false,
     handoffEmailFollowup: false,
@@ -236,6 +239,14 @@ export function reducer(state: WidgetState, action: WidgetAction): WidgetState {
     case 'liveMessage': {
       if (state.messages.some((message) => message.id === action.message.id)) return state;
       return { ...state, messages: [...state.messages, action.message] };
+    }
+
+    case 'agentTyping': {
+      const until = action.active && action.expiresAt !== null ? Date.parse(action.expiresAt) : NaN;
+      return {
+        ...state,
+        agentTypingUntil: Number.isFinite(until) && until > Date.now() ? until : null,
+      };
     }
 
     case 'statusChanged':

@@ -28,6 +28,7 @@ export type WidgetStreamEvent =
 export type WidgetLiveEvent =
   | { type: 'message'; message: WidgetMessage }
   | { type: 'status'; status: ConversationStatus }
+  | { type: 'agent.typing'; active: boolean; expiresAt: string | null }
   | { type: 'uploads.updated' }
   | { type: 'resync' };
 
@@ -125,6 +126,13 @@ export function parseLiveEvent(name: string, raw: string): WidgetLiveEvent | nul
   }
   const body = record(data);
   if (body === null) return null;
+  if (name === 'agent.typing' && typeof body['active'] === 'boolean') {
+    if (!body['active']) return { type: 'agent.typing', active: false, expiresAt: null };
+    const expiresAt = stringOf(body, 'expiresAt');
+    return expiresAt !== null && Number.isFinite(Date.parse(expiresAt))
+      ? { type: 'agent.typing', active: true, expiresAt }
+      : null;
+  }
   if (name === 'message') return { type: 'message', message: body as never };
   if (name === 'status' && typeof body['status'] === 'string') {
     return { type: 'status', status: body['status'] as never };

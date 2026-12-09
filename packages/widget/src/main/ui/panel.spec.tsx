@@ -131,6 +131,12 @@ describe('Panel', () => {
     expect(container.querySelector('[aria-live="polite"]')).not.toBeNull();
   });
 
+  it('shows when a human agent is typing', () => {
+    drawPanel(readyState({ agentTypingUntil: Date.now() + 30_000 }));
+
+    expect(container.querySelector('[role="status"]')?.textContent).toContain('agent is typing');
+  });
+
   it('gives thumbs aria-pressed state', () => {
     render(<Feedback message={{ ...MESSAGE, feedback: 1 }} onRate={vi.fn()} />, container);
 

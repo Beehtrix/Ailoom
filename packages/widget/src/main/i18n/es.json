@@ -15,6 +15,7 @@
   "downloadAttachment": "Descargar",
   "downloadFailed": "No se pudo descargar el archivo adjunto. Inténtalo de nuevo.",
   "typing": "El asistente está escribiendo…",
+  "agentTyping": "Un agente está escribiendo…",
   "checking": "Comprobando la información actual…",
   "talkToHuman": "Hablar con una persona",
   "handoffOfferQuestion": "¿Quieres hablar con una persona?",

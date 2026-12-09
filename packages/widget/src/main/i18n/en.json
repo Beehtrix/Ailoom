@@ -15,6 +15,7 @@
   "downloadAttachment": "Download",
   "downloadFailed": "The attachment could not be downloaded. Try again.",
   "typing": "Assistant is typing…",
+  "agentTyping": "An agent is typing…",
   "checking": "Checking current information…",
   "talkToHuman": "Talk to a human",
   "handoffOfferQuestion": "Would you like to talk to a person?",

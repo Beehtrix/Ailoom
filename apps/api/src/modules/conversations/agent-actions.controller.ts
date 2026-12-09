@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Body, Controller, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
+import { z } from 'zod';
 
 import type {
   AdminMessage,
@@ -26,6 +27,7 @@ import {
 import { AgentActionsService } from './agent-actions.service';
 
 class AgentMessageDto extends createZodDto(agentMessageRequestSchema) {}
+class AgentTypingDto extends createZodDto(z.object({ active: z.boolean() })) {}
 class ConversationAssignmentDto extends createZodDto(conversationAssignmentRequestSchema) {}
 class ConversationPriorityDto extends createZodDto(conversationPriorityRequestSchema) {}
 
@@ -43,6 +45,21 @@ export class AgentActionsController {
     @Body() body: AgentMessageDto,
   ): Promise<AdminMessage> {
     return this.actions.reply(this.workspaceOf(principal), conversationId, principal.userId, body);
+  }
+
+  @Post('typing')
+  @SessionOnly()
+  async typing(
+    @CurrentPrincipal() principal: Principal,
+    @Param('conversationId') conversationId: string,
+    @Body() body: AgentTypingDto,
+  ): Promise<{ active: boolean; expiresAt: string | null }> {
+    return this.actions.setTyping(
+      this.workspaceOf(principal),
+      conversationId,
+      principal.userId,
+      body.active,
+    );
   }
 
   @Post('takeover')

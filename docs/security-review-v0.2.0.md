@@ -71,7 +71,7 @@ Files and extracted text remain untrusted content and can contain prompt injecti
 
 ## Caddy base image
 
-deploy/web.Dockerfile pins caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0. The official [Caddy release page](https://github.com/caddyserver/caddy/releases) still lists v2.11.9 (2026-11-05) as the latest release at this recheck. Its [go.mod](https://github.com/caddyserver/caddy/blob/v2.11.9/go.mod) declares golang.org/x/net v0.60.0. The Go [GO-2026-6860 advisory](https://pkg.go.dev/vuln/GO-2026-6860) marks versions before v0.62.0 vulnerable (CVE-2026-78661, HIGH). No fixed Caddy image was available at this review point.
+deploy/web.Dockerfile pins caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0. On 2026-12-09, the official [Caddy latest-release page](https://github.com/caddyserver/caddy/releases/latest) still redirected to v2.11.9, whose [go.mod](https://github.com/caddyserver/caddy/blob/v2.11.9/go.mod) declares golang.org/x/net v0.60.0. The Go [GO-2026-6860 advisory](https://pkg.go.dev/vuln/GO-2026-6860) marks versions before v0.62.0 vulnerable (CVE-2026-78661, HIGH); pkg.go.dev lists x/net v0.64.0 as current. No official Caddy release with the fixed dependency was available at this recheck, so the image finding remains open.
 
 The current Caddy routes serve the admin bundle and proxy API JSON/SSE; they do not parse request bodies or proxied response bodies as HTML. This reduces the reachable surface for the advisory's HTML-parser issue but does not remove the dependency finding. Keep the exception open, monitor a fixed Caddy release, then bump the tag and digest and rescan the image before closing it.
 

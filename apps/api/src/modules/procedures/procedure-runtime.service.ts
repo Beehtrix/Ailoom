@@ -1351,7 +1351,14 @@ export class ProcedureRuntimeService {
 
   private openVariables(run: ProcedureRunRow): ProcedureVariables {
     try {
-      const value: unknown = JSON.parse(this.secrets.open(run));
+      const value: unknown = JSON.parse(
+        this.secrets.open({
+          ciphertext: run.variables_ciphertext,
+          iv: run.variables_iv,
+          tag: run.variables_tag,
+          keyVersion: run.variables_key_version,
+        }),
+      );
       if (value === null || typeof value !== 'object' || !('values' in value))
         throw new Error('invalid procedure variables');
       const values = value.values;

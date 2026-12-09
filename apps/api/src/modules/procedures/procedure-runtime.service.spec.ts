@@ -84,7 +84,10 @@ function harness(procedureConfig: ProcedureConfig) {
           lease_expires_at: new Date(0),
           created_at: now,
           updated_at: now,
-          ...input.variables,
+          variables_ciphertext: input.variables.ciphertext,
+          variables_iv: input.variables.iv,
+          variables_tag: input.variables.tag,
+          variables_key_version: input.variables.keyVersion,
         };
         return Promise.resolve({ ...run });
       },
@@ -121,7 +124,10 @@ function harness(procedureConfig: ProcedureConfig) {
           retry_budget: input.retryBudget ?? run.retry_budget ?? 3,
           version: run.version + 1,
           updated_at: new Date(),
-          ...input.variables,
+          variables_ciphertext: input.variables.ciphertext,
+          variables_iv: input.variables.iv,
+          variables_tag: input.variables.tag,
+          variables_key_version: input.variables.keyVersion,
         };
         return Promise.resolve({ ...run });
       },
@@ -227,7 +233,7 @@ describe('ProcedureRuntimeService', () => {
       status: 'completed',
       message: 'The address change has been verified.',
     });
-    const encryptedBytes = h.getRun()?.ciphertext.toString('utf8') ?? '';
+    const encryptedBytes = h.getRun()?.variables_ciphertext.toString('utf8') ?? '';
     expect(encryptedBytes).not.toContain('14 Cedar Street');
     await expect(h.service.getRun(workspaceId, start?.runId ?? '')).resolves.toMatchObject({
       variables: { address: '[hidden]' },

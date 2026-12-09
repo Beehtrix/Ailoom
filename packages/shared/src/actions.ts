@@ -313,7 +313,34 @@ export const botActionDtoSchema = botActionConfigSchema.extend({
 });
 
 // Updates are merged with the stored version and validated as a full definition by the API.
-export const updateBotActionSchema = botActionConfigSchema.partial();
+// Omit and re-add defaulted properties without their defaults so a sparse patch preserves
+// the stored value instead of resetting it to the create-time default.
+export const updateBotActionSchema = botActionConfigSchema
+  .omit({
+    enabled: true,
+    privateConnectionId: true,
+    authHeaderName: true,
+    requiresCustomerConfirmation: true,
+    requiresAgentApproval: true,
+    callsPerHour: true,
+    valueInput: true,
+    maxValue: true,
+    timeoutMs: true,
+  })
+  .partial()
+  .extend({
+    enabled: botActionConfigSchema.shape.enabled.unwrap().optional(),
+    privateConnectionId: botActionConfigSchema.shape.privateConnectionId.unwrap().optional(),
+    authHeaderName: botActionConfigSchema.shape.authHeaderName.unwrap().optional(),
+    requiresCustomerConfirmation: botActionConfigSchema.shape.requiresCustomerConfirmation
+      .unwrap()
+      .optional(),
+    requiresAgentApproval: botActionConfigSchema.shape.requiresAgentApproval.unwrap().optional(),
+    callsPerHour: botActionConfigSchema.shape.callsPerHour.unwrap().optional(),
+    valueInput: botActionConfigSchema.shape.valueInput.unwrap().optional(),
+    maxValue: botActionConfigSchema.shape.maxValue.unwrap().optional(),
+    timeoutMs: botActionConfigSchema.shape.timeoutMs.unwrap().optional(),
+  });
 export const updateBotActionRequestSchema = updateBotActionSchema.extend({
   authToken: z.string().min(1).max(8_192).nullable().optional(),
 });

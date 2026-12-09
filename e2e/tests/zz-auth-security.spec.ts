@@ -4,8 +4,7 @@ import { readFileSync } from 'node:fs';
 
 import { type APIResponse, request } from '@playwright/test';
 
-import { applyApiSession, expect, extractLink, test } from '../fixtures';
-import { mailpit } from '../mailpit';
+import { applyApiSession, expect, test } from '../fixtures';
 import { BASE_URL } from '../stack';
 
 const API = '/api/v1';
@@ -22,19 +21,6 @@ async function json<T>(response: APIResponse): Promise<T> {
     );
   }
   return (await response.json()) as T;
-}
-
-async function authenticate(api: import('@playwright/test').APIRequestContext): Promise<void> {
-  const login = await api.post(`${API}/auth/login`, { data: OWNER });
-  if (login.ok()) return;
-  await json(
-    await api.post(`${API}/auth/signup`, { data: { ...OWNER, name: 'Security E2E Owner' } }),
-  );
-  const email = await mailpit.lastEmailTo(OWNER.email, /verify/i);
-  const token = new URL(extractLink(email.text, '/verify-email')).searchParams.get('token');
-  if (token === null) throw new Error('the verification link has no token');
-  await json(await api.post(`${API}/auth/verify-email`, { data: { token } }));
-  await json(await api.post(`${API}/auth/login`, { data: OWNER }));
 }
 
 function decodeBase32(value: string): Buffer {
@@ -68,15 +54,21 @@ function totp(secret: string, at = Date.now()): string {
   return String(binary % 1_000_000).padStart(6, '0');
 }
 
-test('admin configures SAML and the browser reaches the configured identity provider', async ({
+async function nextTotp(secret: string, previous: string): Promise<string> {
+  await expect.poll(() => totp(secret), { intervals: [250], timeout: 35_000 }).not.toBe(previous);
+  return totp(secret);
+}
+
+test('admin configures SAML and the browser verifies the identity-provider redirect', async ({
   page,
+  adminApi,
 }) => {
   const api = await request.newContext({
     baseURL: BASE_URL,
+    storageState: await adminApi.storageState(),
     extraHTTPHeaders: { Origin: BASE_URL, 'X-Requested-With': 'fetch' },
   });
   try {
-    await authenticate(api);
     const workspace = await json<{ id: string; slug: string }>(
       await api.post(`${API}/workspaces`, { data: { name: 'SAML Browser E2E' } }),
     );
@@ -100,17 +92,27 @@ test('admin configures SAML and the browser reaches the configured identity prov
     await page.getByRole('button', { name: 'Save SSO configuration' }).click();
     await expect(page.getByText('SSO configuration saved.')).toBeVisible();
 
-    await page.route('https://idp.example.test/**', async (route) => {
+    let idpLocation = '';
+    const ssoLoginUrl = `${BASE_URL}${API}/sso/${encodeURIComponent(workspace.slug)}/login`;
+    await page.route(ssoLoginUrl, async (route) => {
+      const response = await route.fetch({ maxRedirects: 0 });
+      if (response.status() !== 302) {
+        throw new Error(`Expected SAML login to redirect, received ${String(response.status())}.`);
+      }
+      idpLocation = response.headers()['location'] ?? '';
+      if (idpLocation === '')
+        throw new Error('SAML login did not return an identity-provider URL.');
       await route.fulfill({
         status: 200,
         contentType: 'text/html',
         body: '<title>Mock IdP</title>',
       });
     });
-    await page.goto(`${BASE_URL}${API}/sso/${encodeURIComponent(workspace.slug)}/login`);
-    await expect(page).toHaveURL(/^https:\/\/idp\.example\.test\/sso\?/);
+    await page.goto(ssoLoginUrl);
+    const providerUrl = new URL(idpLocation);
     await expect(page).toHaveTitle('Mock IdP');
-    const providerUrl = new URL(page.url());
+    expect(providerUrl.origin).toBe('https://idp.example.test');
+    expect(providerUrl.pathname).toBe('/sso');
     expect(providerUrl.searchParams.get('SAMLRequest')).not.toBeNull();
     expect(providerUrl.searchParams.get('RelayState')).toMatch(/^[A-Za-z0-9_-]{40,}$/);
   } finally {
@@ -118,22 +120,29 @@ test('admin configures SAML and the browser reaches the configured identity prov
   }
 });
 
-test('account enables MFA, completes an MFA login, and disables MFA', async ({ page }) => {
+test('account enables MFA, completes an MFA login, and disables MFA', async ({
+  page,
+  adminApi,
+}) => {
   const api = await request.newContext({
     baseURL: BASE_URL,
+    storageState: await adminApi.storageState(),
     extraHTTPHeaders: { Origin: BASE_URL, 'X-Requested-With': 'fetch' },
   });
   try {
-    await authenticate(api);
     await applyApiSession(page, api);
     await page.goto('/account');
     await expect(page.getByRole('heading', { name: 'Multi-factor authentication' })).toBeVisible();
-    await page.getByLabel('Current password').fill(OWNER.password);
+    const mfaSection = page
+      .locator('section')
+      .filter({ has: page.getByRole('heading', { name: 'Multi-factor authentication' }) });
+    await mfaSection.getByLabel('Current password').fill(OWNER.password);
     await page.getByRole('button', { name: 'Set up authenticator' }).click();
     const secret = (await page.locator('section code').first().textContent())?.trim();
     if (secret === undefined || secret === '')
       throw new Error('MFA setup did not show its secret.');
-    await page.getByLabel('Authenticator code').fill(totp(secret));
+    const setupCode = totp(secret);
+    await page.getByLabel('Authenticator code').fill(setupCode);
     await page.getByRole('button', { name: 'Verify and enable' }).click();
     await expect(
       page.getByRole('heading', { name: 'Save these recovery codes now' }),
@@ -141,18 +150,19 @@ test('account enables MFA, completes an MFA login, and disables MFA', async ({ p
     await page.getByRole('button', { name: 'Continue' }).click();
 
     await page.context().clearCookies();
+    const loginCode = await nextTotp(secret, setupCode);
     await page.goto('/login');
     await page.getByLabel('Email').fill(OWNER.email);
     await page.getByLabel('Password', { exact: true }).fill(OWNER.password);
     await page.getByRole('button', { name: 'Log in' }).click();
-    await page.getByLabel('Authenticator code').fill(totp(secret));
+    await page.getByLabel('Authenticator code').fill(loginCode);
     await page.getByRole('button', { name: 'Log in' }).click();
     await expect(page).toHaveURL(/\/w\//);
 
     await page.goto('/account');
-    await page.getByLabel('Current password').fill(OWNER.password);
-    await page.getByLabel('Authenticator code').fill(totp(secret));
-    await page.getByRole('button', { name: 'Disable MFA' }).click();
+    await mfaSection.getByLabel('Current password').fill(OWNER.password);
+    await mfaSection.getByLabel('Authenticator code').fill(await nextTotp(secret, loginCode));
+    await mfaSection.getByRole('button', { name: 'Disable MFA' }).click();
     await expect(page).toHaveURL(/\/login/);
     await json(await api.post(`${API}/auth/login`, { data: OWNER }));
   } finally {

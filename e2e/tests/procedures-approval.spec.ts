@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { type APIRequestContext, type APIResponse, request } from '@playwright/test';
 
-import { applyApiSession, expect, extractLink, test } from '../fixtures';
+import { applyApiSession, expect, test } from '../fixtures';
 import { mailpit } from '../mailpit';
 import { BASE_URL, WIDGET_PLATFORM_MODE } from '../stack';
 
 const API = '/api/v1';
 const HOST = 'http://shop.localhost:8090';
 const ACTION_ORIGIN = 'https://orders.example.test';
-const OWNER = { email: 'owner@acme.test', password: 'lighthouse kettle 2026' };
-
 async function json<T>(response: APIResponse): Promise<T> {
   if (!response.ok()) {
     throw new Error(
@@ -17,19 +15,6 @@ async function json<T>(response: APIResponse): Promise<T> {
     );
   }
   return (await response.json()) as T;
-}
-
-async function authenticate(api: APIRequestContext): Promise<void> {
-  const login = await api.post(`${API}/auth/login`, { data: OWNER });
-  if (login.ok()) return;
-  await json(
-    await api.post(`${API}/auth/signup`, { data: { ...OWNER, name: 'Procedures E2E Owner' } }),
-  );
-  const email = await mailpit.lastEmailTo(OWNER.email, /verify/i);
-  const token = new URL(extractLink(email.text, '/verify-email')).searchParams.get('token');
-  if (token === null) throw new Error('the verification link has no token');
-  await json(await api.post(`${API}/auth/verify-email`, { data: { token } }));
-  await json(await api.post(`${API}/auth/login`, { data: OWNER }));
 }
 
 async function createWorkspaceBot(api: APIRequestContext, name: string) {
@@ -135,13 +120,14 @@ function startMockEgressAgent(api: APIRequestContext, token: string) {
 
 test('admin saves, simulates, publishes, and enables a procedure in the browser', async ({
   page,
+  adminApi,
 }) => {
   const api = await request.newContext({
     baseURL: BASE_URL,
+    storageState: await adminApi.storageState(),
     extraHTTPHeaders: { Origin: BASE_URL, 'X-Requested-With': 'fetch' },
   });
   try {
-    await authenticate(api);
     const { workspaceId, bot } = await createWorkspaceBot(api, 'Procedure Builder E2E');
     await applyApiSession(page, api);
     await page.goto(`/w/${workspaceId}/bots/${bot.id}/procedures`);
@@ -156,10 +142,19 @@ test('admin saves, simulates, publishes, and enables a procedure in the browser'
 
     await page.getByRole('button', { name: 'Publish draft' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Publish version' }).click();
-    await expect(page.getByText('v1', { exact: true })).toBeVisible();
-    await page.getByLabel('Enable published procedure').check();
-    await page.getByLabel('Allow procedures for this bot').check();
+    await expect(page.getByRole('button', { name: /resend_invoice/ })).toBeVisible();
+    const enableProcedureResponse = page.waitForResponse(
+      (response) => response.request().method() === 'PATCH' && response.url().endsWith('/enabled'),
+    );
+    await page.getByLabel('Enable published procedure').click();
+    expect((await enableProcedureResponse).ok()).toBe(true);
     await expect(page.getByLabel('Enable published procedure')).toBeChecked();
+    const procedureControlResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PATCH' && response.url().endsWith('/procedures/control'),
+    );
+    await page.getByLabel('Allow procedures for this bot').click();
+    expect((await procedureControlResponse).ok()).toBe(true);
     await expect(page.getByLabel('Allow procedures for this bot')).toBeChecked();
 
     const procedures = await json<{ id: string; enabled: boolean; publishedVersion: number }[]>(
@@ -173,13 +168,13 @@ test('admin saves, simulates, publishes, and enables a procedure in the browser'
   }
 });
 
-test('visitor confirms a procedure through the embedded widget', async ({ page }) => {
+test('visitor confirms a procedure through the embedded widget', async ({ page, adminApi }) => {
   const api = await request.newContext({
     baseURL: BASE_URL,
+    storageState: await adminApi.storageState(),
     extraHTTPHeaders: { Origin: BASE_URL, 'X-Requested-With': 'fetch' },
   });
   try {
-    await authenticate(api);
     const { workspaceId, base, bot } = await createWorkspaceBot(api, 'Procedure Confirmation E2E');
     const procedure = await json<{ id: string }>(
       await api.post(`${base}/bots/${bot.id}/procedures`, {
@@ -230,7 +225,7 @@ test('visitor confirms a procedure through the embedded widget', async ({ page }
       `${HOST}/hostile.html?key=${encodeURIComponent(bot.publicKey)}&platform=${WIDGET_PLATFORM_MODE}`,
     );
     await page.getByRole('button', { name: 'Open chat' }).click();
-    await expect(page.getByRole('dialog', { name: 'Procedure support' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Support' })).toBeVisible();
     const composer = page.getByRole('textbox', { name: 'Type your message…' });
     const conversationResponse = page.waitForResponse(
       (response) =>
@@ -265,15 +260,18 @@ test('visitor confirms a procedure through the embedded widget', async ({ page }
   }
 });
 
-test('visitor confirmation in the browser gates a real action write', async ({ page }) => {
+test('visitor confirmation in the browser gates a real action write', async ({
+  page,
+  adminApi,
+}) => {
   test.setTimeout(180_000);
   const api = await request.newContext({
     baseURL: BASE_URL,
+    storageState: await adminApi.storageState(),
     extraHTTPHeaders: { Origin: BASE_URL, 'X-Requested-With': 'fetch' },
   });
   let egress: ReturnType<typeof startMockEgressAgent> | undefined;
   try {
-    await authenticate(api);
     const { workspaceId, base, bot } = await createWorkspaceBot(api, 'Confirmed Action E2E');
     const { token: egressToken, id: agentId } = await json<{ token: string; id: string }>(
       await api.post(`${base}/private-egress/agents`, { data: { name: 'E2E orders agent' } }),
@@ -434,7 +432,7 @@ test('visitor confirmation in the browser gates a real action write', async ({ p
       `${HOST}/hostile.html?key=${encodeURIComponent(bot.publicKey)}&platform=${WIDGET_PLATFORM_MODE}`,
     );
     await page.getByRole('button', { name: 'Open chat' }).click();
-    await expect(page.getByRole('dialog', { name: 'Procedure support' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Support' })).toBeVisible();
     const sessionResponseValue = await sessionResponse;
     if (!sessionResponseValue.ok()) {
       throw new Error(
@@ -515,13 +513,16 @@ test('visitor confirmation in the browser gates a real action write', async ({ p
   }
 });
 
-test('agent approves a waiting action from the conversation browser view', async ({ page }) => {
+test('agent approves a waiting action from the conversation browser view', async ({
+  page,
+  adminApi,
+}) => {
   const api = await request.newContext({
     baseURL: BASE_URL,
+    storageState: await adminApi.storageState(),
     extraHTTPHeaders: { Origin: BASE_URL, 'X-Requested-With': 'fetch' },
   });
   try {
-    await authenticate(api);
     const { workspaceId, bot } = await createWorkspaceBot(api, 'Action Approval E2E');
     const session = await json<{ token: string }>(
       await api.post('/api/widget/v1/sessions', {

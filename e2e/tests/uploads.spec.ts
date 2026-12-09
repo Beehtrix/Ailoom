@@ -2,13 +2,10 @@
 import { type APIRequestContext, type APIResponse, type Page, request } from '@playwright/test';
 
 import { applyApiSession, expect, test } from '../fixtures';
-import { extractLink, mailpit } from '../mailpit';
 import { BASE_URL, WIDGET_PLATFORM_MODE } from '../stack';
 
 const API = '/api/v1';
 const HOST = 'http://shop.localhost:8090';
-const OWNER = { email: 'owner@acme.test', password: 'lighthouse kettle 2026' };
-
 interface Created {
   id: string;
   publicKey?: string;
@@ -23,19 +20,6 @@ async function json<T>(response: APIResponse): Promise<T> {
   return (await response.json()) as T;
 }
 
-async function authenticate(api: APIRequestContext): Promise<void> {
-  const response = await api.post(`${API}/auth/login`, { data: OWNER });
-  if (response.ok()) return;
-  await api.post(`${API}/auth/signup`, {
-    data: { ...OWNER, name: 'Upload E2E Owner' },
-  });
-  const email = await mailpit.lastEmailTo(OWNER.email, /verify/i);
-  const token = new URL(extractLink(email.text, '/verify-email')).searchParams.get('token');
-  if (token === null) throw new Error('the verification link has no token');
-  await json(await api.post(`${API}/auth/verify-email`, { data: { token } }));
-  await json(await api.post(`${API}/auth/login`, { data: OWNER }));
-}
-
 async function logIn(page: Page, api: APIRequestContext): Promise<void> {
   await applyApiSession(page, api);
 }
@@ -43,13 +27,14 @@ async function logIn(page: Page, api: APIRequestContext): Promise<void> {
 test('admins enable compatible visitor uploads and both sides can exchange scanned files', async ({
   browser,
   page,
+  adminApi,
 }) => {
   test.setTimeout(120_000);
   const api = await request.newContext({
     baseURL: BASE_URL,
+    storageState: await adminApi.storageState(),
     extraHTTPHeaders: { Origin: BASE_URL, 'X-Requested-With': 'fetch' },
   });
-  await authenticate(api);
   const workspace = await json<Created>(
     await api.post(`${API}/workspaces`, { data: { name: 'Attachment E2E' } }),
   );
@@ -129,13 +114,16 @@ test('admins enable compatible visitor uploads and both sides can exchange scann
   await api.dispose();
 });
 
-test('agents can block a visitor or the conversation IP from the inbox', async ({ browser }) => {
+test('agents can block a visitor or the conversation IP from the inbox', async ({
+  browser,
+  adminApi,
+}) => {
   test.setTimeout(120_000);
   const api = await request.newContext({
     baseURL: BASE_URL,
+    storageState: await adminApi.storageState(),
     extraHTTPHeaders: { Origin: BASE_URL, 'X-Requested-With': 'fetch' },
   });
-  await authenticate(api);
   const workspace = await json<Created>(
     await api.post(`${API}/workspaces`, { data: { name: 'Visitor blocking E2E' } }),
   );

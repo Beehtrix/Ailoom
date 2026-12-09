@@ -7,7 +7,7 @@
 # glibc base (node:24-slim, not alpine): onnxruntime-node ships glibc binaries only.
 
 # --- deps: download every package in the lockfile into the pnpm store --------------------
-FROM node:24.22.3-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS deps
+FROM node:24.22.3-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS deps
 ENV PNPM_HOME=/pnpm \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 ENV PATH=$PNPM_HOME:$PATH
@@ -28,13 +28,16 @@ RUN pnpm --filter @app/api fetch-model
 RUN pnpm --filter @app/api deploy --prod --config.inject-workspace-packages=true /out
 
 # --- runtime --------------------------------------------------------------------------------
-FROM node:24.22.3-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS runtime
+FROM node:24.22.3-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 # The runtime only runs `node dist/*.js`; the base image's bundled npm is dead weight and
 # carries its own dependency tree (undici, brace-expansion) into every CVE scan.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
-RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr && rm -rf /var/lib/apt/lists/*
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends tesseract-ocr \
+    && rm -rf /var/lib/apt/lists/*
 # /app/package.json sits beside /app/dist: the config loader reads the version from it.
 COPY --from=build --chown=root:root /out/package.json ./package.json
 COPY --from=build --chown=root:root /out/node_modules ./node_modules

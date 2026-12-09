@@ -4,13 +4,11 @@ import { type APIRequestContext, type APIResponse, type Page } from '@playwright
 import { request as playwrightRequest } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
-import { extractLink, mailpit } from '../mailpit';
 import { BASE_URL, WIDGET_PLATFORM_MODE } from '../stack';
 
 const API = '/api/v1';
 const HOST = 'http://shop.localhost:8090';
 const ORIGIN = HOST;
-const OWNER = { email: 'owner@acme.test', password: 'lighthouse kettle 2026' };
 const FAQ =
   'Refunds are processed within five business days. Contact support with your order number to start a return.';
 
@@ -107,30 +105,8 @@ async function json<T>(response: APIResponse): Promise<T> {
   return (await response.json()) as T;
 }
 
-/** Signs the first test user up (the throwaway stack starts empty) and verifies the email. */
-async function authenticate(api: APIRequestContext): Promise<void> {
-  const login = await api.post(`${API}/auth/login`, { data: OWNER });
-  if (login.ok()) return;
-
-  const signup = await api.post(`${API}/auth/signup`, {
-    data: { email: OWNER.email, password: OWNER.password, name: 'Widget Owner' },
-  });
-  if (!signup.ok())
-    throw new Error(
-      `login answered ${String(login.status())}: ${await login.text()}; signup answered ${String(signup.status())}: ${await signup.text()}`,
-    );
-
-  const email = await mailpit.lastEmailTo(OWNER.email, /verify/i);
-  const token = new URL(extractLink(email.text, '/verify-email')).searchParams.get('token');
-  if (token === null) throw new Error('the verification link has no token');
-  await json(await api.post(`${API}/auth/verify-email`, { data: { token } }));
-  await json(await api.post(`${API}/auth/login`, { data: OWNER }));
-}
-
 /** Creates a workspace, a mock credential, a bot for the host origin and one text source. */
 async function seed(api: APIRequestContext): Promise<Seed> {
-  await authenticate(api);
-
   const workspace = await json<CreatedWorkspace>(
     await api.post(`${API}/workspaces`, { data: { name: 'Widget E2E' } }),
   );
@@ -253,9 +229,10 @@ test.describe('widget on host pages', () => {
   let seedData: Seed;
   let interactionSeed: InteractionSeed;
 
-  test.beforeAll(async () => {
+  test.beforeAll(async ({ adminApi }) => {
     const api = await playwrightRequest.newContext({
       baseURL: BASE_URL,
+      storageState: await adminApi.storageState(),
       extraHTTPHeaders: {
         // The admin API requires both on every mutating request (CSRF guard).
         Origin: BASE_URL,

@@ -168,7 +168,10 @@ export async function simulateProcedureScenario(
         lease_expires_at: new Date(0),
         created_at: now,
         updated_at: now,
-        ...inputRun.variables,
+        variables_ciphertext: inputRun.variables.ciphertext,
+        variables_iv: inputRun.variables.iv,
+        variables_tag: inputRun.variables.tag,
+        variables_key_version: inputRun.variables.keyVersion,
       };
       runState.value = created;
       return Promise.resolve({ ...created });
@@ -200,10 +203,10 @@ export async function simulateProcedureScenario(
           lease_expires_at: inputTransition.leaseExpiresAt,
           version: current.version + 1,
           updated_at: new Date(),
-          ciphertext: inputTransition.variables.ciphertext,
-          iv: inputTransition.variables.iv,
-          tag: inputTransition.variables.tag,
-          keyVersion: inputTransition.variables.keyVersion,
+          variables_ciphertext: inputTransition.variables.ciphertext,
+          variables_iv: inputTransition.variables.iv,
+          variables_tag: inputTransition.variables.tag,
+          variables_key_version: inputTransition.variables.keyVersion,
         };
         runState.value = updated;
         return Promise.resolve({ ...updated });

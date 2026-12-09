@@ -1,7 +1,7 @@
 # Security review — v0.2.0 release candidate
 
 Date: 2026-12-09
-Reviewed tree: 3c1ca2a (test(e2e): cover confirmed action writes in widget)
+Reviewed tree: follow-up branch `test/browser-auth-procedures` (includes the browser and procedure persistence fixes below)
 Reviewer: engineering self-review, Codex-assisted
 
 This is a focused update of the v0.1.0 review. It examines SAML, OIDC, SCIM, action execution, private egress, uploads and the Caddy base image. It records the checks actually run in this environment and does not treat CI or prior audit results as current evidence.
@@ -10,7 +10,7 @@ This is a focused update of the v0.1.0 review. It examines SAML, OIDC, SCIM, act
 
 The reviewed flows use workspace-scoped records, bounded inputs, encrypted secrets or payloads where applicable, and explicit replay/idempotency controls. I found no new exploitable authorization or request-validation issue in the reviewed paths.
 
-The Caddy image still contains a HIGH-severity golang.org/x/net version below the fixed release. The existing acceptance rationale remains limited to the current static-file, JSON and SSE routes. Keep this as an open release risk and recheck before publishing. The v0.1.0-to-current Docker upgrade drill was attempted but could not start because this environment denies access to the Docker socket; the upgrade path is therefore unverified here.
+The Caddy image still contains golang.org/x/net v0.60.0, below the fixed v0.62.0 release. The current Caddy tag and digest are unchanged. The existing acceptance rationale remains limited to the current static-file, JSON and SSE routes. The current Caddy binary also contains github.com/go-jose/go-jose/v3 v3.0.5, which has a separate HIGH-severity advisory with no v3 fix. That finding was not covered by the prior x/net acceptance and needs its own reachability assessment. The API image scan reports one CRITICAL and 75 HIGH findings, all currently marked without a fixed version by Trivy; Debian's tracker marks CVE-2026-6653 in Trixie as no-DSA/minor. Keep the new findings visible and do not represent the review as a clean image assessment. The v0.1.0-to-current Docker upgrade drill passed.
 
 ## Review evidence
 
@@ -21,18 +21,22 @@ The Caddy image still contains a HIGH-severity golang.org/x/net version below th
 | API security unit selection                                       | 116 passed; 3 sandbox failures: two ClamAV loopback binds and one safe-fetch SWC child process denied with EPERM                |
 | Action, private-egress, and procedure unit selection on this tree | 27 passed across four files                                                                                                     |
 | TypeScript checks for API, admin, widget and browser E2E changes  | Passed for the changed surfaces                                                                                                 |
-| Full E2E TypeScript project and targeted browser-spec ESLint      | Passed; action, procedure, upload, and SAML/MFA specs were linted                                                                 |
-| Admin component suite                                               | 188 passed across 35 files                                                                                                       |
-| Widget suite                                                        | 67 passed across 12 files                                                                                                        |
+| Full E2E TypeScript project and targeted browser-spec ESLint      | Passed; action, procedure, upload, and SAML/MFA specs were linted                                                               |
+| Admin component suite                                             | 188 passed across 35 files                                                                                                      |
+| Widget suite                                                      | 67 passed across 12 files                                                                                                       |
 | Widget typing-event component/transport tests                     | 14 passed                                                                                                                       |
-| Full Playwright browser suite                                     | Not run; the stack requires Docker                                                                                              |
-| New visitor-confirmed action browser scenario                     | Added and typechecked/linted; Playwright global setup was blocked by Docker socket permissions                                  |
-| bash deploy/scripts/upgrade-test.sh v0.1.0 HEAD                   | Blocked before image build: permission denied on /var/run/docker.sock                                                           |
-| Fresh dependency audit and image scan                             | Not run in this review                                                                                                          |
+| Full Playwright browser suite                                     | 22 passed on a clean Docker E2E stack built from the updated images (3.3 minutes)                                               |
+| Visitor-confirmed action browser scenario                         | Passed: action wrote nothing before confirmation and wrote once after confirmation                                              |
+| Procedure browser scenarios                                       | Passed: authoring, simulation, publishing, enabling, visitor confirmation and agent approval                                    |
+| Upload, SAML redirect, and MFA browser scenarios                  | Passed, including visitor/agent upload exchange, outbound SAML request parameters, and MFA setup/login/disable                  |
+| `bash deploy/scripts/upgrade-test.sh v0.1.0 HEAD`                 | Passed; existing user, workspace, bot and conversation remained, with two new messages after upgrade                            |
+| `pnpm audit --prod`                                               | Passed: no known vulnerabilities                                                                                                |
+| Trivy 0.77.0 API image scan (Debian 13.8)                         | 1 CRITICAL, 75 HIGH, all reported without a fixed version; zero remain with `--ignore-unfixed`                                  |
+| Trivy 0.77.0 web image scan (Alpine 3.24.4)                       | No Alpine package findings after `apk upgrade`; 2 HIGH Go-module findings in Caddy (`x/net` and `go-jose/v3`)                   |
 
 The focused API command selected enterprise-auth schema, action policy/runtime/private-egress, upload service, ClamAV scanner, and safe-fetch unit tests. It produced 116 passing tests and the three sandbox failures above. The full API unit run produced 925 passing tests, 8 failures, 1 skipped test, and 7 todo tests. Two ClamAV protocol tests failed because the sandbox denied binding `127.0.0.1`; the other six tests spawn Node subprocesses, and a direct `spawnSync(process.execPath, ...)` check returned `EPERM`. A top-level dependency-cruiser invocation completed successfully across 923 modules and 4,796 dependencies.
 
-The local checkout contains 70 migration files, 34 added after v0.1.0. The planned upgrade drill covers those migrations only when Docker can build and start both release images.
+The local checkout contains 70 migration files, 34 added after v0.1.0. The upgrade drill completed against the v0.1.0 fixture and checked the migrated users, workspaces, bots and conversations. The API image now uses the pinned Node 24 Debian 13 image and installs current security updates before adding Tesseract; the web image upgrades Alpine runtime packages. These changes removed every currently fixable HIGH/CRITICAL image finding in the scan.
 
 ## SAML
 
@@ -56,7 +60,7 @@ The token has no built-in expiry; operators must protect it as a bearer secret a
 
 ActionRuntimeService checks workspace enablement, tested definition/version, argument schema, verified contact identity, resource ownership and conversation ownership before creating a durable run. The idempotency key is paired with a request hash; reusing the key with different inputs conflicts. Customer confirmation and agent approval are separate states with database-guarded transitions and expiry. Before the write, execution rechecks the action version, workspace stop control, visitor identity and preconditions. The write includes the idempotency key, is issued once, and is followed by a read-back; ambiguous results stay unknown instead of being retried or reported as success.
 
-Public destinations go through the SSRF-safe safeFetch action policy. Private destinations require an explicitly configured egress route. Existing unit/integration coverage includes competing confirmation/approval attempts and tenant-scoped action runs. Browser scenarios cover procedure confirmation and the agent approval panel. The latest tree adds a browser scenario that verifies visitor email ownership, configures and tests a private-egress action, and asserts that the action writes nothing before the visitor confirms and writes once after confirmation. Its Playwright run was blocked before test startup by Docker socket permissions, so it has no runtime pass result yet. A direct action-run confirmation endpoint test through a real action side effect remains unverified.
+Public destinations go through the SSRF-safe safeFetch action policy. Private destinations require an explicitly configured egress route. Existing unit/integration coverage includes competing confirmation/approval attempts and tenant-scoped action runs. The passing browser suite covers procedure confirmation and the agent approval panel. It also verifies visitor email ownership, configures and tests a private-egress action, and asserts that the action writes nothing before the visitor confirms and writes once after confirmation. A direct action-run confirmation endpoint test through a real action side effect remains unverified.
 
 ## Private egress
 
@@ -74,13 +78,15 @@ Files and extracted text remain untrusted content and can contain prompt injecti
 
 deploy/web.Dockerfile pins caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0. On 2026-12-09, the official [Caddy latest-release page](https://github.com/caddyserver/caddy/releases/latest) still redirected to v2.11.9, whose [go.mod](https://github.com/caddyserver/caddy/blob/v2.11.9/go.mod) declares golang.org/x/net v0.60.0. The Go [GO-2026-6860 advisory](https://pkg.go.dev/vuln/GO-2026-6860) marks versions before v0.62.0 vulnerable (CVE-2026-78661, HIGH); pkg.go.dev lists x/net v0.64.0 as current. No official Caddy release with the fixed dependency was available at this recheck, so the image finding remains open.
 
-The current Caddy routes serve the admin bundle and proxy API JSON/SSE; they do not parse request bodies or proxied response bodies as HTML. This reduces the reachable surface for the advisory's HTML-parser issue but does not remove the dependency finding. Keep the exception open, monitor a fixed Caddy release, then bump the tag and digest and rescan the image before closing it.
+The current Caddy routes serve the admin bundle and proxy API JSON/SSE; they do not parse request bodies or proxied response bodies as HTML. This reduces the reachable surface for the x/net HTML-parser issue but does not remove the dependency finding. The Caddy binary also includes go-jose/v3 v3.0.5; [GHSA-mgcc-cww5-fp2q](https://github.com/advisories/GHSA-mgcc-cww5-fp2q) describes a denial of service when parsing attacker-controlled RSA JWKs, and no fix is published for v3. The current Caddy configuration does not expose a JWK endpoint, but the module's full runtime reachability has not been verified. Keep the existing x/net acceptance separate from this second finding, monitor upstream Caddy, and rescan before closing either item. Pulling `caddy:2.11.9-alpine` on 2026-12-09 returned the same pinned digest.
+
+The API image scan used Trivy 0.77.0 and its current vulnerability database. It reported one CRITICAL and 75 HIGH package findings for Debian 13.8, with no fixed versions in the database; a repeat with `--ignore-unfixed` reported zero. Many are repeated across related Debian packages. The CRITICAL entry is CVE-2026-6653 in libxml2. The [Debian Security Tracker](https://security-tracker.debian.org/tracker/CVE-2026-6653) lists Trixie as vulnerable but marks it no-DSA/minor, while Trivy classifies the package finding as CRITICAL. Review the advisory and file-processing reachability before accepting this discrepancy. The production dependency audit reported no known vulnerabilities. The upgraded Node base and current apt packages remove every API HIGH/CRITICAL finding for which Trivy currently reports a fix.
 
 ## Release gate and follow-ups
 
-1. Run the v0.1.0 to release-candidate upgrade drill in a Docker-enabled environment and inspect the migration logs and data checks.
-2. Re-run production dependency audit and scan both release images; refresh this review with the actual output.
-3. Run the visitor-confirmed action scenario in a Docker-enabled environment and add a signed SAML callback browser scenario; the browser stack could not run here.
-4. Recheck the Caddy dependency and retain the accepted-risk record until the image contains golang.org/x/net v0.62.0 or later.
+1. Assess the API image's no-fix findings, including CVE-2026-6653, against the actual upload/file-processing paths and record any risk acceptance.
+2. Assess Caddy's go-jose/v3 advisory separately from the already accepted x/net issue; no v3 patch is available upstream.
+3. Add a signed SAML callback browser scenario; current browser coverage verifies configuration and outbound redirect construction, not a complete signed assertion callback.
+4. Keep the x/net acceptance recorded and recheck before each release until the image contains golang.org/x/net v0.62.0 or later.
 
-Security disposition: **not cleared for a v0.2.0 release yet**. The code review found no new exploitable issue in the examined flows, but the base-image HIGH remains open and the required upgrade drill and current image/dependency scans are unverified.
+Security disposition: **not cleared for a v0.2.0 release yet**. The production dependency audit is clean, the upgrade drill passed, and all currently fixable image findings have been removed. The Caddy x/net item remains under its existing acceptance, but the separate go-jose finding and API image advisories need assessment or explicit acceptance before release.

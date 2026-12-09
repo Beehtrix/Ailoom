@@ -35,7 +35,7 @@ export interface ProcedureVersionRow {
   created_at: Date;
 }
 
-export interface ProcedureRunRow extends Sealed {
+export interface ProcedureRunRow {
   id: string;
   workspace_id: string;
   bot_id: string;
@@ -57,6 +57,10 @@ export interface ProcedureRunRow extends Sealed {
   follow_up_enabled?: boolean;
   last_event?: string | null;
   outcome: string | null;
+  variables_ciphertext: Buffer;
+  variables_iv: Buffer;
+  variables_tag: Buffer;
+  variables_key_version: number;
   finished_at?: Date | null;
   customer_resolution_feedback?: -1 | 1 | null;
   customer_confirmed_at?: Date | null;
@@ -268,10 +272,12 @@ export class ProceduresRepository {
       actorUserId: string;
     },
   ): Promise<ProcedureRow> {
-    const rows = await manager.query<ProcedureRow[]>(
-      `INSERT INTO bot_procedures (id, workspace_id, bot_id, name, draft_version)
+    const rows = queryRows<ProcedureRow>(
+      await manager.query(
+        `INSERT INTO bot_procedures (id, workspace_id, bot_id, name, draft_version)
        VALUES ($1, $2, $3, $4, 1) RETURNING *`,
-      [input.id, input.workspaceId, input.botId, input.name],
+        [input.id, input.workspaceId, input.botId, input.name],
+      ),
     );
     const procedure = rows[0];
     if (procedure === undefined) throw new Error('The procedure insert did not return a row.');
@@ -323,10 +329,12 @@ export class ProceduresRepository {
         input.actorUserId,
       ],
     );
-    const rows = await manager.query<ProcedureRow[]>(
-      'UPDATE bot_procedures SET name = $4, draft_version = $5, updated_at = now()\n' +
-        'WHERE workspace_id = $1 AND bot_id = $2 AND id = $3 RETURNING *',
-      [input.workspaceId, input.botId, input.procedureId, input.config.name, version],
+    const rows = queryRows<ProcedureRow>(
+      await manager.query(
+        'UPDATE bot_procedures SET name = $4, draft_version = $5, updated_at = now()\n' +
+          'WHERE workspace_id = $1 AND bot_id = $2 AND id = $3 RETURNING *',
+        [input.workspaceId, input.botId, input.procedureId, input.config.name, version],
+      ),
     );
     const updated = rows[0];
     if (updated === undefined) throw new Error('The updated procedure was not returned.');
@@ -359,10 +367,12 @@ export class ProceduresRepository {
         WHERE workspace_id = $1 AND procedure_id = $2 AND version = $3 AND state = 'draft'`,
       [workspaceId, procedureId, draft.version],
     );
-    const rows = await manager.query<ProcedureRow[]>(
-      'UPDATE bot_procedures SET published_version = $4, draft_version = NULL, updated_at = now()\n' +
-        'WHERE workspace_id = $1 AND bot_id = $2 AND id = $3 RETURNING *',
-      [workspaceId, botId, procedureId, draft.version],
+    const rows = queryRows<ProcedureRow>(
+      await manager.query(
+        'UPDATE bot_procedures SET published_version = $4, draft_version = NULL, updated_at = now()\n' +
+          'WHERE workspace_id = $1 AND bot_id = $2 AND id = $3 RETURNING *',
+        [workspaceId, botId, procedureId, draft.version],
+      ),
     );
     const updated = rows[0];
     if (updated === undefined) throw new Error('The published procedure was not returned.');

@@ -476,6 +476,59 @@ describe('BotInstall', () => {
       expect(screen.getByText(/data-key="pk_live_new"/)).toBeInTheDocument();
     });
   });
+
+  it('defaults to browser language detection and copies the snippet without data-locale', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    mockApi(botRoutes());
+    renderWithQuery(asRole(ADMIN, <BotInstall workspaceId={WS} botId={BOT_ID} />));
+
+    const localeSelect = await screen.findByLabelText(strings.bots.widgetLocale);
+    expect(localeSelect).toHaveValue('');
+
+    const expected = buildEmbedSnippet(window.location.origin, BOT.publicKey);
+    const snippetEl = screen.getByText(/data-key="pk_live_abc"/);
+    expect(snippetEl.textContent).toBe(expected);
+    expect(snippetEl.textContent).not.toContain('data-locale');
+
+    await userEvent.click(screen.getByRole('button', { name: strings.bots.copy }));
+    expect(await screen.findByText(strings.bots.copied)).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith(expected);
+  });
+
+  it('updates both the displayed snippet and copied text when an explicit locale is selected', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    mockApi(botRoutes());
+    renderWithQuery(asRole(ADMIN, <BotInstall workspaceId={WS} botId={BOT_ID} />));
+
+    const localeSelect = await screen.findByLabelText(strings.bots.widgetLocale);
+    await userEvent.click(screen.getByRole('button', { name: strings.bots.copy }));
+    expect(await screen.findByText(strings.bots.copied)).toBeInTheDocument();
+
+    await userEvent.selectOptions(localeSelect, 'de');
+    expect(screen.queryByText(strings.bots.copied)).not.toBeInTheDocument();
+
+    const expectedDe = buildEmbedSnippet(window.location.origin, BOT.publicKey, { locale: 'de' });
+    const snippetEl = screen.getByText(/data-key="pk_live_abc"/);
+    expect(snippetEl.textContent).toBe(expectedDe);
+    expect(snippetEl.textContent).toContain('data-locale="de"');
+
+    await userEvent.click(screen.getByRole('button', { name: strings.bots.copy }));
+    expect(await screen.findByText(strings.bots.copied)).toBeInTheDocument();
+    expect(writeText).toHaveBeenLastCalledWith(expectedDe);
+
+    await userEvent.selectOptions(localeSelect, '');
+    const expectedAuto = buildEmbedSnippet(window.location.origin, BOT.publicKey);
+    expect(snippetEl.textContent).toBe(expectedAuto);
+    expect(snippetEl.textContent).not.toContain('data-locale');
+  });
 });
 
 describe('BotInstructions', () => {

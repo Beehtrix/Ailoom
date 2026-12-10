@@ -1,4 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+/** Locales shipped by the embeddable widget (spec §16.3). */
+export const WIDGET_LOCALES = ['en', 'es', 'fr', 'de', 'pt', 'hi'] as const;
+
+export type WidgetLocale = (typeof WIDGET_LOCALES)[number];
+
 export interface EmbedSnippetOptions {
   position?: 'left' | 'right';
   /** Start the widget open (a support link can deep-link a visitor straight into a chat). */
@@ -19,7 +24,9 @@ export function buildEmbedSnippet(
   const attributes = [`  src="${base}/widget.js"`, `  data-key="${publicKey}"`];
   if (opts.position !== undefined) attributes.push(`  data-position="${opts.position}"`);
   if (opts.open === true) attributes.push('  data-open="true"');
-  if (opts.locale !== undefined) attributes.push(`  data-locale="${opts.locale}"`);
+  if (opts.locale !== undefined && opts.locale !== '') {
+    attributes.push(`  data-locale="${opts.locale}"`);
+  }
   attributes.push('  async');
   return `<script\n${attributes.join('\n')}\n></script>`;
 }

@@ -3,19 +3,22 @@ import { useState } from 'react';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FormAlert } from '@/components/form-alert';
+import { NativeSelect } from '@/components/native-select';
 import { hasRole, useWorkspaceRole } from '@/components/role-gate';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/error-message';
 import { strings } from '@/strings';
 
 import { useBot, useRotateKey } from '../api';
-import { buildEmbedSnippet } from '../embed-snippet';
+import { buildEmbedSnippet, WIDGET_LOCALES, type WidgetLocale } from '../embed-snippet';
 
 export function BotInstall({ workspaceId, botId }: { workspaceId: string; botId: string }) {
   const isAdmin = hasRole(useWorkspaceRole(), 'admin');
   const bot = useBot(workspaceId, botId);
   const rotate = useRotateKey(workspaceId, botId);
+  const [locale, setLocale] = useState<'' | WidgetLocale>('');
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
 
@@ -23,7 +26,11 @@ export function BotInstall({ workspaceId, botId }: { workspaceId: string; botId:
   const data = bot.data;
   if (data === undefined) return <Skeleton className="h-32 w-full" />;
 
-  const snippet = buildEmbedSnippet(window.location.origin, data.publicKey);
+  const snippet = buildEmbedSnippet(
+    window.location.origin,
+    data.publicKey,
+    locale === '' ? undefined : { locale },
+  );
   const copySnippet = async (): Promise<void> => {
     // Clipboard access is unavailable outside secure contexts and may be refused by the browser.
     const clipboard = (navigator as { clipboard?: Clipboard }).clipboard;
@@ -54,6 +61,27 @@ export function BotInstall({ workspaceId, botId }: { workspaceId: string; botId:
       ) : null}
 
       <p className="text-sm text-muted-foreground">{strings.bots.installIntro}</p>
+
+      <div className="space-y-2">
+        <Label htmlFor="bot-install-locale">{strings.bots.widgetLocale}</Label>
+        <NativeSelect
+          id="bot-install-locale"
+          value={locale}
+          onChange={(event) => {
+            setLocale(event.target.value as '' | WidgetLocale);
+            setCopied(false);
+            setCopyFailed(false);
+          }}
+        >
+          <option value="">{strings.bots.widgetLocaleAuto}</option>
+          {WIDGET_LOCALES.map((code) => (
+            <option key={code} value={code}>
+              {strings.bots.widgetLocales[code]}
+            </option>
+          ))}
+        </NativeSelect>
+        <p className="text-xs text-muted-foreground">{strings.bots.widgetLocaleHint}</p>
+      </div>
 
       <div className="space-y-2">
         <h3 className="text-sm font-medium">{strings.bots.snippet}</h3>

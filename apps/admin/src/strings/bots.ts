@@ -86,6 +86,18 @@ export const bots = {
   emptyInstructions: 'No instructions yet. Version 1 is empty.',
   install: 'Install',
   installIntro: 'Paste this before </body> on every page where the widget should appear.',
+  widgetLocale: 'Default language',
+  widgetLocaleHint:
+    'Leave on automatic to match each visitor’s browser language, or pick a language to add data-locale to the snippet.',
+  widgetLocaleAuto: 'Detect from browser (default)',
+  widgetLocales: {
+    en: 'English (en)',
+    es: 'Spanish (es)',
+    fr: 'French (fr)',
+    de: 'German (de)',
+    pt: 'Portuguese (pt)',
+    hi: 'Hindi (hi)',
+  },
   snippet: 'Embed snippet',
   copy: 'Copy',
   copied: 'Copied.',

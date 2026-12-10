@@ -72,7 +72,7 @@ HTTP is accepted for configured origins as well as HTTPS to support private inst
 
 Visitor uploads require the bot's explicit allowAttachments setting and visitor consent. The configured size limit, supported type detection, and conversation ownership checks run before storage. Both visitor and agent attachments pass through ClamAV; scanner absence, timeout or malformed replies fail closed. Stored keys are generated, filenames are reduced to a basename and stripped of control characters, documents are extracted with bounded previews, and downloads are workspace/conversation/contact scoped. Uploads expire after 30 days. The bot cannot enable visitor uploads unless its primary, fallback and economy chat models support image input. See [ADR 014](adr/014-upload-storage-and-scanning.md).
 
-Files and extracted text remain untrusted content and can contain prompt injection. They are not executable; model compatibility controls the image input path, while ordinary prompt defenses must continue to treat extracted text as visitor-supplied data. The ClamAV unit tests could not bind a local socket in this sandbox, so their protocol assertions need CI confirmation.
+Files and extracted text remain untrusted content and can contain prompt injection. They are not executable; model compatibility controls the image input path, while ordinary prompt defenses must continue to treat extracted text as visitor-supplied data. The initial ClamAV test attempt could not bind a local socket in the sandbox; the 2026-12-10 rerun with loopback permissions passed all scanner tests (see the addendum).
 
 ## Caddy base image
 
@@ -90,3 +90,33 @@ The API image scan used Trivy 0.77.0 and its current vulnerability database. It 
 4. Keep the x/net acceptance recorded and recheck before each release until the image contains golang.org/x/net v0.62.0 or later.
 
 Security disposition: **cleared for a v0.2.0 release under the existing Caddy x/net accepted-risk record**. The production dependency audit is clean, the upgrade drill passed, and all currently fixable image findings have been removed. The API libxml2/Tesseract advisories and Caddy go-jose advisory are documented as not reachable through the deployed request paths; retain them in image monitoring and repeat this reachability review if those paths change.
+
+## Addendum — 2026-12-10
+
+This follow-up checks the merged `main` tree after PRs #126 and #127. It covers the new dependency advisories, current test evidence, the pinned Caddy binary and all four Code Scanning alerts reported on 2026-12-10.
+
+### Dependency advisories
+
+The three Scorecard advisories—[GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942), [GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff), and [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4)—affect `css-what` before 8.1.0. PR #126 adds a workspace override so the widget toolchain, docs toolchain, and API's `linkedom` production path all resolve to `css-what@8.1.0`. The upstream release fixes the parser and stringifier stack overflows and selector escaping issue. The Scorecard vulnerability alert #35 is now fixed.
+
+Both `pnpm audit --prod --json` and `pnpm audit --json` reported zero advisories after the change. The full audit did not report these three newly published advisories, so the explicit override is still needed until the package audit database catches up.
+
+### Verification rerun
+
+The first test attempt ran inside the restricted sandbox and failed where tests needed loopback sockets, subprocesses, or Docker. Rerunning with those test permissions produced:
+
+- `pnpm build`: passed.
+- Non-browser workspace tests: API 933 passed (one skipped, seven todo), admin 190, widget 67, shared 72, eslint-config 38.
+- `pnpm e2e`: all 22 browser tests passed, including action confirmation and approval, procedures, visitor/agent uploads, SAML redirect, MFA, and strict-CSP widget loading.
+- PR #126 GitHub checks passed, including audit, unit, integration, Docker and browser E2E. PR #127's checks also passed.
+- `pnpm audit --prod --json` and `pnpm audit --json`: zero vulnerabilities.
+
+### Caddy base image recheck
+
+The pinned digest in `deploy/web.Dockerfile` is unchanged. Running `caddy build-info` from that exact image on 2026-12-10 reports Caddy 2.11.9, Go 1.27.3, `golang.org/x/net v0.60.0`, and `github.com/go-jose/go-jose/v3 v3.0.5`. The [official Caddy releases page](https://github.com/caddyserver/caddy/releases) still shows v2.11.9 as latest; [CVE-2026-78661](https://access.redhat.com/security/cve/cve-2026-78661) is fixed in x/net v0.62.0 and later. The x/net finding therefore remains open under the documented reachability-limited acceptance. The separate go-jose/v3 finding remains documented and needs its own upstream fix or a Caddy release that removes the vulnerable module. This was a build-metadata recheck, not a new Trivy scan of the full web or API images.
+
+### Code Scanning and repository controls
+
+- Scorecard alert #35 is fixed by the `css-what` update. CodeQL alert #34 was dismissed as “used in tests” with a note: the HTTP script URL exists only in the isolated local E2E host-page fixture and is not shipped in production.
+- Main now requires 11 CI checks, an up-to-date branch, one code-owner approval, approval of the latest push, and dismissal of stale reviews for non-admin contributors; force-pushes and branch deletion are disabled. Admin enforcement is deliberately disabled because `li4nee` is currently the only repository collaborator and cannot approve their own CODEOWNERS PR. Scorecard alert #1 remains open (score 5); full compliance needs admin enforcement and two approvals, which requires additional trusted maintainers.
+- Scorecard alert #38 remains open at 26/27 merged PRs with CI tests. The uncovered PR is release-please PR #26, which had only CodeRabbit and GitGuardian checks. PR #127 adds a manual CI trigger for future release refs, but a dispatch against PR #26's exact old commit was rejected because that commit's workflow file predates the trigger. No synthetic status was added; the gap remains historical until PR #26 leaves Scorecard's recent sample.

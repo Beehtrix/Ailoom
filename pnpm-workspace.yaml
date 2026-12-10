@@ -25,6 +25,9 @@ overrides:
   glob@>=9.0.0 <=14.0.1: ^14.0.6
   minimatch@>=7.0.0 <11.0.10: ^11.0.10
   esbuild@>=0.27.3 <0.28.1: ^0.28.2
+  # GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, and GHSA-4x64-245j-54h4 affect
+  # all css-what versions before 8.1.0. Its parser/stringifier API is used transitively.
+  css-what: ^8.1.0
 
 peerDependencyRules:
   allowedVersions:

@@ -109,3 +109,29 @@ The full coding standards are in [architecture §7](docs/architecture.md#7-codin
 ## Reporting problems
 
 Questions go to [Discussions](https://github.com/li4nee/ailoom/discussions), bugs to [issues](https://github.com/li4nee/ailoom/issues), and security problems to [SECURITY.md](SECURITY.md).
+
+## Docs-only first-PR walkthrough
+
+If you are updating documentation, such as a page under `apps/docs/src/content/docs/` or the Get involved guide, you can build and preview the docs without setting up a database, worker, `.env` secrets, or model-provider API keys.
+
+1. **Fork and create a branch:** Fork the repository on GitHub and create a branch from `main`, such as `docs/first-pr-walkthrough`. Do not push directly to the upstream repository.
+2. **Edit a docs page:** For example, add a cross-link or a short note to an existing Markdown page under `apps/docs/src/content/docs/`.
+3. **Run the docs server and build:** From the repository root, with Node.js and the pinned `pnpm` dependencies installed, run:
+
+   ```bash
+   pnpm --filter @app/docs dev
+   pnpm --filter @app/docs build
+   ```
+
+   The built site uses the `/Ailoom/` base path configured in `apps/docs/astro.config.mjs`.
+
+4. **Run the docs checks:** From the repository root, run:
+
+   ```bash
+   pnpm --filter @app/docs build
+   pnpm exec prettier --check CONTRIBUTING.md apps/docs/src/content/docs/contributing.md
+   ```
+
+   Repository-wide CI requirements still apply. Sign off commits with `git commit -s` and use a Conventional Commit title.
+
+5. **Open a linked PR:** Push your branch to your fork, open a pull request against `main`, and include `Closes #<issue-number>` in its description.

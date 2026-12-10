@@ -33,6 +33,8 @@
   "ratingSubmit": "Enviar avaliação",
   "ratingDismiss": "Agora não",
   "ratingThankYou": "Agradecemos seu comentário.",
+  "ratingError": "Não foi possível salvar sua avaliação. Tente novamente.",
+  "ratingRetry": "Tentar novamente",
   "sources": "Fontes",
   "interrupted": "Esta resposta foi interrompida.",
   "retry": "Tentar novamente",

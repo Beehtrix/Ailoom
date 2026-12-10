@@ -33,6 +33,8 @@
   "ratingSubmit": "Envoyer l’évaluation",
   "ratingDismiss": "Pas maintenant",
   "ratingThankYou": "Merci pour votre retour.",
+  "ratingError": "Nous n’avons pas pu enregistrer votre note. Veuillez réessayer.",
+  "ratingRetry": "Réessayer",
   "sources": "Sources",
   "interrupted": "Cette réponse a été interrompue.",
   "retry": "Réessayer",

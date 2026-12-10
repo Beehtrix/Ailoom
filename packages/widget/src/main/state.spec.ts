@@ -45,6 +45,21 @@ function message(overrides: Partial<WidgetMessage> = {}): WidgetMessage {
 }
 
 describe('widget reducer', () => {
+  it('records a failed conversation rating and clears it on success', () => {
+    const failed = reducer(state(), { type: 'ratingFailed' });
+    expect(failed.ratingFailed).toBe(true);
+    expect(failed.ratingSubmitted).toBe(false);
+
+    const submitted = reducer(failed, { type: 'ratingSubmitted' });
+    expect(submitted.ratingSubmitted).toBe(true);
+    expect(submitted.ratingFailed).toBe(false);
+  });
+
+  it('drops the failure flag when the prompt is dismissed', () => {
+    const failed = reducer(state(), { type: 'ratingFailed' });
+    expect(reducer(failed, { type: 'ratingDismissed' }).ratingFailed).toBe(false);
+  });
+
   it('adds a pending visitor message on send', () => {
     const next = reducer(state(), {
       type: 'sendRequested',

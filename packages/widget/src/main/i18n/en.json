@@ -33,6 +33,8 @@
   "ratingSubmit": "Submit rating",
   "ratingDismiss": "Not now",
   "ratingThankYou": "Thanks for your feedback.",
+  "ratingError": "We could not save your rating. Please try again.",
+  "ratingRetry": "Try again",
   "sources": "Sources",
   "interrupted": "This answer was interrupted.",
   "retry": "Retry",

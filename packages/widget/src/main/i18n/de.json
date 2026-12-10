@@ -33,6 +33,8 @@
   "ratingSubmit": "Bewertung senden",
   "ratingDismiss": "Jetzt nicht",
   "ratingThankYou": "Danke für dein Feedback.",
+  "ratingError": "Ihre Bewertung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+  "ratingRetry": "Erneut versuchen",
   "sources": "Quellen",
   "interrupted": "Diese Antwort wurde unterbrochen.",
   "retry": "Erneut versuchen",

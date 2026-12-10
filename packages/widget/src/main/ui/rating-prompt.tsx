@@ -5,12 +5,18 @@ import { t } from '../i18n';
 
 export interface RatingPromptProps {
   submitted: boolean;
+  failed?: boolean;
   onSubmit: (score: number, comment?: string) => void;
   onDismiss: () => void;
 }
 
 /** Keyboard and screen-reader accessible 1–5 conversation rating prompt. */
-export function RatingPrompt({ submitted, onSubmit, onDismiss }: RatingPromptProps) {
+export function RatingPrompt({
+  submitted,
+  failed = false,
+  onSubmit,
+  onDismiss,
+}: RatingPromptProps) {
   const [score, setScore] = useState<number | null>(null);
   const [comment, setComment] = useState('');
 
@@ -20,6 +26,11 @@ export function RatingPrompt({ submitted, onSubmit, onDismiss }: RatingPromptPro
         <p role="status">{t('ratingThankYou')}</p>
       ) : (
         <>
+          {failed && (
+            <p class="ailoom-rating-error" role="alert">
+              {t('ratingError')}
+            </p>
+          )}
           <fieldset class="ailoom-rating-fieldset">
             <legend>{t('ratingPrompt')}</legend>
             <div class="ailoom-rating-scores">
@@ -62,7 +73,7 @@ export function RatingPrompt({ submitted, onSubmit, onDismiss }: RatingPromptPro
               onSubmit(score, trimmed === '' ? undefined : trimmed);
             }}
           >
-            {t('ratingSubmit')}
+            {failed ? t('ratingRetry') : t('ratingSubmit')}
           </button>
         </>
       )}

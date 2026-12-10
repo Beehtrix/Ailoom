@@ -33,6 +33,8 @@
   "ratingSubmit": "Enviar valoración",
   "ratingDismiss": "Ahora no",
   "ratingThankYou": "Gracias por tus comentarios.",
+  "ratingError": "No pudimos guardar tu valoración. Inténtalo de nuevo.",
+  "ratingRetry": "Reintentar",
   "sources": "Fuentes",
   "interrupted": "Esta respuesta se interrumpió.",
   "retry": "Reintentar",

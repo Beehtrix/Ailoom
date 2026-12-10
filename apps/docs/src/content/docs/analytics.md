@@ -44,7 +44,8 @@ add-source flow for the affected bot; it does not copy a visitor message into a 
 When a conversation closes, the widget can ask the visitor for one rating from 1 to 5 and an
 optional comment. The prompt is controlled by the bot's **Ask for a rating when a conversation
 closes** setting. A visitor may dismiss the prompt. A submitted rating remains attached to that
-conversation if it is reopened, and a conversation accepts only one rating.
+conversation if it is reopened, and a conversation accepts only one rating. If the rating cannot be
+saved, the prompt announces a short message, keeps the chosen score and comment, and offers a retry.
 
 ## The 24-hour pending rule
 

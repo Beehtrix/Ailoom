@@ -244,7 +244,9 @@ export function mountApp(shadowRoot: ShadowRoot, options: MountOptions): Promise
         .then(() => {
           dispatch({ type: 'ratingSubmitted' });
         })
-        .catch(() => undefined);
+        .catch(() => {
+          dispatch({ type: 'ratingFailed' });
+        });
     };
 
     const uploadFile = useCallback(

@@ -176,6 +176,7 @@ export function Panel(props: PanelProps) {
           {showRating && (
             <RatingPrompt
               submitted={state.ratingSubmitted}
+              failed={state.ratingFailed}
               onSubmit={props.onConversationRate}
               onDismiss={props.onRatingDismiss}
             />

@@ -29,7 +29,7 @@ export interface PanelProps {
   onRate: (messageId: string, rating: 1 | -1) => void;
   onHandoff: () => void;
   onHandoffSubmit: (email?: string, followup?: boolean) => void;
-  onConversationRate: (score: number, comment?: string) => void;
+  onConversationRate: (score: number, comment?: string) => void | Promise<void>;
   onRatingDismiss: () => void;
   onRetry: () => void;
 }

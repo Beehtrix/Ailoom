@@ -40,5 +40,6 @@
   "privacy": "Privacy",
   "connecting": "Connecting…",
   "agentJoined": "An agent has joined the conversation.",
-  "poweredBy": "Powered by Ailoom"
+  "poweredBy": "Powered by Ailoom",
+  "ratingFailed": "Your rating was not saved. Try again."
 }

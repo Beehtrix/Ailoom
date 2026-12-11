@@ -40,5 +40,6 @@
   "privacy": "Privacidade",
   "connecting": "Conectando…",
   "agentJoined": "Uma pessoa da equipe entrou na conversa.",
-  "poweredBy": "Desenvolvido por Ailoom"
+  "poweredBy": "Desenvolvido por Ailoom",
+  "ratingFailed": "Não foi possível guardar a sua avaliação. Tente novamente."
 }

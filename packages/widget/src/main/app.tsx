@@ -235,16 +235,14 @@ export function mountApp(shadowRoot: ShadowRoot, options: MountOptions): Promise
         .catch(() => undefined);
     };
 
-    const rateConversation = (score: number, comment?: string): void => {
+    const rateConversation = async (score: number, comment?: string): Promise<void> => {
       const created = client.current;
       const conversationId = latestState.conversationId;
-      if (created === null || conversationId === null) return;
-      void created
-        .rateConversation(conversationId, score, comment)
-        .then(() => {
-          dispatch({ type: 'ratingSubmitted' });
-        })
-        .catch(() => undefined);
+      if (created === null || conversationId === null) {
+        throw new Error('Conversation is not ready for a rating.');
+      }
+      await created.rateConversation(conversationId, score, comment);
+      dispatch({ type: 'ratingSubmitted' });
     };
 
     const uploadFile = useCallback(

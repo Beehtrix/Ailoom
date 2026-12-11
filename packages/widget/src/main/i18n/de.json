@@ -40,5 +40,6 @@
   "privacy": "Datenschutz",
   "connecting": "Verbindung wird hergestellt…",
   "agentJoined": "Ein Teammitglied ist dem Gespräch beigetreten.",
-  "poweredBy": "Unterstützt von Ailoom"
+  "poweredBy": "Unterstützt von Ailoom",
+  "ratingFailed": "Ihre Bewertung wurde nicht gespeichert. Bitte versuchen Sie es erneut."
 }

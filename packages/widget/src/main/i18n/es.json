@@ -40,5 +40,6 @@
   "privacy": "Privacidad",
   "connecting": "Conectando…",
   "agentJoined": "Una persona del equipo se ha unido a la conversación.",
-  "poweredBy": "Con tecnología de Ailoom"
+  "poweredBy": "Con tecnología de Ailoom",
+  "ratingFailed": "No se pudo guardar tu valoración. Inténtalo de nuevo."
 }

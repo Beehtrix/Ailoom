@@ -56,4 +56,38 @@ describe('RatingPrompt', () => {
     container.querySelector<HTMLButtonElement>('[data-dismiss]')?.click();
     expect(onDismiss).toHaveBeenCalledOnce();
   });
+
+  it('keeps the score and comment and offers a retry when saving fails', async () => {
+    const onSubmit = vi
+      .fn<(score: number, comment?: string) => Promise<void>>()
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockResolvedValueOnce(undefined);
+    render(<RatingPrompt submitted={false} onSubmit={onSubmit} onDismiss={vi.fn()} />, container);
+
+    [...container.querySelectorAll<HTMLButtonElement>('[data-rating]')][2]?.click();
+    await settle();
+    const comment = container.querySelector<HTMLTextAreaElement>('textarea');
+    if (comment === null) throw new Error('rating comment field is missing');
+    comment.value = 'Helpful, but slow';
+    comment.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+
+    container.querySelector<HTMLButtonElement>('[data-primary="true"]')?.click();
+    await settle();
+
+    const alert = container.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('Your rating was not saved. Try again.');
+    expect(
+      container.querySelector<HTMLButtonElement>('[data-rating="3"]')?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(comment.value).toBe('Helpful, but slow');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+
+    container.querySelector<HTMLButtonElement>('[data-primary="true"]')?.click();
+    await settle();
+
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+    expect(onSubmit).toHaveBeenLastCalledWith(3, 'Helpful, but slow');
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
 });

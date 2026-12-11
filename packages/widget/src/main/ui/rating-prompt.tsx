@@ -5,7 +5,7 @@ import { t } from '../i18n';
 
 export interface RatingPromptProps {
   submitted: boolean;
-  onSubmit: (score: number, comment?: string) => void;
+  onSubmit: (score: number, comment?: string) => void | Promise<void>;
   onDismiss: () => void;
 }
 
@@ -13,6 +13,22 @@ export interface RatingPromptProps {
 export function RatingPrompt({ submitted, onSubmit, onDismiss }: RatingPromptProps) {
   const [score, setScore] = useState<number | null>(null);
   const [comment, setComment] = useState('');
+  const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const submit = async (): Promise<void> => {
+    if (score === null || sending) return;
+    const trimmed = comment.trim();
+    setSending(true);
+    setFailed(false);
+    try {
+      await onSubmit(score, trimmed === '' ? undefined : trimmed);
+    } catch {
+      setFailed(true);
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <section class="ailoom-rating" aria-label={t('ratingPrompt')}>
@@ -55,15 +71,18 @@ export function RatingPrompt({ submitted, onSubmit, onDismiss }: RatingPromptPro
             class="ailoom-button"
             data-primary="true"
             type="button"
-            disabled={score === null}
+            disabled={score === null || sending}
             onClick={() => {
-              if (score === null) return;
-              const trimmed = comment.trim();
-              onSubmit(score, trimmed === '' ? undefined : trimmed);
+              void submit();
             }}
           >
             {t('ratingSubmit')}
           </button>
+          {failed && (
+            <p class="ailoom-rating-error" role="alert" data-rating-failed="true">
+              {t('ratingFailed')}
+            </p>
+          )}
         </>
       )}
       <button type="button" data-dismiss onClick={onDismiss}>

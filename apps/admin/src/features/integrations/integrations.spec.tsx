@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { strings } from '@/strings';
-import { mockApi } from '@/test/fetch';
+import { apiError, mockApi } from '@/test/fetch';
 import { renderWithQuery } from '@/test/render';
 import type {
   IntegrationDeliveryDto,
@@ -284,5 +284,42 @@ describe('IntegrationsSettings', () => {
             `/api/v1/workspaces/${WS}/webhooks/${WEBHOOK.id}/deliveries/${DELIVERY.id}/replay`,
       ),
     ).toBe(true);
+  });
+
+  it('shows accessible replay failure feedback, keeps the delivery retryable, and clears on retry', async () => {
+    let replayAttempts = 0;
+    let deliveryStatus: WebhookDeliveryDto['status'] = 'failed';
+    mockApi({
+      [`GET /api/v1/workspaces/${WS}/integrations`]: [200, []],
+      [`GET /api/v1/workspaces/${WS}/webhooks`]: [200, [WEBHOOK]],
+      [`GET /api/v1/workspaces/${WS}/webhooks/${WEBHOOK.id}/deliveries`]: () => [
+        200,
+        [{ ...DELIVERY, status: deliveryStatus }],
+      ],
+      [`POST /api/v1/workspaces/${WS}/webhooks/${WEBHOOK.id}/deliveries/${DELIVERY.id}/replay`]:
+        () => {
+          replayAttempts += 1;
+          if (replayAttempts === 1) return [503, apiError('internal_error')];
+          deliveryStatus = 'retrying';
+          return [204];
+        },
+    });
+
+    renderWithQuery(<IntegrationsSettings workspaceId={WS} />);
+
+    const replayButton = await screen.findByRole('button', { name: strings.webhooks.replay });
+    await userEvent.click(replayButton);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/Could not replay delivery:/);
+    expect(screen.getByText(/Failed · 6 attempts/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings.webhooks.replay })).toBeEnabled();
+
+    await userEvent.click(screen.getByRole('button', { name: strings.webhooks.replay }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByText(/Retrying · 6 attempts/)).toBeInTheDocument();
+    });
   });
 });

@@ -186,6 +186,37 @@ describe('IntegrationsSettings', () => {
     expect(screen.getAllByText(strings.integrations.beta)).toHaveLength(2);
   });
 
+  it('shows a recoverable request error when the connection test is rejected', async () => {
+    const active = { ...INTEGRATION, status: 'active' as const };
+    let failing = true;
+    const calls = mockApi({
+      [`GET /api/v1/workspaces/${WS}/integrations`]: [200, [active]],
+      [`GET /api/v1/workspaces/${WS}/integrations/${INTEGRATION.id}/deliveries`]: [200, []],
+      [`GET /api/v1/workspaces/${WS}/webhooks`]: [200, []],
+      [`POST /api/v1/workspaces/${WS}/integrations/${INTEGRATION.id}/test`]: () => {
+        if (failing) return [503, apiError('integration_test_failed')];
+        return [200, { ok: true, provider: 'hubspot', externalAccountId: null }];
+      },
+    });
+
+    renderWithQuery(<IntegrationsSettings workspaceId={WS} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: strings.integrations.test }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      strings.integrations.testRequestError,
+    );
+    // The button stays available for a retry.
+    expect(screen.getByRole('button', { name: strings.integrations.test })).toBeEnabled();
+
+    failing = false;
+    await userEvent.click(screen.getByRole('button', { name: strings.integrations.test }));
+
+    expect(await screen.findByText(strings.integrations.testOk)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(2);
+  });
+
   it('shows the Zendesk callback URL and latest case status without exposing the secret', async () => {
     const zendesk = {
       ...INTEGRATION,

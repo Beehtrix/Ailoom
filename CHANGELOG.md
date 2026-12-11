@@ -1,12 +1,13 @@
 # Changelog
 
-## [0.3.0](https://github.com/li4nee/Ailoom/compare/v0.2.0...v0.3.0) (2026-12-10)
+## [0.2.1](https://github.com/li4nee/Ailoom/compare/v0.2.0...v0.2.1) (2026-12-11)
 
 ### Features
 
 - **bots:** add a small name search to the bot list ([#148](https://github.com/li4nee/Ailoom/issues/148)) ([013ecf5](https://github.com/li4nee/Ailoom/commit/013ecf5dcebc4bed856e5e2c2938d80499b7fab6)), closes [#133](https://github.com/li4nee/Ailoom/issues/133)
 - **bots:** choose a default locale in the widget install screen ([#124](https://github.com/li4nee/Ailoom/issues/124)) ([57f2315](https://github.com/li4nee/Ailoom/commit/57f2315b8ea1bd8cf2e5f22f8fbdeb803d252dca))
 - **knowledge:** filter sources by indexing status ([#153](https://github.com/li4nee/Ailoom/issues/153)) ([2ff31b0](https://github.com/li4nee/Ailoom/commit/2ff31b09e0399e3cd7a996ca379b2414c6096ea1)), closes [#134](https://github.com/li4nee/Ailoom/issues/134)
+- **knowledge:** paginate documents on the source detail page ([#180](https://github.com/li4nee/Ailoom/issues/180)) ([767e306](https://github.com/li4nee/Ailoom/commit/767e306a4614945229f32021ba9b07a74db0a75c)), closes [#167](https://github.com/li4nee/Ailoom/issues/167)
 
 ### Bug Fixes
 

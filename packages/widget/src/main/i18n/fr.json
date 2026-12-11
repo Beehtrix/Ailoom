@@ -40,5 +40,6 @@
   "privacy": "Confidentialité",
   "connecting": "Connexion…",
   "agentJoined": "Un membre de l’équipe a rejoint la conversation.",
-  "poweredBy": "Propulsé par Ailoom"
+  "poweredBy": "Propulsé par Ailoom",
+  "ratingFailed": "Votre note n'a pas été enregistrée. Réessayez."
 }

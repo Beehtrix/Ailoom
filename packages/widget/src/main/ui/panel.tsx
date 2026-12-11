@@ -114,10 +114,11 @@ export function Panel(props: PanelProps) {
     !state.emailPrompt &&
     dismissedOffer !== offer.messageId &&
     state.phase !== 'unavailable';
+  // Keep the prompt after a successful submit so its thank-you status can be read; the
+  // visitor dismisses it. Hiding it on submit left the rating with no confirmation.
   const showRating =
     state.status === 'closed' &&
     config.csatEnabled &&
-    !state.ratingSubmitted &&
     !state.ratingDismissed &&
     state.phase !== 'unavailable';
 

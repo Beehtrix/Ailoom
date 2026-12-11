@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   useMarkAllNotificationsRead: vi.fn(),
   useNotificationPreferences: vi.fn(),
   useSaveNotificationPreferences: vi.fn(),
+  fetchNextPage: vi.fn(),
   markRead: { mutateAsync: vi.fn() },
   markAll: { mutate: vi.fn(), isPending: false },
   save: {
@@ -31,6 +33,8 @@ vi.mock('./api', () => ({
   useSaveNotificationPreferences: mocks.useSaveNotificationPreferences,
 }));
 
+import { strings } from '@/strings';
+import { mockApi } from '@/test/fetch';
 import { renderWithQuery } from '@/test/render';
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
@@ -59,8 +63,21 @@ function notification(overrides: Partial<NotificationDto> = {}): NotificationDto
   };
 }
 
-function page(unreadCount: number, data = [notification()]) {
-  return { data, nextCursor: null, unreadCount };
+function page(unreadCount: number, data = [notification()], nextCursor: string | null = null) {
+  return { data, nextCursor, unreadCount };
+}
+
+function queryResult(pages: ReturnType<typeof page>[], overrides: Record<string, unknown> = {}) {
+  return {
+    data: { pages, pageParams: pages.map(() => undefined) },
+    isPending: false,
+    isError: false,
+    isFetchNextPageError: false,
+    isFetchingNextPage: false,
+    hasNextPage: pages.at(-1)?.nextCursor !== null,
+    fetchNextPage: mocks.fetchNextPage,
+    ...overrides,
+  };
 }
 
 beforeEach(() => {
@@ -70,7 +87,7 @@ beforeEach(() => {
   mocks.save.mutate.mockImplementation((_preferences, options) => {
     options.onSuccess();
   });
-  mocks.useNotifications.mockReturnValue({ data: page(1), isPending: false, isError: false });
+  mocks.useNotifications.mockReturnValue(queryResult([page(1)]));
   mocks.useMarkNotificationRead.mockReturnValue(mocks.markRead);
   mocks.useMarkAllNotificationsRead.mockReturnValue(mocks.markAll);
   const defaults = DEFAULT_NOTIFICATION_PREFERENCES.agent;
@@ -84,7 +101,7 @@ beforeEach(() => {
 
 describe('NotificationBell', () => {
   it('shows the unread count capped at 99+', () => {
-    mocks.useNotifications.mockReturnValue({ data: page(140), isPending: false, isError: false });
+    mocks.useNotifications.mockReturnValue(queryResult([page(140)]));
     renderWithQuery(<NotificationBell workspaceId={WORKSPACE_ID} />);
 
     expect(screen.getByText('99+')).toBeInTheDocument();
@@ -141,11 +158,7 @@ describe('NotificationBell', () => {
         body: 'An agent submitted a correction.',
       },
     });
-    mocks.useNotifications.mockReturnValue({
-      data: page(1, [item]),
-      isPending: false,
-      isError: false,
-    });
+    mocks.useNotifications.mockReturnValue(queryResult([page(1, [item])]));
     renderWithQuery(<NotificationBell workspaceId={WORKSPACE_ID} />);
     await user.click(screen.getByRole('button', { name: 'Notifications, 1 unread' }));
     await user.click(screen.getByRole('button', { name: /Correction needs review/ }));
@@ -154,6 +167,97 @@ describe('NotificationBell', () => {
       to: '/w/$workspaceId/knowledge/suggestions',
       params: { workspaceId: WORKSPACE_ID },
     });
+  });
+
+  it('loads older pages without duplicates, hides the control at end of list, and prevents concurrent loads', async () => {
+    const user = userEvent.setup();
+    const first = notification({
+      id: '22222222-2222-4222-8222-222222222221',
+      payload: {
+        conversationId: '33333333-3333-4333-8333-333333333333',
+        title: 'Newest notification',
+        body: 'First page item.',
+      },
+    });
+    const second = notification({
+      id: '22222222-2222-4222-8222-222222222222',
+      payload: {
+        conversationId: '33333333-3333-4333-8333-333333333333',
+        title: 'Older notification',
+        body: 'Second page item.',
+      },
+    });
+
+    mocks.useNotifications.mockReturnValue(queryResult([page(1, [first], 'cursor-1')]));
+    const { rerender, queryClient } = renderWithQuery(
+      <NotificationBell workspaceId={WORKSPACE_ID} />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Notifications, 1 unread' }));
+
+    const loadOlder = screen.getByRole('button', { name: strings.notifications.loadOlder });
+    await user.click(loadOlder);
+    expect(mocks.fetchNextPage).toHaveBeenCalledOnce();
+
+    mocks.useNotifications.mockReturnValue(
+      queryResult([page(1, [first], 'cursor-1')], { isFetchingNextPage: true }),
+    );
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <NotificationBell workspaceId={WORKSPACE_ID} />
+      </QueryClientProvider>,
+    );
+    const loadingBtn = screen.getByRole('button', { name: strings.notifications.loadingOlder });
+    expect(loadingBtn).toBeDisabled();
+
+    mocks.useNotifications.mockReturnValue(
+      queryResult([page(1, [first], 'cursor-1'), page(1, [first, second], null)]),
+    );
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <NotificationBell workspaceId={WORKSPACE_ID} />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getAllByText('Newest notification')).toHaveLength(1);
+    expect(screen.getByText('Older notification')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: strings.notifications.loadOlder })).toBeNull();
+  });
+
+  it('announces a failed later-page request and allows retry without losing loaded items', async () => {
+    const user = userEvent.setup();
+    const first = notification({
+      payload: {
+        conversationId: '33333333-3333-4333-8333-333333333333',
+        title: 'Loaded notification',
+        body: 'Still visible on error.',
+      },
+    });
+
+    mocks.useNotifications.mockReturnValue(
+      queryResult([page(1, [first], 'cursor-1')], { isFetchNextPageError: true }),
+    );
+    renderWithQuery(<NotificationBell workspaceId={WORKSPACE_ID} />);
+    await user.click(screen.getByRole('button', { name: 'Notifications, 1 unread' }));
+
+    expect(screen.getByText('Loaded notification')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(strings.notifications.loadOlderError);
+    await user.click(screen.getByRole('button', { name: strings.notifications.retryOlder }));
+    expect(mocks.fetchNextPage).toHaveBeenCalledOnce();
+  });
+
+  it('requests limit=30 and passes cursor only when provided', async () => {
+    const { fetchNotifications } = await vi.importActual<typeof import('./api')>('./api');
+    const calls = mockApi({
+      [`GET /api/v1/workspaces/${WORKSPACE_ID}/notifications`]: [200, page(0, [])],
+    });
+
+    await fetchNotifications(WORKSPACE_ID);
+    await fetchNotifications(WORKSPACE_ID, 'cursor-2');
+
+    expect(calls.map((c) => c.url)).toEqual([
+      `/api/v1/workspaces/${WORKSPACE_ID}/notifications?limit=30`,
+      `/api/v1/workspaces/${WORKSPACE_ID}/notifications?limit=30&cursor=cursor-2`,
+    ]);
   });
 });
 

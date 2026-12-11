@@ -63,6 +63,9 @@ export const knowledge = {
   viewDocuments: 'Documents',
   documents: 'Documents',
   noDocuments: 'No documents yet.',
+  loadMore: 'Load more',
+  loadingMore: 'Loading…',
+  retry: 'Retry',
   chunks: (count: number) => `${String(count)} chunks`,
   warningCount: (count: number) =>
     count === 1 ? '1 document has a warning' : `${String(count)} documents have warnings`,

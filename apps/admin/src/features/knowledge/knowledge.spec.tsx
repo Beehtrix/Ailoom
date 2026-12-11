@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { QueryClientProvider } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -17,7 +18,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
 
 import { WorkspaceRoleProvider } from '@/components/role-gate';
 import { strings } from '@/strings';
-import { mockApi } from '@/test/fetch';
+import { mockApi, apiError } from '@/test/fetch';
 import { renderWithQuery } from '@/test/render';
 import { type DocumentViewDto, type Role, type SourceDetailDto, type SourceDto } from '@app/shared';
 
@@ -300,14 +301,159 @@ describe('document viewer', () => {
 });
 
 describe('source detail', () => {
+  const sourcePath = `GET /api/v1/workspaces/${WS}/bots/${BOT}/sources/s1`;
+
   it('links each document to its viewer', async () => {
     mockApi({
-      [`GET /api/v1/workspaces/${WS}/bots/${BOT}/sources/s1`]: [200, DETAIL],
+      [sourcePath]: [200, DETAIL],
     });
     const { SourceDetail } = await import('./components/source-detail');
     renderWithQuery(asRole('agent', <SourceDetail workspaceId={WS} botId={BOT} sourceId="s1" />));
 
     expect(await screen.findByText('Refund policy')).toBeInTheDocument();
     expect(screen.getByText('2 chunks')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: strings.knowledge.loadMore })).toBeNull();
+  });
+
+  it('paginates documents with Load more and hides the button at end of list', async () => {
+    const baseDoc = DETAIL.documents[0] ?? {
+      id: 'd1',
+      url: null,
+      title: 'Refund policy',
+      status: 'active' as const,
+      warnings: [],
+      chunkCount: 2,
+      lastSyncedAt: '2026-01-02T00:00:00.000Z',
+      lastCheckedAt: null,
+      unreachableSince: null,
+    };
+    const page1: SourceDetailDto = {
+      ...DETAIL,
+      documents: [
+        { ...baseDoc, id: 'd1', title: 'Doc page 1-A' },
+        { ...baseDoc, id: 'd2', title: 'Doc page 1-B' },
+      ],
+      nextCursor: 'cursor-1',
+    };
+    const page2: SourceDetailDto = {
+      ...DETAIL,
+      documents: [{ ...baseDoc, id: 'd3', title: 'Doc page 2-A' }],
+      nextCursor: null,
+    };
+    const calls = mockApi({
+      [sourcePath]: (call) => (call.url.includes('cursor=cursor-1') ? [200, page2] : [200, page1]),
+    });
+    const { SourceDetail } = await import('./components/source-detail');
+    renderWithQuery(asRole('agent', <SourceDetail workspaceId={WS} botId={BOT} sourceId="s1" />));
+
+    expect(await screen.findByText('Doc page 1-A')).toBeInTheDocument();
+    expect(screen.getByText('Doc page 1-B')).toBeInTheDocument();
+
+    const loadMore = screen.getByRole('button', { name: strings.knowledge.loadMore });
+    await userEvent.click(loadMore);
+
+    expect(await screen.findByText('Doc page 2-A')).toBeInTheDocument();
+    const links = within(screen.getByRole('list'))
+      .getAllByRole('link')
+      .map((link) => link.textContent);
+    expect(links).toEqual(['Doc page 1-A', 'Doc page 1-B', 'Doc page 2-A']);
+    expect(screen.queryByRole('button', { name: strings.knowledge.loadMore })).toBeNull();
+    expect(calls.map((c) => c.url)).toEqual([
+      `/api/v1/workspaces/${WS}/bots/${BOT}/sources/s1`,
+      `/api/v1/workspaces/${WS}/bots/${BOT}/sources/s1?cursor=cursor-1`,
+    ]);
+  });
+
+  it('keeps rendered documents visible on page error and retries', async () => {
+    const baseDoc = DETAIL.documents[0] ?? {
+      id: 'd1',
+      url: null,
+      title: 'Refund policy',
+      status: 'active' as const,
+      warnings: [],
+      chunkCount: 2,
+      lastSyncedAt: '2026-01-02T00:00:00.000Z',
+      lastCheckedAt: null,
+      unreachableSince: null,
+    };
+    const page1: SourceDetailDto = {
+      ...DETAIL,
+      documents: [{ ...baseDoc, id: 'd1', title: 'Doc page 1' }],
+      nextCursor: 'cursor-1',
+    };
+    const page2: SourceDetailDto = {
+      ...DETAIL,
+      documents: [{ ...baseDoc, id: 'd2', title: 'Doc page 2' }],
+      nextCursor: null,
+    };
+    let nextAttempts = 0;
+    mockApi({
+      [sourcePath]: (call) => {
+        if (!call.url.includes('cursor=cursor-1')) return [200, page1];
+        nextAttempts += 1;
+        return nextAttempts === 1 ? [500, apiError('internal_error')] : [200, page2];
+      },
+    });
+    const { SourceDetail } = await import('./components/source-detail');
+    renderWithQuery(asRole('agent', <SourceDetail workspaceId={WS} botId={BOT} sourceId="s1" />));
+
+    expect(await screen.findByText('Doc page 1')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: strings.knowledge.loadMore }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByText('Doc page 1')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: strings.knowledge.retry }));
+    expect(await screen.findByText('Doc page 2')).toBeInTheDocument();
+    expect(screen.getByText('Doc page 1')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: strings.knowledge.retry })).toBeNull();
+  });
+
+  it('does not append results from a previous source or workspace when props change', async () => {
+    const baseDoc = DETAIL.documents[0] ?? {
+      id: 'd1',
+      url: null,
+      title: 'Refund policy',
+      status: 'active' as const,
+      warnings: [],
+      chunkCount: 2,
+      lastSyncedAt: '2026-01-02T00:00:00.000Z',
+      lastCheckedAt: null,
+      unreachableSince: null,
+    };
+    const s1Page1: SourceDetailDto = {
+      ...DETAIL,
+      id: 's1',
+      title: 'Source One',
+      documents: [{ ...baseDoc, id: 'd1', title: 'Source One Doc' }],
+      nextCursor: 'cursor-s1',
+    };
+    const s2Page1: SourceDetailDto = {
+      ...DETAIL,
+      id: 's2',
+      title: 'Source Two',
+      documents: [{ ...baseDoc, id: 'd2', title: 'Source Two Doc' }],
+      nextCursor: null,
+    };
+    mockApi({
+      [`GET /api/v1/workspaces/${WS}/bots/${BOT}/sources/s1`]: [200, s1Page1],
+      [`GET /api/v1/workspaces/${WS}/bots/${BOT}/sources/s2`]: [200, s2Page1],
+    });
+    const { SourceDetail } = await import('./components/source-detail');
+    const { rerender, queryClient } = renderWithQuery(
+      asRole('agent', <SourceDetail workspaceId={WS} botId={BOT} sourceId="s1" />),
+    );
+
+    expect(await screen.findByText('Source One Doc')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings.knowledge.loadMore })).toBeInTheDocument();
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        {asRole('agent', <SourceDetail workspaceId={WS} botId={BOT} sourceId="s2" />)}
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('Source Two Doc')).toBeInTheDocument();
+    expect(screen.queryByText('Source One Doc')).toBeNull();
+    expect(screen.queryByRole('button', { name: strings.knowledge.loadMore })).toBeNull();
   });
 });

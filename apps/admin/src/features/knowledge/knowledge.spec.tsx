@@ -20,10 +20,18 @@ import { WorkspaceRoleProvider } from '@/components/role-gate';
 import { strings } from '@/strings';
 import { mockApi, apiError } from '@/test/fetch';
 import { renderWithQuery } from '@/test/render';
-import { type DocumentViewDto, type Role, type SourceDetailDto, type SourceDto } from '@app/shared';
+import {
+  type BotDto,
+  type DocumentViewDto,
+  type FreshnessItemDto,
+  type Role,
+  type SourceDetailDto,
+  type SourceDto,
+} from '@app/shared';
 
 import { AddSourceDialog } from './components/add-source-dialog';
 import { DocumentViewer } from './components/document-viewer';
+import { FreshnessReport } from './components/freshness-report';
 import { SourceStatus } from './components/source-status';
 import { SourcesTable } from './components/sources-table';
 import { WarningList } from './components/warning-list';
@@ -455,5 +463,190 @@ describe('source detail', () => {
     expect(await screen.findByText('Source Two Doc')).toBeInTheDocument();
     expect(screen.queryByText('Source One Doc')).toBeNull();
     expect(screen.queryByRole('button', { name: strings.knowledge.loadMore })).toBeNull();
+  });
+});
+
+describe('freshness report', () => {
+  const botsPath = `GET /api/v1/workspaces/${WS}/bots`;
+  const freshnessPath = `GET /api/v1/workspaces/${WS}/knowledge/freshness`;
+  const BOT_UUID_1 = '11111111-1111-4111-8111-111111111111';
+  const BOT_UUID_2 = '22222222-2222-4222-8222-222222222222';
+  const SOURCE_UUID = '33333333-3333-4333-8333-333333333333';
+
+  const makeBot = (id: string, name: string): BotDto => ({
+    id,
+    name,
+    publicKey: `pk_test_${id.slice(0, 4)}`,
+    allowedOrigins: [],
+    allowAttachments: false,
+    chatCredentialId: 'c1',
+    chatModel: 'mock-chat',
+    fallbackChatCredentialId: null,
+    fallbackChatModel: null,
+    embeddingCredentialId: 'c2',
+    embeddingModel: 'mock-embed',
+    embeddingDim: 384,
+    pendingEmbeddingModel: null,
+    lastError: null,
+    activePromptVersionId: 'v1',
+    evalGate: null,
+    retrievalThreshold: 0.35,
+    retrievalMode: 'vector',
+    rerankingEnabled: false,
+    queryRewritingEnabled: false,
+    answerVerificationEnabled: false,
+    piiRedactionCategories: [],
+    noAnswerBehavior: 'offer_handoff',
+    handoffEnabled: true,
+    csatEnabled: true,
+    automaticHandoffSummaries: false,
+    suggestedRepliesEnabled: false,
+    agentAssistEnabled: false,
+    temperature: 0.2,
+    maxOutputTokens: 600,
+    monthlySpendCapUsd: null,
+    requireChallenge: false,
+    allowedLinkDomains: [],
+    handoffPhrases: null,
+    fallbackMessage: 'No answer.',
+    handoffMessage: 'We will reply.',
+    appearance: {
+      displayName: name,
+      themeColor: '#2563eb',
+      position: 'right',
+      welcomeMessage: 'Hi',
+      avatarUrl: null,
+      privacyUrl: null,
+    },
+    widgetInteractions: { cards: [], quickReplies: [], form: null },
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  });
+
+  const makeItem = (id: string, title: string, botId = BOT_UUID_1): FreshnessItemDto => ({
+    documentId: id,
+    sourceId: SOURCE_UUID,
+    botId,
+    title,
+    url: `https://docs.test/${id}`,
+    status: 'active',
+    lastCheckedAt: '2026-01-02T00:00:00.000Z',
+    lastChangedAt: null,
+    unreachableSince: null,
+  });
+
+  it('reports combined age and bot filter values to the parent', async () => {
+    const onChange = vi.fn();
+    mockApi({
+      [botsPath]: [200, [makeBot(BOT_UUID_1, 'Support Bot'), makeBot(BOT_UUID_2, 'Sales Bot')]],
+      [freshnessPath]: [200, { data: [], nextCursor: null }],
+    });
+
+    const { rerender, queryClient } = renderWithQuery(
+      <FreshnessReport workspaceId={WS} filters={{ days: 90 }} onChange={onChange} />,
+    );
+
+    const daysSelect = await screen.findByRole('combobox', {
+      name: strings.knowledge.freshness.days,
+    });
+
+    expect(screen.getByText(strings.knowledge.freshness.empty)).toBeInTheDocument();
+    expect(screen.queryByRole('list')).toBeNull();
+
+    await userEvent.selectOptions(daysSelect, '30');
+    expect(onChange).toHaveBeenLastCalledWith({ days: 30 });
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <FreshnessReport workspaceId={WS} filters={{ days: 30 }} onChange={onChange} />
+      </QueryClientProvider>,
+    );
+
+    await userEvent.selectOptions(
+      await screen.findByRole('combobox', { name: strings.knowledge.freshness.bot }),
+      BOT_UUID_2,
+    );
+    expect(onChange).toHaveBeenLastCalledWith({ days: 30, botId: BOT_UUID_2 });
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <FreshnessReport
+          workspaceId={WS}
+          filters={{ days: 30, botId: BOT_UUID_2 }}
+          onChange={onChange}
+        />
+      </QueryClientProvider>,
+    );
+    await userEvent.selectOptions(
+      await screen.findByRole('combobox', { name: strings.knowledge.freshness.bot }),
+      '',
+    );
+    expect(onChange).toHaveBeenLastCalledWith({ days: 30 });
+  });
+
+  it('paginates with cursor, disables button while fetching, and hides it at end of list', async () => {
+    const doc1 = makeItem('44444444-4444-4444-8444-444444444441', 'Stale doc one');
+    const doc2 = makeItem('44444444-4444-4444-8444-444444444442', 'Stale doc two');
+    const requestedUrls: string[] = [];
+    let resolveSecondPage: ((response: Response) => void) | undefined;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        requestedUrls.push(url);
+        if (url.endsWith(`/bots`)) {
+          return Promise.resolve(
+            new Response(JSON.stringify([makeBot(BOT_UUID_1, 'Support Bot')]), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            }),
+          );
+        }
+        if (url.includes('cursor=next-cursor-1')) {
+          return new Promise<Response>((resolve) => {
+            resolveSecondPage = resolve;
+          });
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify({ data: [doc1], nextCursor: 'next-cursor-1' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }),
+    );
+
+    renderWithQuery(<FreshnessReport workspaceId={WS} filters={{ days: 90 }} onChange={vi.fn()} />);
+
+    expect(await screen.findByText('Stale doc one')).toBeInTheDocument();
+    expect(screen.queryByText(strings.knowledge.freshness.empty)).toBeNull();
+
+    const loadMore = screen.getByRole('button', { name: strings.knowledge.freshness.loadMore });
+    await userEvent.click(loadMore);
+
+    await waitFor(() => {
+      const loadingBtn = screen.getByRole('button', {
+        name: strings.knowledge.freshness.loadingMore,
+      });
+      expect(loadingBtn).toBeDisabled();
+    });
+
+    resolveSecondPage?.(
+      new Response(JSON.stringify({ data: [doc2], nextCursor: null }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+
+    expect(await screen.findByText('Stale doc two')).toBeInTheDocument();
+    expect(screen.getByText('Stale doc one')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: strings.knowledge.freshness.loadMore })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: strings.knowledge.freshness.loadingMore }),
+    ).toBeNull();
+    expect(requestedUrls.filter((u) => u.includes('/knowledge/freshness'))).toEqual([
+      `/api/v1/workspaces/${WS}/knowledge/freshness?days=90`,
+      `/api/v1/workspaces/${WS}/knowledge/freshness?days=90&cursor=next-cursor-1`,
+    ]);
   });
 });

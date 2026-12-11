@@ -154,6 +154,7 @@ export const integrations = {
   testing: 'Testing…',
   testOk: 'Connection works.',
   testFailed: (detail: string) => `Connection test failed${detail ? `: ${detail}` : '.'}`,
+  testRequestError: 'The connection test request could not be completed. Please try again.',
   testHint: 'This checks access only; it does not send a CRM record.',
   deliveryHistory: 'Recent CRM events',
   deliveryHint: 'Delivered means the CRM returned a successful HTTP response.',

@@ -31,7 +31,11 @@ export function NotificationBell({ workspaceId }: { workspaceId: string }) {
   const query = useNotifications(workspaceId);
   const markRead = useMarkNotificationRead(workspaceId);
   const markAllRead = useMarkAllNotificationsRead(workspaceId);
-  const unreadCount = query.data?.unreadCount ?? 0;
+  const pages = query.data?.pages ?? [];
+  const unreadCount = pages[0]?.unreadCount ?? 0;
+  const items = pages
+    .flatMap((page) => page.data)
+    .filter((item, index, all) => all.findIndex((other) => other.id === item.id) === index);
 
   useEffect(() => {
     if (!open) return;
@@ -107,21 +111,50 @@ export function NotificationBell({ workspaceId }: { workspaceId: string }) {
             <p className="p-4 text-sm text-muted-foreground" role="status">
               Loading…
             </p>
-          ) : query.isError ? (
+          ) : query.isError && pages.length === 0 ? (
             <p className="p-4 text-sm text-destructive" role="alert">
               {strings.notifications.loadError}
             </p>
-          ) : query.data.data.length === 0 ? (
+          ) : items.length === 0 ? (
             <p className="p-6 text-center text-sm text-muted-foreground">
               {strings.notifications.empty}
             </p>
           ) : (
-            <NotificationList
-              items={query.data.data}
-              onOpen={(item) => {
-                void openNotification(item);
-              }}
-            />
+            <>
+              <NotificationList
+                items={items}
+                onOpen={(item) => {
+                  void openNotification(item);
+                }}
+              />
+              {query.isFetchNextPageError || query.hasNextPage ? (
+                <div className="space-y-2 border-t p-3">
+                  {query.isFetchNextPageError ? (
+                    <p className="text-sm text-destructive" role="alert">
+                      {strings.notifications.loadOlderError}
+                    </p>
+                  ) : null}
+                  {query.hasNextPage ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      disabled={query.isFetchingNextPage}
+                      onClick={() => {
+                        if (!query.isFetchingNextPage) void query.fetchNextPage();
+                      }}
+                    >
+                      {query.isFetchingNextPage
+                        ? strings.notifications.loadingOlder
+                        : query.isFetchNextPageError
+                          ? strings.notifications.retryOlder
+                          : strings.notifications.loadOlder}
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+            </>
           )}
         </section>
       ) : null}

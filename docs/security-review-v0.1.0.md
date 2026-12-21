@@ -17,6 +17,15 @@ through 7.0.6. The workspace now overrides that vulnerable range to `^7.1.0`;
 the lockfile resolves `cross-spawn` to 7.1.2, and
 `pnpm audit --prod --audit-level critical` reports no known vulnerabilities.
 
+## Follow-up — 2026-12-21
+
+The production audit flagged a critical advisory in `vite` >=8.3.0 <8.3.7
+(network-exposed development server permits remote code execution), reached
+transitively through the docs Astro tree. The workspace override now covers
+that range with `^8.3.7`; the lockfile resolves `vite` to 8.4.4, and
+`pnpm audit --prod --audit-level critical` reports no critical vulnerabilities
+(6 findings remain: 4 moderate, 2 high).
+
 ## Follow-up — 2026-12-02
 
 GitHub code scanning flagged four dependency advisories: three in `minimatch`
